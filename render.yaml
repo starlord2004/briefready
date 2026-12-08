@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: briefready
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/config
+    envVars:
+      - key: HOST
+        value: 0.0.0.0

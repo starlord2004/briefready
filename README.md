@@ -1,0 +1,79 @@
+# BriefReady
+
+[Open the live project](https://starlord2004.github.io/briefready/). Select **Try the sample** or paste your own request. GitHub Pages serves the browser edition from docs/. The optional Groq adapter is available when running the Node edition separately.
+
+BriefReady helps freelancers and small teams turn a client message into an editable scope brief. Open the workspace, choose a sample or paste a request, and select **Analyze request**. Inspect the original quotation behind a finding, review exclusions and open decisions, edit the draft, and copy the brief, checklist or questions separately. Markdown export and opt-in browser history are available.
+
+## Open the submission
+
+Extract the ZIP and open Start.html for the homepage, or BriefReady.html for the workspace. Both run locally. The offline workspace uses the same analysis engine and makes no provider calls. To rebuild and test it, run npm ci, npm run build:offline and npm run test:offline. For the Node edition, follow the instructions below.
+
+## Run locally
+
+Use Node.js 24.12 or newer. From this folder:
+
+    npm start
+
+Open http://127.0.0.1:3000. The application has no runtime package dependencies. Rules work immediately without an account or API key. For development checks:
+
+    npm ci
+    npm run typecheck
+    npm run lint
+    npm test
+    npx playwright install chromium
+    npm run test:browser
+    npm run build
+
+The browser test also accepts BROWSER_PATH pointing to an installed Chromium or Chrome executable. ESLint covers the browser and build/test scripts. TypeScript checks the backend and its unit/integration tests.
+
+## Provider and privacy
+
+For optional AI extraction copy .env.example to .env.local, set LLM_PROVIDER=groq, GROQ_API_KEY and GROQ_MODEL to a model available in your Groq account that supports JSON Object Mode, and restart. The checkbox in the workspace controls consent for each analysis. In the server edition, request text goes to the application server. With consent and configuration, it also goes to Groq. Remove confidential or personal information before submitting. The server does not persist requests or log their contents. Saving a project stores the source and edited draft in this browser profile. Local history supports opening, renaming and deleting individual saves. Shared browser profiles share access to saved projects.
+
+A single provider call proposes quotations, with at most one retry on transient failure. Invalid responses, timeouts and unavailable providers fall back to a visibly labelled rule-based result unless fallback is disabled. Secrets stay on the server. The HTTP layer bounds request size, rejects invalid inputs, checks origin, limits requests per peer and returns generic upstream errors. Rate limiting is per running process. Multiple instances and trusted proxy deployments need host-level traffic controls.
+
+## Architecture
+
+    Original text → HTTP validation → optional Groq quote extraction
+                  → deterministic extraction and evidence checks
+                  → open decisions and conflicts → ranked questions
+                  → readiness, checklist and draft → review in browser
+
+- server.ts handles static assets and API routes. GET /api/config reports public capabilities. POST /api/analyze accepts originalRequest and a boolean consent.
+- lib/provider.ts validates the provider response structure, bounds its size and applies timeout and retry limits.
+- lib/engine.ts extracts conservative English patterns and builds the analysis. Evidence intersects the original JavaScript string using UTF-16 start-inclusive, end-exclusive offsets. Stable requirement IDs link questions and checklist items to their source. Uncertain and excluded features stay out of the checklist.
+- Decision Leverage ranks questions with three times criticality plus twice bounded downstream impact plus uncertainty. The workspace presents up to five deduplicated questions. Readiness averages confirmed shares across applicable categories. It measures classification coverage and requires human interpretation.
+- public/ contains the responsive browser workspace. User edits affect the brief separately from source evidence.
+- tests/ contains engine and API/provider tests. scripts/browser-test.mjs exercises the workflow at desktop and mobile widths.
+
+The implementation uses native TypeScript execution in Node, browser JavaScript and CSS. This departs from the proposed Next.js/React/Zod stack to keep the runnable package dependency-free. Runtime input and provider validation are implemented directly. Development dependencies are TypeScript, Node types, ESLint, Playwright, esbuild and @noble/hashes (SHA-256 for the offline edition). Codex generated the implementation, tests and documentation from the supplied plans. Human contribution records have not been provided.
+
+## Build and deployment
+
+Run npm run build. It checks runtime syntax and copies only runtime assets and the example configuration into dist. Start the release with node dist/server.ts. For container hosting, use the included Dockerfile with Node 24 and expose port 3000. Alternatively use a Node host, set HOST=0.0.0.0 and the port supplied by the host, use npm run build as the build command and node dist/server.ts as the start command. Configure optional provider secrets in the host environment. Enable HTTPS.
+
+To release via Git, create a repository for this folder, inspect staged files for private data, then push under the team's authorized account. Import it into a Node or Docker hosting service and apply the settings above. In a private browser window test /workspace with a fresh request, click source evidence, edit the draft and copy it. If AI is enabled, test once with consent and once without it. Public hosting and live Groq connectivity require separate verification.
+
+## Round 2 and Round 3
+
+The Round 1 plan's five-page website example is a usable sample. Its contact form and five-page site can enter the checklist, its optional payments and vague timing require clarification, and its user accounts are an exclusion. Try a completely different request to review coverage.
+
+English rules can miss unfamiliar wording, mixed modalities, contradictions and indirect requests. Readiness is a heuristic, and exact source matches alone cannot establish semantic entailment. The current build has no measured pilot outcomes or independently labelled precision/recall benchmark. Team and event details should be confirmed before submission because the two supplied documents differ.
+
+The Round 3 roadmap covers broader semantic evidence checks with labelled precision/recall evaluation, a dependency graph with interactive reprioritization, and ScopeLedger revision proposals with preserved source provenance and reviewed before/after diffs. Local saves in Round 2 are individual snapshots.
+
+Contribution record template: team member | date | actual change | evidence or commit | reviewer.
+
+
+## Release verification
+
+The December 7 local release passed 36 automated engine/API tests, strict type checking, linting and the production build. Chromium tests passed at widths of 1440 and 390 pixels. A separate browser test opened the offline homepage with networking disabled, analyzed an unseen request, compared its brief to the server engine, protected question edits and reopened the saved review. It observed zero HTTP requests.
+
+On the unchanged 30-request developer-labelled benchmark, 21 of 22 predicted titles exactly matched 23 expected titles. All 23 confirmed records had valid evidence spans. The only row with a mismatch was “Include newsletter signup.” The engine preserves this as one scoped deliverable while the original annotation expects two labels. Run node scripts/benchmark.mjs to inspect every mismatch. These checks do not measure human reviewer agreement.
+
+The release uses ESLint 10.16.0 and TypeScript 7.0.2. Node types track the Node 24 server target. The dependency installation audit reported zero known advisories. Server-backed Groq tests use mocked responses. Public deployment and live Groq inference remain unverified.
+
+## Optional local sign-in and profiles
+Select **Sign in** on the homepage or workspace. Create a device-local username, password and display name. Profile saves encrypt the complete project list and profile details with AES-GCM and a password-derived PBKDF2-SHA256 key. The username and random salt are visible to the browser. The key lives in memory and reload or sign-out locks the profile. Guest saves continue to use separate, unencrypted browser storage. Clearing browser data removes local profiles. There is no cloud identity service, cross-device sync or password recovery. Run npm run test:profiles to exercise registration, rename, wrong-password handling, isolation and reopening in both editions.
+
+

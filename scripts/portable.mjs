@@ -1,0 +1,46 @@
+import { build } from 'esbuild';
+import { readFile, writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+
+const root = new URL('../', import.meta.url);
+const read = name => readFile(new URL(name,root),'utf8');
+const bundle = await build({
+  absWorkingDir:fileURLToPath(root),
+  stdin:{resolveDir:fileURLToPath(root),contents:`
+    import {analyze} from './lib/engine.ts';
+    const limit = 12000;
+    window.briefReadyRequest = async (route, options) => {
+      if (route === '/api/config') return Response.json({maxLength:limit,providerAvailable:false});
+      if (route !== '/api/analyze') throw new Error('Unknown local operation.');
+      const {originalRequest} = JSON.parse(options.body);
+      if (typeof originalRequest !== 'string' || !originalRequest.trim() || originalRequest.length > limit) {
+        return Response.json({error:'Enter a request between 1 and 12,000 characters.'},{status:400});
+      }
+      const start = performance.now();
+      const analysis = analyze(originalRequest);
+      return Response.json({...analysis,elapsedMs:Math.round(performance.now()-start),modeReason:'This edition analyzes the request entirely in your browser.'});
+    };
+  `},
+  alias:{'node:crypto':'./scripts/browser-crypto.mjs'},
+  bundle:true,platform:'browser',format:'iife',target:'es2022',write:false
+});
+const script = bundle.outputFiles[0].text + '\n' + await read('public/app.js');
+const css = await read('public/style.css');
+const license = await read('node_modules/@noble/hashes/LICENSE');
+const template = await read('public/index.html');
+if (!template.includes('id="privacy-notice"') || !script.includes('const requestService')) throw Error('Offline interface contract changed.');
+const html = template.replace('<link rel="stylesheet" href="/style.css">',()=>'<style>'+css+'</style>')
+  .replace('<script type="module" src="/app.js"></script>','')
+  .replace('href="/" class="brand"','href="Start.html" class="brand"')
+  .replace(/(<p[^>]*id="privacy-notice"[^>]*>)[\s\S]*?<\/p>/,'$1This edition processes the request on your device. Browser saves are optional.</p>')
+  .replace('</body>',()=>'<script type="module">\n'+script.replace(/<\/script/gi,'<\\/script')+'\n</script>\n<!-- SHA-256 library license\n'+license+'\n-->\n</body>');
+await writeFile(new URL('BriefReady.html',root),html);
+console.log('Built standalone BriefReady.html.');
+const homeCss = await read('public/home.css');
+const homepage = (await read('public/home.html'))
+  .replace('<link rel="stylesheet" href="/home.css">',()=>'<style>'+homeCss+'</style>')
+  .replaceAll('href="/workspace','href="BriefReady.html')
+  .replace('href="/"','href="Start.html"')
+  .replace('AI extraction requires consent. Review the draft before sharing.','Offline edition. Review the draft before sharing.');
+await writeFile(new URL('Start.html',root),homepage);
+

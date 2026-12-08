@@ -1,0 +1,1 @@
+export default [{files:["**/*.js","**/*.mjs"],rules:{"no-undef-init":"error","no-unreachable":"error","no-dupe-keys":"error","no-constant-binary-expression":"error","no-fallthrough":"error","no-unused-vars":["error",{args:"after-used",caughtErrors:"none"}]}}];

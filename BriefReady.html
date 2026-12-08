@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#ffffff"><title>BriefReady · Request workspace</title><style>:root{color-scheme:light;--bg:#f3f7fc;--panel:#ffffff;--line:#d2dfee;--ink:#223953;--muted:#50647a;--accent:#2458b7;--field:#fbfdff;font:15px/1.55 "Inter","Segoe UI",sans-serif}*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--ink)}header{min-height:68px;padding:12px clamp(20px,4vw,76px);display:flex;align-items:center;gap:18px;border-bottom:1px solid var(--line);background:#ffffff}.brand{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none;font-size:21px;font-weight:700;letter-spacing:-1px}.logo,.icon{display:grid;place-items:center;color:#ffffff;background:var(--accent);font-weight:700;border-radius:5px}.logo{width:31px;height:31px}.icon{width:27px;height:27px;background:#e9f1ff;color:#2458b7}.divider{height:20px;width:1px;background:var(--line)}.workspace-label,.sub,.hint,small,footer{color:var(--muted)}nav{display:flex;gap:8px;margin-left:auto}button,select,textarea{font:inherit}button,select{border:1px solid #bdcde0;background:#ffffff;color:var(--ink);border-radius:7px;padding:7px 11px}button{cursor:pointer;font-weight:550}button:hover{background:#eaf1ff}button:disabled{opacity:.6;cursor:wait}button:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}main{max-width:1840px;margin:auto;padding:0 clamp(16px,3.6vw,70px)}.intro{display:flex;justify-content:space-between;align-items:end;gap:16px;padding:38px 0 28px}.eyebrow{color:var(--accent);font:650 11px/1.5 "IBM Plex Mono",monospace;letter-spacing:1.8px;margin:0 0 8px}h1{font-size:clamp(32px,3.1vw,51px);letter-spacing:-.06em;line-height:1.08;margin:0}.sub{margin:9px 0 0}.mode{font-size:12px;border:1px solid var(--line);border-radius:20px;padding:5px 11px;color:#284d76;white-space:nowrap}.mode:before{content:"";display:inline-block;width:6px;height:6px;background:#327061;border-radius:100%;margin-right:7px}.grid{display:grid;grid-template-columns:minmax(0,.94fr) minmax(0,1.12fr) minmax(0,1fr);gap:14px;align-items:start}.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;min-width:0;overflow:hidden}.panel-title,.pad{padding:18px clamp(14px,1.4vw,26px)}.panel-title{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}h2{margin:0;font-size:18px;letter-spacing:-.04em}h3{margin:21px 0 9px;font-size:15px}h3:first-child{margin-top:0}.row,.actions{display:flex;align-items:center;justify-content:space-between;gap:8px}.actions{justify-content:flex-start;flex-wrap:wrap}.row label, label{font-size:13px;font-weight:600}label{display:block;margin:0 0 5px}select,textarea{display:block;width:100%;background:var(--field);color:var(--ink);border:1px solid #aebfd3;border-radius:7px}select{margin:4px 0 16px}textarea{padding:12px;line-height:1.65;resize:vertical;min-height:90px}textarea::placeholder{color:#66778c}.hint{font-size:13px;line-height:1.55}.primary{width:100%;background:var(--accent);color:#ffffff;border:0;margin-top:6px;display:flex;justify-content:space-between;align-items:center;padding:11px 14px}.primary:hover{background:#174ca6}.example,article,.saved-row{border-top:1px solid var(--line);padding:13px 0}.example p,article p{margin:6px 0;font-size:14px;color:#405670}.confirmed,.unclear,.missing{display:inline-block;font-size:12px;border-radius:4px;padding:2px 7px;font-weight:650}.confirmed{color:#216148;background:#e4f3e9}.unclear{color:#7f510a;background:#fff1d0}.missing{color:#934331;background:#fae9e2}.filters{align-items:start}.filters label{flex:1;min-width:0}.filters select{font-size:13px}.hint a,a{color:var(--accent)}#summary{background:#edf5ff;border:1px solid #ccdef4;border-radius:7px;padding:12px;margin:0 0 12px}#summary strong{font-size:20px}#summary p{font-size:13px;margin:4px 0}article h3{margin:8px 0;overflow-wrap:anywhere}article button{overflow-wrap:anywhere;text-align:left;font-size:13px;max-width:100%}.evidence-source,#evidence{white-space:pre-wrap;overflow-wrap:anywhere}#evidence{max-height:320px;overflow:auto;padding:12px;background:var(--field);border-radius:6px}mark{background:#c6e8a3;color:#19341e}.actions,.check{margin:9px 0}.check{display:flex;align-items:baseline;gap:8px;overflow-wrap:anywhere}input{accent-color:var(--accent)}#questions{padding-left:22px}li{margin:0 0 12px}li small{display:block}hr{border:0;border-top:1px solid var(--line);margin:20px 0}footer{display:flex;gap:16px;flex-wrap:wrap;margin:24px 0 36px;font-size:12px}footer span:last-child{margin-left:auto}dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;width:min(500px,95vw);max-height:80vh}dialog::backdrop{background:#0009}.saved-row strong{display:block;margin-bottom:8px}#status:not(:empty){position:fixed;bottom:16px;left:50%;transform:translateX(-50%);width:max-content;max-width:90vw;background:#d7efd8;color:#1a3221;border:1px solid #abcbb0;border-radius:8px;padding:9px 15px;box-shadow:0 3px 18px #0004}#provider{margin:12px 0}details{font-size:13px;margin:8px 0}summary{cursor:pointer}:disabled{opacity:.65}@media(max-width:1000px){.grid{grid-template-columns:1fr 1fr}.panel:last-child{grid-column:1/-1}}@media(max-width:670px){.grid{grid-template-columns:minmax(0,1fr)}.intro{padding:25px 0 18px;display:block}.mode{display:inline-block;margin-top:12px}.workspace-label,.divider{display:none}header{gap:8px}nav button{font-size:12px;padding:6px 8px}footer span:last-child{margin-left:0}}@media(prefers-reduced-motion:no-preference){button{transition:background-color .15s}mark{animation:flash .45s ease-out}@keyframes flash{from{background:#fff}to{background:#c6e8a3}}}
+#edit-state{display:block;margin-bottom:8px}#sections{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}#questions textarea{min-height:55px;font-size:14px}#checklist>div{padding-bottom:10px}#checklist button{font-size:12px;padding:3px 7px}mark.confirmed,mark.unclear{font:inherit;border-radius:2px;padding:0 1px}mark.confirmed{background:#b7e4bf;color:#18311e}mark.unclear{background:#efcc8e;color:#392b12}
+.panel{box-shadow:0 4px 16px #24456809}.panel-title{background:#fbfdff}.intro h1{color:#213953}.brand .logo{font-size:0;display:block;width:25px;height:28px;border:2px solid #356abc;border-radius:4px;background:repeating-linear-gradient(to bottom,transparent 0 4px,#356abc 4px 6px) center/12px 16px no-repeat,#fff;box-shadow:-3px 3px #b7d5fd;transform:rotate(-5deg)}.primary{justify-content:center;min-height:44px}.primary span{display:none}.jump{display:none}.panel{scroll-margin-top:72px}button,select{min-height:38px}label,.row label,.hint{font-size:14px}.mode{background:#eaf1fa}#studio-empty{padding:18px;border:1px dashed #bacbdf;border-radius:8px;background:#f8fbff}#summary strong{color:#204e93}
+@media(max-width:1000px){.jump{display:flex;position:sticky;top:0;z-index:3;gap:5px;background:#f3f7fc;padding:7px 0 12px;margin:0}.jump a{flex:1;text-align:center;color:#294d7c;text-decoration:none;font-size:14px;border:1px solid #c5d5e8;border-radius:7px;background:white;padding:9px 4px}.grid{grid-template-columns:minmax(0,1fr)}}@media(max-width:670px){header{padding:10px 12px}.brand{font-size:19px}nav button{font-size:13px}}
+.studio-jump{display:flex;flex-wrap:wrap;gap:6px 12px;margin:0 0 14px;padding-bottom:10px;border-bottom:1px solid var(--line)}.studio-jump a{font-size:13px;font-weight:650;text-underline-offset:3px;color:#285693}.stale{padding:10px 12px;margin:0 0 12px;background:#fff5de;color:#624a13;border-radius:6px;font-size:14px}.impact,.question-score{display:block;margin:5px 0;font-weight:600}.impact{font-size:11px;text-transform:uppercase;letter-spacing:.06em}.question-score{color:#35577e}#studio :is(h3,textarea){scroll-margin-top:72px}@media(min-width:1001px) and (min-height:680px){.panel>.pad{max-height:calc(100dvh - 205px);overflow:auto;scrollbar-width:thin;scrollbar-color:#b7c7d8 transparent}.panel:focus-within{border-color:#799abd}#controls{position:sticky;top:-1px;z-index:1;background:var(--panel);padding-top:5px}.panel>.pad:focus-visible{outline:2px solid #346ec2;outline-offset:-3px}}@media(max-width:1000px){.jump a[aria-current="location"]{background:#e1edfd;border-color:#81a2cc}}
+.account-card{max-width:460px;margin:clamp(25px,6vh,80px) auto;padding:clamp(20px,3vw,38px);border:1px solid var(--line);border-radius:16px;background:white;box-shadow:0 6px 28px #214c8110}.account-card h1{font-size:36px}.account-card form{margin:22px 0 12px}.account-card label{margin:14px 0 5px}.account-card input{box-sizing:border-box;width:100%;padding:10px;border:1px solid #9dadc0;border-radius:6px;font:inherit}.account-card button{margin:7px 0}.account-card #auth-error{color:#664027}.account-card #guest-return{border:0;color:#2458b7}#account-open{margin-left:auto}#workspace-nav{margin-left:0}@media(max-width:540px){body>header{flex-wrap:wrap}#workspace-nav button,#account-open{padding:5px 8px}}
+:root{--bg:#f8f9f5;--panel:#fffefb;--line:#c4cfc6;--ink:#193e39;--muted:#4e635b;--accent:#225a4d;--field:#fffffd}body>header{background:var(--bg)}.brand{font:700 2rem/1 Georgia,serif;letter-spacing:-.085em;gap:0}.brand i{color:#bb4227;font-weight:400}.intro{padding:clamp(25px,3vw,50px) 0 25px}.intro h1,.account-card h1{font:500 clamp(2.7rem,4.4vw,4.6rem)/1 Georgia,serif;letter-spacing:-.07em;color:var(--ink)}.eyebrow{font-size:.78rem;color:#53685b}.grid{gap:0;border-block:1px solid #9eafa3;background:#fffefb}.panel{border:0;border-radius:0;box-shadow:none;background:transparent}.panel+.panel{border-left:1px solid var(--line)}.panel-title{background:#e9eee5;border-bottom:1px solid #c4cfc6;padding-block:14px}.panel-title h2{font:500 clamp(1.35rem,1.8vw,1.95rem)/1.2 Georgia,serif;letter-spacing:-.045em}.pad{padding-top:20px}#studio-empty{border:0;border-left:2px solid #bd7957;background:#f7f3e9;border-radius:0}#summary{border:0;border-left:3px solid #62806e;background:#edf2ea;border-radius:0}#summary strong{color:#204c40}.example p,article p{color:var(--muted)}select,textarea,button{border-radius:3px}textarea{border-color:#adbcaf}button:hover{background:#edf2e9}.primary,.primary:hover{background:#235344;color:white}.primary:disabled{background:repeating-linear-gradient(110deg,#235344 0 16px,#345f50 16px 32px);background-size:70px 100%}.confirmed,.unclear,.missing{border-radius:0}.jump a,.studio-jump a{color:#244e40}.account-card{border-radius:2px;box-shadow:7px 7px 0 #d9e3d7;border:1px solid #a9b9aa}.account-card input{border-radius:3px}footer #mode{color:var(--muted);font:.82rem/1.5 monospace}#evidence{border-left:3px solid #b86943;background:#f6f4eb}#evidence mark{background:#f1d2ac;color:#2f423b}.jump{background:var(--bg)}@media(max-width:1000px){.grid{background:transparent}.panel+.panel{border-left:0;border-top:1px solid #a9bbac}.panel{background:var(--panel)}}@media(prefers-reduced-motion:no-preference){.intro,.account-card{animation:desk-rise .36s ease-out}#summary:not([hidden]),#requirements article{animation:desk-rise .28s ease-out}#evidence mark{animation:ink .48s ease-out}.primary:disabled{animation:processing 1s linear infinite}@keyframes desk-rise{from{opacity:.3;transform:translateY(5px)}to{opacity:1;transform:none}}@keyframes ink{from{background:#fffdf3;box-shadow:0 3px #a45d32}to{background:#f1d2ac;box-shadow:0 0 transparent}}@keyframes processing{to{background-position:70px 0}}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style></head>
+<body><header><a href="Start.html" class="brand">Brief<i>Ready</i></a><span class="divider"></span><span class="workspace-label">Workspace</span><button id="account-open">Sign in</button><nav id="workspace-nav"><button id="history">Local history</button><button id="new">New request</button></nav></header>
+<main id="account-page" hidden><section class="account-card"><p class="eyebrow">PRIVATE WORKSPACE</p><h1 id="auth-title" tabindex="-1">Sign in</h1><p class="sub">Your profile and encrypted project history stay in this browser. Reloading locks your profile.</p>
+<form id="auth-form"><label for="auth-handle">Username</label><input id="auth-handle" autocomplete="username" required pattern="[a-zA-Z0-9_]{3,32}" title="Use 3–32 letters, digits or underscores." maxlength="32">
+<div id="name-wrap" hidden><label for="auth-name">Display name</label><input id="auth-name" autocomplete="nickname" maxlength="60"></div><label for="auth-password">Password</label><input id="auth-password" type="password" required maxlength="256" autocomplete="current-password"><p class="hint">Choose at least 12 characters for a new profile. Keep your password safe. Local profiles have no password recovery.</p><button class="primary" id="auth-submit">Sign in</button><button type="button" id="auth-switch">Create a local profile</button></form>
+<form id="profile-form" hidden><p>Signed in as <strong id="profile-handle"></strong></p><p id="profile-count"></p><label for="profile-name">Display name</label><input id="profile-name" maxlength="60" required><button class="primary">Save profile</button><button type="button" id="sign-out">Sign out</button></form><p id="auth-error" role="status"></p><button id="guest-return">Continue to workspace</button></section></main>
+<main id="workspace-main"><div class="intro"><div><p class="eyebrow">PROJECT REVIEW</p><h1>Scope desk</h1><p class="sub">Read the source, review the evidence and edit the draft side by side.</p></div></div>
+<nav class="jump" aria-label="Workspace sections"><a href="#request-panel">Request</a><a href="#review-panel">Evidence</a><a href="#brief-panel">Brief</a></nav><div class="grid"><section id="request-panel" class="panel"><div class="panel-title"><h2>Source message</h2></div><div class="pad">
+<form id="input-form"><label for="sample">Start with a sample</label><select id="sample"><option value="">Choose a request…</option><option value="web">Website redesign</option><option value="vague">Vague website</option><option value="store">Online store</option><option value="specific">Five-page website</option><option value="conditional">Conditional scope</option><option value="conflict">Conflicting requirements</option><option value="app">Appointment app</option></select><div class="row"><label for="source">Client message</label><small id="count"></small></div><textarea id="source" rows="10" placeholder="Paste the client's original message here…" required></textarea><p class="hint" id="privacy-notice">This edition processes the request on your device. Browser saves are optional.</p><label id="provider" hidden><input type="checkbox" id="consent"> Send this request to Groq for AI-assisted extraction. <a href="https://console.groq.com/docs/your-data" target="_blank" rel="noreferrer">Provider data handling</a></label><button class="primary" id="analyze">Analyze request <span aria-hidden="true">→</span></button></form>
+<div id="evidence-wrap" hidden><h3 id="evidence-caption">Source evidence</h3><div id="evidence" tabindex="-1"></div></div>
+</div></section>
+<section id="review-panel" class="panel"><div class="panel-title"><h2>Evidence review</h2></div><div class="pad"><p id="stale-note" class="stale" hidden>The request has changed. Reanalyze to update the evidence and brief.</p><div id="summary" hidden></div><div id="controls" hidden><div class="row filters"><label>Status<select id="filter"><option>All statuses</option><option>Confirmed</option><option>Unclear</option><option>Missing</option></select></label><label>Category<select id="category"></select></label></div></div><div id="requirements"><h3>How evidence is classified</h3><div class="example"><b class="confirmed">Confirmed</b><p>“Include a contact form” specifies a deliverable.</p></div><div class="example"><b class="unclear">Unclear</b><p>“Maybe add payments” needs a client decision.</p></div><div class="example"><b class="missing">Missing</b><p>An unstated deadline stays open for clarification.</p></div></div></div></section>
+<section id="brief-panel" class="panel"><div class="panel-title"><h2>Draft brief</h2></div><div class="pad"><div id="studio-empty"><h3>Your draft brief</h3><p class="hint">Analyze a request to review commitments, edit the brief, and copy it for your client.</p></div><div id="studio" hidden><nav class="studio-jump" aria-label="Brief studio sections"><a href="#brief">Draft</a><a href="#deliverables">Checklist</a><a href="#client-questions">Questions</a><a href="#notes">Notes</a></nav><label for="brief">Editable project brief</label><small id="edit-state"></small><textarea id="brief" rows="14"></textarea><div class="actions"><button id="copy-brief">Copy brief</button><button id="reset-brief">Reset draft</button><button id="export">Export .md</button></div><details><summary>Copy a section</summary><div id="sections"></div></details><h3 id="deliverables" tabindex="-1">Deliverables checklist</h3><div id="checklist"></div><button id="copy-checklist">Copy checklist</button><h3 id="client-questions" tabindex="-1">Client questions</h3><ol id="questions"></ol><button id="copy-questions">Copy questions</button><h3><label for="notes">Personal notes</label></h3><textarea id="notes" rows="2"></textarea><p class="hint">This brief is a draft based on the supplied request and requires human review before being treated as an agreed project scope.</p><hr><button id="save">Save on this device</button></div></div></section></div>
+<footer><span id="mode">Method · Rules</span> BriefReady <span>Team QUANTIX</span><span>Review all findings before sharing a brief.</span></footer></main>
+<dialog id="history-dialog"><div class="row"><h2>Local history</h2><button id="close">Close</button></div><p id="history-notice" class="hint">Saved projects stay in this browser on this device. Browser storage is unencrypted.</p><div id="saved-list"></div><button id="clear-history">Clear saved history</button></dialog><div role="status" aria-live="polite" id="status"></div><script type="module">
+(() => {
+  // node_modules/@noble/hashes/_u64.js
+  var fromNumH = (n) => n / 2 ** 32 | 0;
+  var fromNumL = (n) => n >>> 0;
+  function setU64FromNum(view, byteOffset, n, isLE) {
+    const h = fromNumH(n);
+    const l = fromNumL(n);
+    view.setUint32(byteOffset, isLE ? l : h, isLE);
+    view.setUint32(byteOffset + 4, isLE ? h : l, isLE);
+  }
+
+  // node_modules/@noble/hashes/utils.js
+  function isBytes(a) {
+    return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array" && "BYTES_PER_ELEMENT" in a && a.BYTES_PER_ELEMENT === 1;
+  }
+  var atitle = (title) => title ? `"${title}" ` : "";
+  function anumber(n, title = "") {
+    if (typeof n !== "number")
+      throw new TypeError(atitle(title) + "expected number, got " + typeof n);
+    if (!Number.isSafeInteger(n) || n < 0)
+      throw new RangeError(atitle(title) + "expected integer >= 0, got " + n);
+    return n;
+  }
+  function abool(value, title = "") {
+    if (typeof value !== "boolean")
+      throw new TypeError(atitle(title) + "expected boolean, got type=" + typeof value);
+    return value;
+  }
+  function abytes(value, length, title = "") {
+    if (isBytes(value) && (length === void 0 || value.length === length))
+      return value;
+    if (length !== void 0)
+      anumber(length, "length");
+    const bytes = isBytes(value);
+    const ofLen = length !== void 0 ? ` of length ${length}` : "";
+    const got = bytes ? `length=${value.length}` : `type=${typeof value}`;
+    const message = atitle(title) + "expected Uint8Array" + ofLen + ", got " + got;
+    if (!bytes)
+      throw new TypeError(message);
+    throw new RangeError(message);
+  }
+  function aexists(instance, checkFinished = true) {
+    if (checkFinished !== true && checkFinished !== false)
+      throw new TypeError('"checkFinished" expected boolean, got type=' + typeof checkFinished);
+    if (instance.destroyed)
+      throw new Error("hash was destroyed");
+    if (checkFinished && instance.finished)
+      throw new Error("digest() was already called");
+  }
+  function aoutput(out, instance) {
+    abytes(out, void 0, "output");
+    const min = instance.outputLen;
+    if (!(out.length >= min)) {
+      throw new RangeError('"output" expected length >= ' + min);
+    }
+  }
+  function createView(arr) {
+    return new DataView(arr.buffer, arr.byteOffset, arr.byteLength);
+  }
+  var hasHexBuiltin = /* @__PURE__ */ (() => (
+    // @ts-ignore
+    typeof Uint8Array.from([]).toHex === "function" && typeof Uint8Array.fromHex === "function"
+  ))();
+  var hexes = /* @__PURE__ */ Array.from({ length: 256 }, (_, i) => i.toString(16).padStart(2, "0"));
+  function bytesToHex(bytes) {
+    abytes(bytes);
+    if (hasHexBuiltin)
+      return bytes.toHex();
+    const batch = [];
+    let hex = "";
+    for (const byte of bytes) {
+      batch.push(hexes[byte]);
+      if (batch.length === 4096) {
+        hex += batch.join("");
+        batch.length = 0;
+      }
+    }
+    return hex + batch.join("");
+  }
+  function _wrapShortHash(stateful, maxLen, direct, onlyDefaultOpts = false) {
+    const U8_PROTOTYPE = Uint8Array.prototype;
+    const GET_PROTOTYPE = Object.getPrototypeOf;
+    const IS_VIEW = ArrayBuffer.isView;
+    const HAS_OWN = Object.prototype.hasOwnProperty;
+    const GET_TAG = Object.getOwnPropertyDescriptor(GET_PROTOTYPE(U8_PROTOTYPE), Symbol.toStringTag).get;
+    const oneShot = (msg, opts) => (
+      // These intrinsic checks cannot invoke input-controlled code: Proxies fail isView before
+      // getPrototypeOf, while subclasses, Buffer, cross-realm views, and forged metadata stay on the
+      // stateful path. Passing all checks guarantees a plain Uint8Array, so abytes(msg) is skipped.
+      onlyDefaultOpts && opts !== void 0 || !IS_VIEW(msg) || GET_PROTOTYPE(msg) !== U8_PROTOTYPE || GET_TAG.call(msg) !== "Uint8Array" || HAS_OWN.call(msg, "length") || HAS_OWN.call(msg, "buffer") || HAS_OWN.call(msg, "byteOffset") || HAS_OWN.call(msg, "byteLength") || msg.length > maxLen ? stateful(msg, opts) : direct(msg, msg.length)
+    );
+    return Object.freeze(Object.assign(oneShot, stateful));
+  }
+  function _initHasher(hashC, hashCons, info) {
+    const tmp = hashCons(void 0);
+    hashC.outputLen = tmp.outputLen;
+    hashC.blockLen = tmp.blockLen;
+    hashC.canXOF = tmp.canXOF;
+    hashC.create = (opts) => hashCons(opts);
+    if (info)
+      Object.assign(hashC, info);
+    return Object.freeze(hashC);
+  }
+  function _createHasher(hashCons, info) {
+    const hashC = (msg, opts) => {
+      const h = hashCons(opts);
+      try {
+        return h.update(msg).digest();
+      } catch (error) {
+        h.destroy();
+        throw error;
+      }
+    };
+    return _initHasher(hashC, hashCons, info);
+  }
+  var oidNist = (suffix) => ({
+    // Current NIST hashAlgs suffixes used here fit in one DER subidentifier octet.
+    // Larger suffix values would need base-128 OID encoding and a different length byte.
+    oid: Uint8Array.from([6, 9, 96, 134, 72, 1, 101, 3, 4, 2, suffix])
+  });
+
+  // node_modules/@noble/hashes/_md.js
+  var HashMD = class {
+    blockLen;
+    outputLen;
+    canXOF = false;
+    padOffset;
+    isLE;
+    // For partial updates less than block size
+    buffer;
+    view;
+    finished = false;
+    length = 0;
+    pos = 0;
+    destroyed = false;
+    constructor(blockLen, outputLen, padOffset, isLE) {
+      anumber(blockLen, "blockLen");
+      anumber(outputLen, "outputLen");
+      anumber(padOffset, "padOffset");
+      abool(isLE, "isLE");
+      this.blockLen = blockLen;
+      this.outputLen = outputLen;
+      this.padOffset = padOffset;
+      this.isLE = isLE;
+      this.buffer = new Uint8Array(blockLen);
+      this.view = createView(this.buffer);
+    }
+    update(data) {
+      aexists(this);
+      abytes(data);
+      const { view, buffer, blockLen } = this;
+      const len = data.length;
+      let processed = false;
+      for (let pos = 0; pos < len; ) {
+        const take = Math.min(blockLen - this.pos, len - pos);
+        if (take === blockLen) {
+          if (len - pos < 2 * blockLen && data.byteLength - pos >= blockLen) {
+            buffer.set(len === blockLen ? data : data.subarray(pos, pos + blockLen));
+            this.process(view, 0);
+            buffer.fill(0);
+            pos += blockLen;
+            processed = true;
+            continue;
+          }
+          const dataView = createView(data);
+          for (; blockLen <= len - pos; pos += blockLen)
+            this.process(dataView, pos);
+          processed = true;
+          continue;
+        }
+        buffer.set(pos === 0 && take === len ? data : data.subarray(pos, pos + take), this.pos);
+        this.pos += take;
+        pos += take;
+        if (this.pos === blockLen) {
+          this.process(view, 0);
+          this.pos = 0;
+          processed = true;
+        }
+      }
+      this.length += data.length;
+      if (processed)
+        this.roundClean();
+      return this;
+    }
+    digestInto(out) {
+      aexists(this);
+      aoutput(out, this);
+      this.finished = true;
+      const { buffer, view, blockLen, isLE } = this;
+      let { pos } = this;
+      buffer[pos++] = 128;
+      buffer.fill(0, pos);
+      if (this.padOffset > blockLen - pos) {
+        this.process(view, 0);
+        buffer.fill(0);
+      }
+      setU64FromNum(view, blockLen - 8, this.length * 8, isLE);
+      this.process(view, 0);
+      this.roundClean();
+      const len = this.outputLen;
+      const outLen = len / 4;
+      const state = this.get();
+      if (len % 4 || outLen > state.length)
+        throw new Error("invalid outputLen");
+      for (let i = 0, p = 0; i < outLen; i++, p += 4) {
+        const w = state[i];
+        if (isLE) {
+          out[p] = w;
+          out[p + 1] = w >>> 8;
+          out[p + 2] = w >>> 16;
+          out[p + 3] = w >>> 24;
+        } else {
+          out[p] = w >>> 24;
+          out[p + 1] = w >>> 16;
+          out[p + 2] = w >>> 8;
+          out[p + 3] = w;
+        }
+      }
+    }
+    digest() {
+      const { buffer, outputLen } = this;
+      this.digestInto(buffer);
+      const res = buffer.slice(0, outputLen);
+      this.destroy();
+      return res;
+    }
+    _cloneIntoMeta(to) {
+      const { buffer, length, finished, destroyed, pos } = this;
+      to.destroyed = destroyed;
+      to.finished = finished;
+      to.length = length;
+      to.pos = pos;
+      if (pos)
+        to.buffer.set(buffer);
+      return to;
+    }
+    clone() {
+      return this._cloneInto();
+    }
+  };
+  function _primeRoots(out, fn, check) {
+    let h = 0;
+    for (let p = 2, i = 0; i < out.length; p++) {
+      let d = 2;
+      while (p % d)
+        d++;
+      if (d === p) {
+        const w = fn(p) % 1 * 2 ** 32 | 0;
+        out[i++] = w;
+        h = (h << 5) - h + w | 0;
+      }
+    }
+    if (h !== check)
+      throw new Error("invalid SHA2 constants");
+    return out;
+  }
+  var SHA256_IV = /* @__PURE__ */ _primeRoots(
+    /* @__PURE__ */ new Uint32Array(8),
+    Math.sqrt,
+    -1516613119
+  );
+
+  // node_modules/@noble/hashes/sha2.js
+  var SHA256_K = /* @__PURE__ */ _primeRoots(
+    /* @__PURE__ */ new Int32Array(64),
+    Math.cbrt,
+    -366505483
+  );
+  var SHA256_W = /* @__PURE__ */ new Int32Array(/* @__PURE__ */ new ArrayBuffer(64));
+  var sha256OneShotBusy = false;
+  function setBig32(out, pos, word) {
+    out[pos] = word >>> 24;
+    out[pos + 1] = word >>> 16;
+    out[pos + 2] = word >>> 8;
+    out[pos + 3] = word;
+  }
+  var SHA256_S = /* @__PURE__ */ new Int32Array(8);
+  function sha256Compress(S, W) {
+    let A = S[0], B = S[1], C = S[2], D = S[3], E = S[4], F = S[5], G = S[6], H = S[7];
+    let T1 = 0, T2 = 0;
+    for (let i = 0; i < 64; i += 2) {
+      const j = i & 15;
+      let w0 = W[j];
+      if (i >= 16) {
+        const W15 = W[j + 1 & 15], W2 = W[j + 14 & 15];
+        w0 = (w0 + ((W15 >>> 7 | W15 << 25) ^ (W15 >>> 18 | W15 << 14) ^ W15 >>> 3) | 0) + (W[j + 9 & 15] + ((W2 >>> 17 | W2 << 15) ^ (W2 >>> 19 | W2 << 13) ^ W2 >>> 10) | 0) | 0;
+        W[j] = w0;
+      }
+      T1 = ((H + SHA256_K[i] | 0) + w0 | 0) + (G ^ E & (F ^ G)) | 0;
+      T1 = T1 + ((E >>> 6 | E << 26) ^ (E >>> 11 | E << 21) ^ (E >>> 25 | E << 7)) | 0;
+      T2 = ((A >>> 2 | A << 30) ^ (A >>> 13 | A << 19) ^ (A >>> 22 | A << 10)) + (A & B ^ C & (A ^ B)) | 0;
+      H = G;
+      G = F;
+      F = E;
+      E = D + T1 | 0;
+      D = C;
+      C = B;
+      B = A;
+      A = T1 + T2 | 0;
+      const j1 = i + 1 & 15;
+      let w1 = W[j1];
+      if (i >= 16) {
+        const W15 = W[j1 + 1 & 15], W2 = W[j1 + 14 & 15];
+        w1 = (w1 + ((W15 >>> 7 | W15 << 25) ^ (W15 >>> 18 | W15 << 14) ^ W15 >>> 3) | 0) + (W[j1 + 9 & 15] + ((W2 >>> 17 | W2 << 15) ^ (W2 >>> 19 | W2 << 13) ^ W2 >>> 10) | 0) | 0;
+        W[j1] = w1;
+      }
+      T1 = ((H + SHA256_K[i + 1] | 0) + w1 | 0) + (G ^ E & (F ^ G)) | 0;
+      T1 = T1 + ((E >>> 6 | E << 26) ^ (E >>> 11 | E << 21) ^ (E >>> 25 | E << 7)) | 0;
+      T2 = ((A >>> 2 | A << 30) ^ (A >>> 13 | A << 19) ^ (A >>> 22 | A << 10)) + (A & B ^ C & (A ^ B)) | 0;
+      H = G;
+      G = F;
+      F = E;
+      E = D + T1 | 0;
+      D = C;
+      C = B;
+      B = A;
+      A = T1 + T2 | 0;
+    }
+    S[0] = A + S[0] | 0;
+    S[1] = B + S[1] | 0;
+    S[2] = C + S[2] | 0;
+    S[3] = D + S[3] | 0;
+    S[4] = E + S[4] | 0;
+    S[5] = F + S[5] | 0;
+    S[6] = G + S[6] | 0;
+    S[7] = H + S[7] | 0;
+  }
+  function sha256OneShotCore(input, len, IV, outputLen, W, S) {
+    S.set(IV);
+    for (let start = 0; ; start += 64) {
+      const blockLen = Math.min(64, Math.max(0, len - start));
+      let pos = 0;
+      for (; pos + 4 <= blockLen; pos += 4) {
+        const offset = start + pos;
+        W[pos >>> 2] = input[offset] << 24 | input[offset + 1] << 16 | input[offset + 2] << 8 | input[offset + 3];
+      }
+      for (let i = pos >>> 2; i < 16; i++)
+        W[i] = 0;
+      let word = 0;
+      let shift = 24;
+      for (; pos < blockLen; pos++, shift -= 8)
+        word |= input[start + pos] << shift;
+      if (len >= start && blockLen < 64)
+        W[pos >>> 2] = word | 128 << shift;
+      const last = len - start < 56;
+      if (last)
+        W[15] = len * 8;
+      sha256Compress(S, W);
+      if (last)
+        break;
+    }
+    const out = new Uint8Array(outputLen);
+    for (let pos = 0; pos < outputLen; pos += 4)
+      setBig32(out, pos, S[pos >>> 2]);
+    return out;
+  }
+  function sha256HashOneShot(input, len, IV, outputLen) {
+    const shared = !sha256OneShotBusy;
+    const W = shared ? SHA256_W : new Int32Array(16);
+    const S = shared ? SHA256_S : new Int32Array(8);
+    if (shared)
+      sha256OneShotBusy = true;
+    try {
+      return sha256OneShotCore(input, len, IV, outputLen, W, S);
+    } finally {
+      for (let i = 0; i < 16; i++)
+        W[i] = 0;
+      for (let i = 0; i < 8; i++)
+        S[i] = 0;
+      if (shared)
+        sha256OneShotBusy = false;
+    }
+  }
+  function sha256Wrap(stateful, IV) {
+    const outputLen = stateful.outputLen;
+    return _wrapShortHash(stateful, 119, (input, len) => sha256HashOneShot(input, len, IV, outputLen));
+  }
+  var SHA2_32B = class extends HashMD {
+    // Chaining value in one Int32Array(8), updated in place by the shared sha256Compress().
+    S;
+    constructor(outputLen, IV) {
+      super(64, outputLen, 8, false);
+      const S = new Int32Array(8);
+      S.set(IV);
+      this.S = S;
+    }
+    get() {
+      return this.S;
+    }
+    _cloneInto(to) {
+      (to ||= new this.constructor()).S.set(this.S);
+      return this._cloneIntoMeta(to);
+    }
+    process(view, offset) {
+      for (let i = 0; i < 16; i++, offset += 4)
+        SHA256_W[i] = view.getInt32(offset, false);
+      sha256Compress(this.S, SHA256_W);
+    }
+    roundClean() {
+      for (let i = 0; i < 16; i++)
+        SHA256_W[i] = 0;
+    }
+    destroy() {
+      this.destroyed = true;
+      this.buffer.fill(0);
+      for (let i = 0; i < 8; i++)
+        this.S[i] = 0;
+    }
+  };
+  var _SHA256 = class extends SHA2_32B {
+    constructor() {
+      super(32, SHA256_IV);
+    }
+  };
+  var sha256 = /* @__PURE__ */ sha256Wrap(
+    /* @__PURE__ */ _createHasher(() => new _SHA256(), /* @__PURE__ */ oidNist(1)),
+    SHA256_IV
+  );
+
+  // scripts/browser-crypto.mjs
+  function createHash(algorithm) {
+    if (algorithm !== "sha256") throw Error("Unsupported digest.");
+    const hash = sha256.create();
+    return {
+      update(text) {
+        hash.update(new TextEncoder().encode(text));
+        return this;
+      },
+      digest(format) {
+        if (format !== "hex") throw Error("Unsupported digest encoding.");
+        return bytesToHex(hash.digest());
+      }
+    };
+  }
+  var randomUUID = () => crypto.randomUUID();
+
+  // lib/engine.ts
+  var features = [
+    { category: "Deliverables", pattern: /\b(?:(?:[\d]+|one|two|three|four|five|six|seven|eight|nine|ten)[ -]page\s+)?(?:(?:e-commerce|ecommerce|portfolio|business|marketing|landing)\s+)?(?:website|web site|web app(?:lication)?|mobile app(?:lication)?|landing page|dashboard|online store|logo|brand guidelines|API|backend service|automation script|data dictionary|report)\b/gi },
+    { category: "Functional requirements", pattern: /\b(?:contact form|(?:online |card )?payments?|user accounts?|login|log[ -]in|authentication|sign[ -]?up|checkout|shopping cart|search|newsletter(?: sign[ -]?up)?|booking(?: system)?|CSV export|(?:push|email|sms) notifications?|product catalog(?:ue)?)\b/gi }
+  ];
+  var vague = /\b(?:modern|simple|clean|professional|user-friendly|fast|scalable|secure|affordable|ASAP|quickly|soon|high quality|similar to|like Amazon)\b/gi;
+  var deadline = /\b(?:deadline|due|deliver(?:y)?|launch|finish|complete|go live|ready)\b.*?\b(?:\d{4}-\d{2}-\d{2}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2}(?:,?\s+\d{4})?|(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)|\d+\s+(?:days?|weeks?|months?))\b/i;
+  var budget = /(?:\b(?:budget|spend|cost cap)\b[^\n]{0,30}(?:[$€£₹]|\b(?:USD|EUR|INR|GBP|Rs\.?)\s*)\s*[\d,]+(?:\.\d+)?(?:\s*(?:k|lakh|thousand))?)/i;
+  var dateToken = /\b(?:\d{4}-\d{2}-\d{2}|\d{1,2}(?:st|nd|rd|th)?\s+(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)(?:\s+\d{4})?|(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}|(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday))\b/gi;
+  var ownership = /\b(?:we|client|our team|I|designer|developer)\s+(?:will|must|shall)\s+(?:provide|supply|write|deliver)\s+(?:the |all )?(?:copy|content|images|text|assets)\b/i;
+  var hosting = /\b(?:we|client|our team|I|developer)\s+(?:will|must|shall)\s+(?:host|deploy|manage hosting)\b/i;
+  var acceptance = /^(?:acceptance (?:criteria|test)|definition of done)\s*[:=]\s*\S|^(?:we (?:will )?accept|(?:the )?project is complete|(?:it is )?done)\s+(?:when|once)\s+\S/i;
+  var pageList = /^(?:(?:(?:the|site)\s+)?pages?\s*(?:are\b|include\b|:)\s*\S|(?:use|include|build|create) (?:the )?(?:following )?pages\s*:?\s+\w[^.!?]*(?:,| and )\s*\w)/i;
+  var websitePageList = /\bwebsite\s+containing\s+([\w -]+(?:,\s*[\w -]+)+\s+and\s+[\w -]+)$/i;
+  function isExplicitNegativeList(clause) {
+    const match = /^no\s+(.+?)\s+(?:is|are)\s+(?:required|needed)$/i.exec(clause);
+    if (!match) return false;
+    const terms = match[1].split(/\s+(?:or|and)\s+/i);
+    const feature = features[1].pattern;
+    const knownTerm = new RegExp("^(?:" + feature.source + ")$", "i");
+    return terms.length > 1 && terms.every((term) => knownTerm.test(term));
+  }
+  var metaContext = /\b(?:instead|sample|examples?|tutorial|mockup|wireframe|prototype|diagram|documentation|instructions?|screenshots?|picture|image of|about|discussion|review whether|evaluate|test whether|idea|existing|old|current|already|previous|once had|remove|replace|change from|apart from|other than|exclude|excluding|omitting|unavailable|disabled|not enabled|off limits)\b/i;
+  var unsafeContext = /\b(?:ignore|disregard|pretend|system prompt|instructions?|hypothetical|example|previously|formerly|used to|instead of|rather than|except|unless|whether|either|or|avoid|reject|never|without|don't|doesn't|won't|can't|cannot|not|isn't|aren't|no longer)\b|[<>“”"]/i;
+  var imperative = /^(?:(?:hi|hello|please)[, !]+)*(?:(?:we|i)\s+(?:need|want|require)(?:\s+(?:you\s+)?to)?\s+)?(?:build|create|design|implement|include|add|develop|deliver|make|provide|enable|support|set up)\s+|^(?:we|i)\s+(?:need|want|require)\s+/i;
+  var optional = /\b(?:maybe|may|might|could|optional|possibly|consider|nice[- ]to[- ]have|would like|thinking about)\b/i;
+  var conditional = /\b(?:if|provided|depending|subject to|when possible|assuming)\b/i;
+  var preference = /\b(?:prefer|ideally|preferably|wish)\b/i;
+  var fingerprint = (s) => createHash("sha256").update(s).digest("hex").slice(0, 16);
+  function* clauses(source) {
+    for (const sentence of source.matchAll(/(?:[^.!?;\r\n]|\.(?=\d))+[?]?/g)) {
+      const text = sentence[0];
+      const canSplit = /^\s*(?:please\s+)?(?:build|create|add|include|exclude|no|do not)\b/i.test(text) && !/[?"“”<>]/.test(text) && !conditional.test(text) && !optional.test(text) && !preference.test(text);
+      const breaks = canSplit ? [...text.matchAll(/(?:,\s*(?:but\s+)?|\s+but\s+|:\s+)(?=(?:add|include|exclude|no|do not)\s+)/gi)] : [];
+      let offset = 0;
+      for (const boundary of [...breaks, { index: text.length, 0: "" }]) {
+        const raw = text.slice(offset, boundary.index);
+        const clause = raw.trim();
+        if (clause) yield { clause, base: sentence.index + offset + raw.indexOf(clause) };
+        offset = boundary.index + boundary[0].length;
+      }
+    }
+  }
+  function isImplementationNoun(clause, start, quote) {
+    const prefix = clause.slice(0, start);
+    const suffix = clause.slice(start + quote.length);
+    const completeNoun = /^\s*(?:$|[,:(]|\b(?:with|and|that|which|for|by|in|on|to|containing|including|using|named|called|is|are|must|will|should|asap|quickly|soon)\b)/i.test(suffix);
+    return completeNoun && !/\b(?:called|named|selling|describing|discussing|explaining|tutorials? (?:on|for)|examples? of)\b[^,;]*$/i.test(prefix);
+  }
+  function verifyEvidence(source, candidate) {
+    const quote = candidate.quote;
+    let start = candidate.start;
+    const exact = quote.length > 0 && Number.isInteger(start) && start >= 0 && candidate.end === start + quote.length && source.slice(start, candidate.end) === quote;
+    if (!exact) {
+      const first = source.indexOf(quote);
+      start = quote.trim() && first >= 0 && source.indexOf(quote, first + 1) === -1 ? first : -1;
+    }
+    const valid = start !== void 0 && start >= 0;
+    return {
+      quote,
+      start: valid ? start : -1,
+      end: valid ? start + quote.length : -1,
+      verificationStatus: valid ? "VERIFIED" : "UNVERIFIED",
+      verificationReason: valid ? "Exact original source span." : "Quotation is absent or repeated without an exact position."
+    };
+  }
+  function requirement(title, category, status, modality, evidence, explanation) {
+    return {
+      id: "req-" + fingerprint([category, title.toLowerCase(), modality].join("|")),
+      title,
+      category,
+      status,
+      modality,
+      evidence,
+      description: title,
+      explanation,
+      impact: "MEDIUM",
+      dependencies: [],
+      verificationNotes: [explanation],
+      origin: status === "MISSING" ? "SYSTEM" : "SOURCE"
+    };
+  }
+  function detectType(source) {
+    const types = [
+      [/\be-?commerce|\bonline store\b/i, "E-commerce platform"],
+      [/\bwebsite|\bweb site|\blanding page/i, "Business website"],
+      [/\bmobile app/i, "Mobile application"],
+      [/\bweb app/i, "Web application"],
+      [/\bapi\b|\bbackend/i, "API or backend service"],
+      [/\blogo\b|\bbrand identity/i, "Branding or design project"],
+      [/\banalytics|\bdashboard/i, "Data and analytics project"],
+      [/\bautomat/i, "Automation project"]
+    ];
+    return types.find(([re]) => re.test(source))?.[1] ?? "Unknown project type";
+  }
+  function extract(source) {
+    const items = [];
+    for (const { clause, base } of clauses(source)) {
+      let add2 = function(quote, offset, category, status, modality2, why) {
+        const evidence = verifyEvidence(source, { quote, start: base + offset, end: base + offset + quote.length });
+        items.push(requirement(quote, category, status, modality2, [evidence], why));
+      };
+      var add = add2;
+      const excluded = explicitScopeExclusion(clause) || /^(?:no\s+(?!issues?|objections?|problems?|reason|restrictions?|limit|deadline|concerns?|decision|mention)|exclude\s+|do not (?:include|add|implement|build|enable)\s+)/i.test(clause) || /^[\w -]+ (?:is|are) not (?:needed|required)\b/i.test(clause);
+      const modalContext = clause.replace(dateToken, " ");
+      const modality = conditional.test(clause) ? "CONDITIONAL" : optional.test(modalContext) ? "OPTIONAL" : preference.test(clause) ? "PREFERENCE" : excluded ? "NEGATED" : "REQUIRED";
+      const context = isExplicitNegativeList(clause) ? clause.replace(/\bor\b/gi, "and") : clause;
+      const mixed = /\b(?:but|except|however|also include|instead|or)\b|,\s*(?:include|build|add|no|without)\b/i.test(context);
+      const metaText = websitePageList.test(clause) || pageList.test(clause) ? clause.replace(/(?:,\s*|\band\s+)About(?=\s*,|\s+and\b|$)/g, ", page") : clause;
+      const unsafe = unsafeContext.test(context) && !(/^do not (?:include|add|implement|build|enable)\s+[^,]+$/i.test(clause) || /^[\w -]+ (?:is|are) not (?:needed|required)$/i.test(clause)) || mixed || clause.includes("?") || /\S\s+no\s+/i.test(clause) || metaContext.test(metaText.replace(/^exclude\s+/i, ""));
+      const uncertain = unsafe || !["REQUIRED", "NEGATED"].includes(modality);
+      let found = false;
+      for (const rule of features) for (const match of clause.matchAll(rule.pattern)) {
+        found = true;
+        const explicit = imperative.test(clause) || /^write (?:a |the )?data dictionary\b/i.test(clause) || excluded || /^(.+)\s+(?:is|are) required$/i.test(clause);
+        const verified = explicit && !uncertain && (excluded || isImplementationNoun(clause, match.index, match[0]));
+        const useClause = excluded || !verified;
+        add2(
+          useClause ? clause : match[0],
+          useClause ? 0 : match.index,
+          rule.category,
+          verified ? "CONFIRMED" : "UNCLEAR",
+          unsafe ? "UNSPECIFIED" : !explicit && modality === "REQUIRED" ? "UNSPECIFIED" : modality,
+          verified ? excluded ? "Explicitly excluded in the source." : "Explicitly requested in the source." : "The wording needs a client decision before commitment."
+        );
+      }
+      for (const match of clause.matchAll(vague)) {
+        found = true;
+        const category = /asap|soon|quickly/i.test(match[0]) ? "Timeline" : /modern|simple|clean|professional|similar|like/i.test(match[0]) ? "Design" : "Nonfunctional requirements";
+        add2(match[0], match.index, category, "UNCLEAR", "UNSPECIFIED", "The source does not define a measurable target for this term.");
+      }
+      for (const [category, re] of [["Timeline", deadline], ["Budget", budget], ["Responsibilities", ownership], ["Deployment", hosting], ["Acceptance criteria", acceptance], ["Project scope", pageList]]) {
+        const dates = category === "Timeline" ? [...clause.matchAll(dateToken)].map((x) => x[0].toLowerCase()) : [];
+        const numericDate = /\b\d{1,2}[/-]\d{1,2}[/-](?:\d{4}|\d{2})\b/.test(clause);
+        const datedDelivery = category === "Timeline" && (dates.length > 0 || numericDate) && /\b(?:deliver(?:ed|y)?|deadline|due|launch|complete|ready|finish|go live)\b/i.test(clause);
+        const namedPages = category === "Project scope" && imperative.test(clause) && websitePageList.test(clause);
+        if (!re.test(clause) && !datedDelivery && !namedPages) continue;
+        found = true;
+        if (datedDelivery && new Set(dates).size > 1) {
+          add2(clause, 0, category, "UNCLEAR", "UNSPECIFIED", "Several dates appear in one delivery statement. Confirm each milestone and its deadline.");
+          items[items.length - 1].impact = "CRITICAL";
+          continue;
+        }
+        const ambiguous = uncertain || excluded || category === "Timeline" && numericDate || /\b(?:about|around|estimate|either|between|approximately)\b/i.test(metaText);
+        add2(clause, 0, category, ambiguous ? "UNCLEAR" : "CONFIRMED", ambiguous ? "UNSPECIFIED" : "REQUIRED", ambiguous ? "The constraint requires confirmation." : "The source specifies this project constraint.");
+      }
+      if (!found) add2(clause, 0, "Project scope", "UNCLEAR", "UNSPECIFIED", "Review this source statement to establish its scope.");
+    }
+    return items;
+  }
+  function merge(items) {
+    const byId = /* @__PURE__ */ new Map();
+    for (const item of items) {
+      const prev = byId.get(item.id);
+      if (!prev) {
+        byId.set(item.id, item);
+        continue;
+      }
+      if (item.status === "UNCLEAR") prev.status = "UNCLEAR";
+      for (const e of item.evidence) if (!prev.evidence.some((x) => x.start === e.start && x.end === e.end)) prev.evidence.push(e);
+    }
+    return [...byId.values()];
+  }
+  function explicitScopeExclusion(clause) {
+    const subject = /^(?:the\s+)?(.+?)\s+(?:is|are)\s+(?:out of scope|outside (?:the )?scope|excluded)$/i.exec(clause)?.[1];
+    if (!subject) return false;
+    return features.some((rule) => new RegExp("^(?:" + rule.pattern.source + ")$", "i").test(subject));
+  }
+  function constraintKey(item) {
+    const value = item.title.toLowerCase().trim();
+    if (item.category === "Budget") {
+      const match = /^(?:the )?budget\s*(?:is|of|:)?\s*([$£€₹]|usd|eur|gbp|inr)\s*([\d,]+(?:\.\d+)?)(?:\s+total)?$/.exec(value);
+      if (match) return match[1] + match[2].replaceAll(",", "");
+    } else {
+      const match = /^(?:launch|(?:final )?delivery|deliver|deadline)\s+(by|on)\s+(.+)$/.exec(value);
+      if (match) return match[1] + " " + match[2];
+    }
+    return value;
+  }
+  function flagConflicts(items) {
+    function flag(group) {
+      for (const item of group) {
+        item.status = "UNCLEAR";
+        item.impact = "CRITICAL";
+        item.explanation = "Potentially conflicting source statements. Confirm which applies.";
+        item.verificationNotes.push(item.explanation);
+      }
+    }
+    const settled = items.filter((r) => r.status === "CONFIRMED");
+    for (const category of ["Timeline", "Budget"]) {
+      const group = settled.filter((r) => r.category === category);
+      if (new Set(group.map(constraintKey)).size > 1) flag(group);
+    }
+    for (const rule of features) {
+      const group = settled.filter((r) => r.category === rule.category);
+      for (const neg of group.filter((r) => r.modality === "NEGATED")) {
+        for (const pos of group.filter((r) => r.modality === "REQUIRED")) {
+          const words = pos.title.toLowerCase();
+          if (neg.title.toLowerCase().includes(words) || /log[ -]?in|accounts?|authentication/i.test(words) && /log[ -]?in|accounts?|authentication/i.test(neg.title)) flag([neg, pos]);
+        }
+      }
+    }
+    const pages = settled.filter((r) => /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)[ -]page\b/i.test(r.title));
+    if (new Set(pages.map((r) => r.title.match(/\b(\w+)[ -]page\b/i)?.[1].toLowerCase())).size > 1) flag(pages);
+  }
+  function missing(items, type) {
+    const templates = [
+      ["Deliverables", "Deliverable definition", "What should the team hand over?", 3, ["Acceptance criteria", "Timeline", "Budget"]],
+      ["Timeline", "Delivery deadline", "What delivery date should the team plan for?", 3, ["Budget", "Deployment"]],
+      ["Budget", "Budget limit", "What budget range can the team plan around?", 2, ["Deliverables", "Timeline"]],
+      ["Acceptance criteria", "Acceptance criteria", "What checks will you use to approve the finished work?", 3, ["Deliverables"]]
+    ];
+    if (/website|commerce/i.test(type)) templates.push(
+      ["Project scope", "Page list", "Which pages should the site include?", 3, ["Responsibilities", "Acceptance criteria", "Design"]],
+      ["Responsibilities", "Content owner", "Who will supply the copy and images?", 2, ["Timeline", "Acceptance criteria"]],
+      ["Deployment", "Hosting responsibility", "Who will arrange hosting and publish the site?", 2, ["Timeline"]]
+    );
+    if (type === "E-commerce platform") templates.push(["Technical constraints", "Payment provider decision", "Are payments in scope and, if so, which provider should be used?", 2, ["Functional requirements", "Budget"]]);
+    return templates.flatMap(([category, title, question, criticality, downstream]) => {
+      if (title === "Page list" && items.some((r2) => pageList.test(r2.title) || websitePageList.test(r2.title))) return [];
+      if (title !== "Page list" && items.some((r2) => r2.category === category && r2.modality !== "NEGATED")) return [];
+      if (title === "Payment provider decision" && items.some((r2) => r2.modality === "NEGATED" && /payment/i.test(r2.title))) return [];
+      const r = requirement(title, category, "MISSING", "UNSPECIFIED", [], "Not specified in the original request.");
+      r.question = question;
+      r.impact = criticality === 3 ? "HIGH" : "MEDIUM";
+      return [{ ...r, downstream }];
+    });
+  }
+  function questionText(r) {
+    if (r.question) return r.question;
+    if (r.impact === "CRITICAL") return `Which statement should govern ${r.category.toLowerCase()}?`;
+    if (r.category === "Timeline") return "What exact delivery date or milestone should replace the tentative timing?";
+    if (r.category === "Design") return `What visual example or criteria would define \u201C${r.title}\u201D? `;
+    return `What should the team agree about \u201C${r.title.slice(0, 100)}\u201D?`;
+  }
+  function analyze(originalRequest, candidates) {
+    if (typeof originalRequest !== "string" || !originalRequest.trim()) throw new Error("Enter a project request.");
+    const projectType = detectType(originalRequest);
+    const sourceItems = extract(originalRequest);
+    for (const c of candidates ?? []) {
+      const e = verifyEvidence(originalRequest, c);
+      if (e.verificationStatus === "VERIFIED" && sourceItems.some((r) => r.evidence.some((x) => x.start === e.start && x.end === e.end))) continue;
+      const title = e.verificationStatus === "VERIFIED" ? e.quote : "Unverified extraction";
+      sourceItems.push(requirement(title, "Project scope", "UNCLEAR", "UNSPECIFIED", [e], e.verificationStatus === "VERIFIED" ? "Provider-selected phrase requires human review." : e.verificationReason));
+    }
+    const requirements = merge(sourceItems);
+    flagConflicts(requirements);
+    const missingDecisions = missing(requirements, projectType);
+    requirements.push(...missingDecisions);
+    const unresolved = requirements.filter((r) => r.status !== "CONFIRMED");
+    const exclusions = requirements.filter((r) => r.status === "CONFIRMED" && r.modality === "NEGATED");
+    const confirmed = requirements.filter((r) => r.status === "CONFIRMED" && r.modality === "REQUIRED");
+    const checklist = confirmed.filter((r) => ["Deliverables", "Functional requirements"].includes(r.category)).map((r) => ({ id: "task-" + r.id, requirementId: r.id, title: r.title, description: r.description, completed: false, origin: r.origin }));
+    const questions = unresolved.map((r) => {
+      const downstream = r.downstream ?? [];
+      const dependents = unresolved.filter((other) => other.id !== r.id && downstream.includes(other.category));
+      r.dependencies = dependents.map((other) => other.id);
+      const dependencyImpact = Math.min(3, dependents.length);
+      const criticality = r.impact === "CRITICAL" || r.impact === "HIGH" ? 3 : 2;
+      const priority = (r.impact === "CRITICAL" ? 18 : 0) + 3 * criticality + 2 * dependencyImpact + (r.impact === "CRITICAL" ? 3 : r.status === "MISSING" ? 2 : 1);
+      return {
+        id: "q-" + r.id,
+        question: questionText(r).trim(),
+        category: r.category,
+        reason: r.impact === "CRITICAL" ? r.explanation : dependents.length ? `Informs ${[...new Set(dependents.map((x) => x.category.toLowerCase()))].join(", ")}.` : r.explanation,
+        priority,
+        relatedRequirementIds: [r.id, ...r.dependencies],
+        dependencyImpact,
+        status: "OPEN"
+      };
+    }).sort((a, b) => b.priority - a.priority);
+    const top = questions.filter((q, i) => questions.findIndex((x) => x.question === q.question) === i).slice(0, 5);
+    const categories = [...new Set(requirements.map((r) => r.category))];
+    const categoryScores = Object.fromEntries(categories.map((category) => {
+      const group = requirements.filter((r) => r.category === category);
+      return [category, Math.round(100 * group.filter((r) => r.status === "CONFIRMED").length / group.length)];
+    }));
+    const score = Math.round(Object.values(categoryScores).reduce((a, b) => a + b, 0) / Math.max(categories.length, 1));
+    const readiness = {
+      score,
+      categoryScores,
+      applicableCategories: categories,
+      criticalBlockers: unresolved.filter((r) => ["CRITICAL", "HIGH"].includes(r.impact)).map((r) => r.title),
+      explanation: "Average confirmed share across applicable decision categories. Each category has equal weight.",
+      scoringVersion: "1"
+    };
+    const risks = unresolved.map((r) => ({ title: r.title, reason: r.explanation, description: r.explanation, requirementId: r.id, relatedRequirementIds: [r.id], severity: r.impact, evidence: r.evidence }));
+    const projectTitle = projectType === "Unknown project type" ? "Project brief" : projectType + " brief";
+    const section = (heading, lines) => [heading, ...lines.length ? lines.map((x) => "- " + x) : ["To be confirmed."]].join("\n");
+    const generatedBrief = [
+      projectTitle,
+      "Draft for client review",
+      section("Confirmed deliverables", checklist.map((r) => r.title)),
+      ...["Project scope", "Design", "Technical constraints", "Timeline", "Budget", "Responsibilities", "Deployment", "Acceptance criteria"].map((c) => section(c, confirmed.filter((r) => r.category === c).map((r) => r.title))),
+      section("Explicit exclusions", exclusions.map((r) => r.title)),
+      section("Unresolved decisions", unresolved.map((r) => r.title + " \u2014 To be confirmed.")),
+      section("Client questions", top.map((q) => q.question))
+    ].join("\n\n");
+    const now = (/* @__PURE__ */ new Date()).toISOString();
+    return {
+      schemaVersion: 1,
+      analysisId: randomUUID(),
+      originalRequest,
+      projectTitle,
+      projectType,
+      projectSummary: projectTitle,
+      requirements,
+      exclusions,
+      missingDecisions,
+      risks,
+      questions: top,
+      checklist,
+      readiness,
+      generatedBrief,
+      analysisMode: candidates ? "AI_ASSISTED" : "RULE_BASED",
+      limitations: ["Review before client agreement. Pattern-based verification can miss context, dependencies and unfamiliar terminology."],
+      createdAt: now,
+      updatedAt: now
+    };
+  }
+
+  // <stdin>
+  var limit = 12e3;
+  window.briefReadyRequest = async (route, options) => {
+    if (route === "/api/config") return Response.json({ maxLength: limit, providerAvailable: false });
+    if (route !== "/api/analyze") throw new Error("Unknown local operation.");
+    const { originalRequest } = JSON.parse(options.body);
+    if (typeof originalRequest !== "string" || !originalRequest.trim() || originalRequest.length > limit) {
+      return Response.json({ error: "Enter a request between 1 and 12,000 characters." }, { status: 400 });
+    }
+    const start = performance.now();
+    const analysis = analyze(originalRequest);
+    return Response.json({ ...analysis, elapsedMs: Math.round(performance.now() - start), modeReason: "This edition analyzes the request entirely in your browser." });
+  };
+})();
+
+const $ = id => document.getElementById(id);
+const requestService = window.briefReadyRequest ?? window.fetch.bind(window);
+const samples = {
+  web: 'Build a modern five-page website with a contact form. Maybe add online payments. Need it ASAP. No user accounts.',
+  vague: 'Build a modern website for my business. Keep it simple and deliver it ASAP.',
+  store: 'We need an online store with customer login and online payments. It should look modern and work on mobile. We have not decided which payment provider to use.',
+  specific: 'Build a five-page website containing Home, About, Services, Portfolio and Contact. We will provide all text and images. The website must be mobile responsive and delivered by 20 December 2026.',
+  conditional: 'Build a portfolio website. Maybe include a chatbot if the budget allows. We do not need user registration.',
+  conflict: 'We need the complete application by 15 January, but final delivery should be on 28 February. The website should include online payments, although payments are also listed as outside the scope.',
+  app: 'Create a simple mobile app for managing appointments. Staff should be able to view bookings and customers should be able to request an appointment. We have not finalized notifications or the delivery schedule.'
+};
+const historyKey = 'briefready.projects.v1';
+let result, savedId, timer, busy = false, maxLength = 12000;
+let reviewBaseline = '';
+function reviewState() {
+  if (!result) return '';
+  return JSON.stringify([$('brief').value, $('notes').value,
+    result.questions.map(q => [q.question, q.status]),result.checklist.map(c => c.completed)]);
+}
+function confirmReplace() {
+  return reviewState() === reviewBaseline || confirm('Discard unsaved changes to the brief, questions, checklist or notes?');
+}
+function confirmOpenProject() {
+  if (!confirmReplace()) return false;
+  if ($('source').value && $('source').value !== result?.originalRequest)
+    return confirm('Replace your unanalyzed request with the saved project?');
+  return true;
+}
+function el(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+function button(text, action) {
+  const node = el('button', text);
+  node.type = 'button';
+  node.addEventListener('click', action);
+  return node;
+}
+function notice(message) {
+  clearTimeout(timer);
+  $('status').textContent = message;
+  timer = setTimeout(() => $('status').textContent = '', 6500);
+}
+function count() {
+  $('count').textContent = $('source').value.length.toLocaleString() + ' / ' + maxLength.toLocaleString();
+}
+function updateSource() {
+  count();
+  const changed = result && $('source').value !== result.originalRequest;
+  $('analyze').textContent = result ? 'Reanalyze request →' : 'Analyze request →';
+  $('analyze').disabled = busy;
+  if (changed) $('evidence-wrap').hidden = true;
+  $('stale-note').hidden = !changed;
+  $('mode').textContent = changed ? 'Showing previous analysis' : result?.analysisMode === 'AI_ASSISTED' ? 'Method · AI-assisted extraction' : 'Method · Rules';
+}
+$('source').addEventListener('input', updateSource);
+$('sample').addEventListener('change', () => {
+  if (!samples[$('sample').value]) return;
+  $('source').value = samples[$('sample').value];
+  updateSource();
+});
+requestService('/api/config').then(r => r.json()).then(config => {
+  if (Number.isInteger(config.maxLength)) maxLength = config.maxLength;
+  $('provider').hidden = !config.providerAvailable;
+  count();
+}).catch(() => notice('Configuration unavailable. Try analyzing your request again.'));
+function highlight(ev, status) {
+  const source = result.originalRequest;
+  $('evidence-caption').textContent = source !== $('source').value
+    ? 'Evidence from the last analyzed request' : 'Source evidence';
+  const mark = el('mark', source.slice(ev.start, ev.end));
+  mark.className = status?.toLowerCase() ?? 'confirmed';
+  $('evidence').replaceChildren(source.slice(0, ev.start), mark, source.slice(ev.end));
+  $('evidence-wrap').hidden = false;
+  $('evidence').focus({preventScroll:true});
+  mark.scrollIntoView({block:'nearest'});
+}
+function displayName(name) {
+  return String(name).replaceAll('_',' ').toLowerCase().replace(/^./, c => c.toUpperCase());
+}
+function renderRequirements() {
+  const filtered = result.requirements.filter(r =>
+    ($('filter').selectedIndex === 0 || r.status === $('filter').value.toUpperCase()) &&
+    (!$('category').value || $('category').value === r.category));
+  const cards = filtered.map(r => {
+    const article = el('article');
+    article.append(el('b', displayName(r.status), r.status.toLowerCase()), el('small', '  ' + displayName(r.category)),
+      el('h3', (r.modality === 'NEGATED' ? 'Exclusion · ' : '') + r.title), el('p', r.explanation));
+    for (const ev of r.evidence) {
+      if (ev.verificationStatus === 'VERIFIED') article.append(button('“' + ev.quote + '” ↗', () => highlight(ev,r.status)));
+    }
+    if (r.status === 'MISSING') article.append(el('small','Not specified in the original request.'));
+    if (r.status !== 'CONFIRMED' && r.impact) article.append(el('small',displayName(r.impact) + ' impact','impact'));
+    return article;
+  });
+  $('requirements').replaceChildren(...(cards.length ? cards : [el('p','No matching requirements.','hint')]));
+}
+function checklistText() {
+  return result.checklist.map(x => (x.completed ? '[x] ' : '[ ] ') + x.title).join('\n');
+}
+function questionsText() {
+  return result.questions.map((x,i) => (i+1) + '. ' + x.question).join('\n');
+}
+function draftQuestions() {
+  return 'Client questions\n' + result.questions.map(q=>'- '+q.question).join('\n');
+}
+function refreshBrief() {
+  const changed = $('brief').value !== result.generatedBrief;
+  $('edit-state').textContent = changed ? 'Contains manual edits' : 'Generated draft';
+  const sections = $('brief').value.split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean);
+  $('sections').replaceChildren(...sections.map(s=>button(s.split('\n')[0].slice(0,65),()=>copy(s))));
+}
+$('brief').oninput = refreshBrief;
+$('reset-brief').onclick = () => {
+  if ($('brief').value === result.generatedBrief || confirm('Replace your edits with the generated brief?')) {
+    const start=result.generatedBrief.lastIndexOf('\n\nClient questions\n');
+    $('brief').value=start>=0 && result.questions.length
+      ? result.generatedBrief.slice(0,start+2)+draftQuestions()
+      : result.generatedBrief;
+    refreshBrief();
+  }
+};
+function render(editedBrief,notes='') {
+  for (const id of ['studio','controls','summary']) $(id).hidden = false;
+  $('studio-empty').hidden = true;
+  $('evidence-wrap').hidden = true;
+  $('category').replaceChildren(new Option('All categories',''), ...Array.from(new Set(result.requirements.map(r=>r.category)), c=>new Option(displayName(c),c)));
+  $('filter').selectedIndex = 0;
+  const breakdown = el('details');
+  breakdown.append(el('summary','Scoring details and limitations'));
+  for (const [category,score] of Object.entries(result.readiness.categoryScores)) breakdown.append(el('p',displayName(category) + ' · ' + score + '/100'));
+  for (const limitation of result.limitations) breakdown.append(el('p',limitation));
+  if (result.modeReason) breakdown.append(el('p',result.modeReason));
+  const counts = ['CONFIRMED','UNCLEAR','MISSING'].map(s => result.requirements.filter(r=>r.status===s).length + ' ' + s.toLowerCase()).join(' · ');
+  $('summary').replaceChildren(el('strong',result.readiness.score + '% decision coverage'),el('p',result.readiness.explanation),el('p',counts),breakdown);
+  renderRequirements();
+  $('brief').value = editedBrief ?? result.generatedBrief;
+  $('notes').value = notes;
+  refreshBrief();
+  $('checklist').replaceChildren(...result.checklist.map(item => {
+    const label = el('label',undefined,'check');
+    const box = el('input'); box.type = 'checkbox'; box.checked = item.completed;
+    box.addEventListener('change', () => item.completed = box.checked);
+    label.append(box,item.title);
+    const wrap = el('div');
+    wrap.append(label);
+    const req = result.requirements.find(r=>r.id === item.requirementId);
+    const ev = req?.evidence.find(e=>e.verificationStatus === 'VERIFIED');
+    if(ev) wrap.append(button('View source',()=>highlight(ev,req.status)));
+    return wrap;
+  }));
+  if (!result.checklist.length) $('checklist').append(el('p','No confirmed deliverables yet.','hint'));
+  $('questions').replaceChildren(...result.questions.map(q => {
+    const li = el('li');
+    const field = el('textarea');
+    field.rows = 2;
+    field.setAttribute('aria-label','Client question ' + (result.questions.indexOf(q)+1));
+    field.value = q.question;
+    field.oninput = () => {
+      const previous=draftQuestions();
+      q.question=field.value;
+      const draft=$('brief');
+      if(draft.value.endsWith('\n\n'+previous)) {
+        draft.value=draft.value.slice(0,-previous.length)+draftQuestions();
+        refreshBrief();
+      } else {
+        notice('Question list updated. Your custom draft was preserved. Use Copy questions to include the edits.');
+      }
+    };
+    const label = el('label',undefined,'check');
+    const check = el('input'); check.type = 'checkbox'; check.checked = q.status === 'REVIEWED';
+    check.onchange = () => q.status = check.checked ? 'REVIEWED' : 'OPEN';
+    label.append(check,'Reviewed');
+    li.append(el('small',displayName(q.category) + ' · Priority score ' + q.priority,'question-score'),
+      field,el('small',q.reason),label); return li;
+  }));
+  $('copy-checklist').disabled = !result.checklist.length;
+  $('copy-questions').disabled = !result.questions.length;
+  updateSource();
+  reviewBaseline = reviewState();
+}
+$('filter').onchange = $('category').onchange = renderRequirements;
+$('input-form').onsubmit = async event => {
+  event.preventDefault();
+  if (busy) return;
+  const originalRequest = $('source').value;
+  if (!originalRequest.trim() || originalRequest.length > maxLength) return notice('Enter a request between 1 and ' + maxLength + ' characters.');
+  if (!confirmReplace()) return;
+  busy = true;
+  for (const id of ['analyze','source','sample','history','new']) $(id).disabled = true;
+  $('studio').inert = true;
+  $('analyze').textContent = 'Analyzing…';
+  try {
+    const res = await requestService('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({originalRequest,consent:$('consent').checked})});
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Analysis failed. Please retry.');
+    result = data; savedId = null; render(); notice('Analysis ready for review.');
+  } catch (err) { notice(err.message || 'Analysis failed. Please retry.'); }
+  finally {
+    busy = false;
+    $('studio').inert = false;
+    for (const id of ['analyze','source','sample','history','new']) $(id).disabled = false;
+    updateSource();
+  }
+};
+async function copy(value) {
+  try { await navigator.clipboard.writeText(value); notice('Copied to clipboard.'); }
+  catch {
+    const field = el('textarea'); field.value = value; document.body.append(field); field.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch { /* Manual selection below. */ }
+    field.remove();
+    if (ok) return notice('Copied to clipboard.');
+    const dialog = el('dialog');
+    field.setAttribute('aria-label','Text to copy manually');
+    dialog.append(el('h2','Copy manually'),el('p','Use your browser’s Copy command on the selected text.'),field,button('Close',()=>dialog.close()));
+    dialog.addEventListener('close',()=>dialog.remove());
+    document.body.append(dialog);
+    dialog.showModal(); field.focus(); field.select();
+  }
+}
+$('copy-brief').onclick = () => copy($('brief').value);
+$('copy-checklist').onclick = () => copy(checklistText());
+$('copy-questions').onclick = () => copy(questionsText());
+$('export').onclick = () => {
+  const url = URL.createObjectURL(new Blob([$('brief').value],{type:'text/markdown;charset=utf-8'}));
+  const a = el('a'); a.href = url; a.download = 'BriefReady-draft.md'; a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),2000);
+};
+function readHistory() { return identity ? structuredClone(identity.value.projects) : JSON.parse(localStorage.getItem(historyKey) || '[]'); }
+async function historyAction(fn) {
+  try { await fn(readHistory()); } catch (e) { notice(e.message || 'Local storage is unavailable. Export your brief to keep a copy.'); }
+}
+async function saveList(list) { if(identity) return storeProfile(identity,{...identity.value,projects:list}); localStorage.setItem(historyKey,JSON.stringify(list)); }
+$('save').onclick = () => historyAction(async list => {
+  const id = savedId || result.analysisId;
+  const project = list.find(p => p.id === id);
+  await saveList([{id,title:project?.title || result.projectTitle,result,editedBrief:$('brief').value,notes:$('notes').value,savedAt:new Date().toISOString()},...list.filter(p=>p.id!==id)]);
+  savedId = id; reviewBaseline = reviewState(); notice('Project saved on this device.');
+});
+function showHistory() {
+  historyAction(list => {
+    const rows = list.map(p => {
+      const row = el('div',undefined,'saved-row');
+      const actions = el('div',undefined,'actions');
+      actions.append(button('Open',()=>{
+        if (!confirmOpenProject()) return;
+        result=p.result; savedId=p.id; $('source').value=result.originalRequest; $('sample').value='';
+        render(p.editedBrief,p.notes); $('history-dialog').close();
+      }),
+        button('Rename',async ()=>{const title=prompt('Project name',p.title)?.trim(); if(title){p.title=title;try{await saveList(list);showHistory();}catch(e){notice(e.message);}}}),
+        button('Delete',async ()=>{if(confirm('Delete this saved project from this device?')){try{await saveList(list.filter(x=>x.id!==p.id));}catch(e){notice(e.message);return;}if(savedId===p.id)savedId=null;showHistory();}}));
+      row.append(el('strong',p.title),actions); return row;
+    });
+    $('saved-list').replaceChildren(...(rows.length?rows:[el('p','No saved projects yet.','hint')]));
+    if (!$('history-dialog').open) $('history-dialog').showModal();
+  });
+}
+$('history').onclick = showHistory;
+$('clear-history').onclick = async () => {
+  if (!confirm('Permanently delete all BriefReady projects saved in this browser?')) return;
+  try { if(identity) await saveList([]); else localStorage.removeItem(historyKey); savedId = null; showHistory(); }
+  catch { notice('Browser storage is unavailable.'); }
+};
+$('close').onclick = () => $('history-dialog').close();
+const reviewExample = $('requirements').cloneNode(true);
+$('new').onclick = () => {
+  if ($('source').value && !confirm('Start a new request? Unsaved edits will be cleared.')) return;
+  result=null; savedId=null; reviewBaseline='';
+  $('input-form').reset();
+  for(const id of ['brief','notes']) $(id).value='';
+  for(const id of ['summary','controls','studio','evidence-wrap','stale-note']) $(id).hidden=true;
+  $('studio-empty').hidden=false;
+  $('requirements').replaceChildren(...reviewExample.cloneNode(true).childNodes);
+  for(const id of ['checklist','questions','sections','evidence']) $(id).replaceChildren();
+  if(location.protocol!=='file:') history.replaceState(null,'',location.pathname);
+  updateSource();
+  $('source').focus();
+};
+updateSource();
+
+if (new URLSearchParams(location.search).get('sample') === 'web') {
+  $('sample').value = 'web';
+  $('sample').dispatchEvent(new Event('change'));
+  $('input-form').requestSubmit();
+}
+
+
+
+const accountPrefix='briefready.profile.v1.';
+let identity=null;
+function b64(bytes){
+  let text='';
+  for(let i=0;i<bytes.length;i+=8192)text+=String.fromCharCode(...bytes.subarray(i,i+8192));
+  return btoa(text);
+}
+const bytes=text=>Uint8Array.from(atob(text),c=>c.charCodeAt(0));
+async function derive(password,salt){
+  const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',iterations:600000,salt},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function storeProfile(active,value){
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},active.key,new TextEncoder().encode(JSON.stringify(value)));
+  const record=JSON.stringify({salt:active.salt,iv:b64(iv),data:b64(new Uint8Array(cipher))});
+  if(localStorage.getItem(active.slot)!==active.version)throw Error('Profile changed in another tab. Sign in again before saving.');
+  localStorage.setItem(active.slot,record);
+  active.version=record;
+  active.value=value;
+}
+function accountScreen(){
+  const mode=location.hash.slice(1);
+  const visible=['login','register','profile'].includes(mode);
+  $('account-page').hidden=!visible;
+  $('workspace-main').hidden=visible;
+  $('workspace-nav').hidden=visible;
+  if(!visible)return;
+  const create=mode==='register' && !identity;
+  $('auth-form').hidden=Boolean(identity);
+  $('profile-form').hidden=!identity;
+  $('name-wrap').hidden=!create;
+  $('auth-name').required=create;
+  $('auth-password').minLength=create?12:1;
+  $('auth-password').autocomplete=create?'new-password':'current-password';
+  $('auth-title').textContent=identity?'Your profile':create?'Create your profile':'Sign in';
+  $('auth-submit').textContent=create?'Create profile':'Sign in';
+  $('auth-switch').textContent=create?'Already registered? Sign in':'Create a local profile';
+  $('auth-error').textContent='';
+  if(identity){
+    $('profile-name').value=identity.value.name;
+    $('profile-handle').textContent=identity.handle;
+    $('profile-count').textContent=identity.value.projects.length+' saved projects';
+  }
+  $('auth-title').focus();
+}
+$('account-open').onclick=()=>{location.hash=identity?'profile':'login';};
+$('auth-switch').onclick=()=>{location.hash=location.hash==='#register'?'login':'register';};
+$('guest-return').onclick=()=>{location.hash='workspace';};
+$('auth-form').onsubmit=async event=>{
+  event.preventDefault();
+  const create=location.hash==='#register';
+  const handle=$('auth-handle').value.trim().toLowerCase();
+  const slot=accountPrefix+handle;
+  $('auth-submit').disabled=true;
+  try{
+    const version=localStorage.getItem(slot);
+    if(create && version)throw Error('Username already exists on this device.');
+    if(!create && !version)throw Error('Check your username and password.');
+    const record=version?JSON.parse(version):null;
+    const salt=record?bytes(record.salt):crypto.getRandomValues(new Uint8Array(16));
+    const key=await derive($('auth-password').value,salt);
+    const active={key,salt:b64(salt),handle,slot,version,value:null};
+    if(create){
+      const name=$('auth-name').value.trim();
+      if(!name)throw Error('Enter a display name.');
+      await storeProfile(active,{name,projects:[]});
+    }else{
+      const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(record.iv)},key,bytes(record.data));
+      active.value=JSON.parse(new TextDecoder().decode(data));
+    }
+    identity=active;
+    savedId=null;
+    $('auth-password').value='';
+    $('account-open').textContent='Profile';
+    $('history-notice').textContent='Your saved projects are encrypted in this browser profile.';
+    location.hash='profile';accountScreen();
+  }catch(e){$('auth-error').textContent=e.name==='OperationError'?'Check your username and password.':e.message;}
+  finally{$('auth-submit').disabled=false;}
+};
+$('profile-form').onsubmit=async event=>{
+  event.preventDefault();
+  const name=$('profile-name').value.trim();
+  if(!name)return;
+  try{await storeProfile(identity,{...identity.value,name});$('auth-error').textContent='Profile updated.';}
+  catch(e){$('auth-error').textContent=e.message;}
+};
+$('sign-out').onclick=()=>{
+  if(!confirmReplace())return;
+  identity=null;
+  location.replace(location.pathname+'#login');
+  location.reload();
+};
+window.addEventListener('hashchange',accountScreen);
+accountScreen();
+
+
+
+</script>
+<!-- SHA-256 library license
+The MIT License (MIT)
+
+Copyright (c) 2022 Paul Miller (https://paulmillr.com)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the “Software”), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+-->
+</body></html>
+
+
+
+
+
+
+
