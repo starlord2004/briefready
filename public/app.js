@@ -419,7 +419,57 @@ function showChanges(changes) {
     return article;
   });
 }
+function projectedScope(approvedLedger) {
+  const next = currentAnalysis(approvedLedger);
+  for (const task of next.checklist) {
+    task.completed = result.checklist.find(old => old.id === task.id)?.completed ?? false;
+  }
+  for (const question of next.questions) {
+    const old = result.questions.find(item => item.id === question.id);
+    if (old) {
+      question.question = old.question;
+      question.status = old.status;
+    }
+  }
+  return next;
+}
+
+function renderImpact() {
+  const panel = $('impact-preview');
+  panel.replaceChildren();
+  if (!ledger?.pending) return;
+  const next = projectedScope(decide(ledger, true));
+  const changes = el('ul');
+  function line(label, text) {
+    const item = el('li');
+    item.append(el('strong', label), el('span', text));
+    changes.append(item);
+  }
+  for (const task of result.checklist) {
+    const replacement = next.checklist.find(item => item.id === task.id);
+    if (!replacement) line(task.completed ? 'Remove completed work' : 'Remove', task.title);
+    else if (task.title !== replacement.title) line('Revise', task.title + ' → ' + replacement.title);
+  }
+  for (const task of next.checklist) {
+    if (!result.checklist.some(item => item.id === task.id)) line('Add', task.title);
+  }
+  for (const question of result.questions) {
+    if (!next.questions.some(item => item.id === question.id)) line('Close question', question.question);
+  }
+  next.questions.forEach((question, index) => {
+    const previous = result.questions.findIndex(item => item.id === question.id);
+    if (previous < 0) line('New question', question.question);
+    else if (index < previous) line('Priority ' + (previous + 1) + ' → ' + (index + 1), question.question);
+  });
+  panel.append(el('h4','If you approve'), el('p', 'Deliverables ' + result.checklist.length + ' → ' + next.checklist.length +
+    ' · Open questions ' + result.questions.length + ' → ' + next.questions.length));
+  if (changes.childElementCount) panel.append(changes);
+  else panel.append(el('p','The checklist and question order stay the same.'));
+  if ($('brief').value !== result.generatedBrief) panel.append(el('p','Your edited draft will be preserved. Review it against the approved scope before sharing.'));
+}
+
 function renderRevision() {
+  renderImpact();
   const pending=ledger.pending;
   $('example-reply').hidden = result.originalRequest !== samples.bakery || Boolean(questionId || pending || ledger.history.length || revisionBusy || $('reply').value);
   $('revision-storage').textContent=identity?'Save the project to keep this revision in your encrypted profile.':'Starting a clarification saves this guest draft unencrypted in this browser. New request clears the draft.';
@@ -448,6 +498,7 @@ $('example-reply').onclick=()=>{
 $('reply').addEventListener('input',()=>{ if(ledger) renderRevision(); });
 $('cancel-answer').onclick=()=>{questionId=null; renderRevision();persistDraft();};
 $('studio').addEventListener('input',persistDraft);
+$('studio').addEventListener('change', () => { if (ledger?.pending) renderImpact(); });
 $('studio').addEventListener('change',persistDraft);
 $('preview-reply').onclick=async()=>{
   if(!ledger || revisionBusy || ledger.pending || busy) return;
@@ -475,14 +526,7 @@ function reviewRevision(approve) {
   const previous=result, notes=$('notes').value;
   const custom=$('brief').value!==previous.generatedBrief ? $('brief').value : undefined;
   ledger=decide(ledger,approve);
-  if(approve) {
-    result=currentAnalysis(ledger);
-    for(const task of result.checklist) task.completed=previous.checklist.find(t=>t.id===task.id)?.completed ?? false;
-    for(const q of result.questions) {
-      const old=previous.questions.find(candidate=>candidate.id===q.id);
-      if(old) {q.question=old.question;q.status=old.status;}
-    }
-  }
+  if (approve) result = projectedScope(ledger);
   questionId=null; $('reply').value='';
   const baseline=reviewBaseline;
   render(custom,notes);

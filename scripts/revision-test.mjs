@@ -58,6 +58,8 @@ async function exercise(width, offline) {
     assert.equal(await checklist.innerText(), originalChecklist);
 
     await preview(page, reversal);
+    const forecast = page.locator('#impact-preview');
+    assert.match(await forecast.innerText(), /Remove[\s\S]*payments/i);
     const review = await changes.innerText();
     assert.match(review, /conflict|contradict/i);
     assert.match(review, /Exclude online payments/i);
@@ -92,6 +94,8 @@ async function exercise(width, offline) {
     assert.match(impactsBefore[deadlineIndex], /budget|hosting|deployment/i);
     await page.locator('#questions .answer-question').nth(deadlineIndex).click();
     await preview(page, 'Launch by May 20.');
+    assert.ok((await forecast.innerText()).includes(before[deadlineIndex]));
+    assert.match(await forecast.innerText(), /Priority/);
     await page.locator('#approve-reply').click();
     const after = await questionValues();
     assert.ok(!after.includes(before[deadlineIndex]), 'Resolved deadline leaves the open queue');

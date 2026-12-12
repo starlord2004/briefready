@@ -93,3 +93,7 @@ The release uses ESLint 10.16.0 and TypeScript 7.0.2. Node types track the Node 
 Select **Sign in** on the homepage or workspace. Create a device-local username, password and display name. Profile saves encrypt the complete project list and profile details with AES-GCM and a password-derived PBKDF2-SHA256 key. The username and random salt are visible to the browser. The key lives in memory and reload or sign-out locks the profile. Guest saves continue to use separate, unencrypted browser storage. Clearing browser data removes local profiles. There is no cloud identity service, cross-device sync or password recovery. Run npm run test:profiles to exercise registration, rename, wrong-password handling, isolation and reopening in both editions.
 
 
+
+## Preview a scope change
+
+Choose **Try a client scope change**, then **Review a clarification** and **Use sample client reply**. Select **Preview changes** to compare the proposed checklist and question ranking with the current project. Mark payments complete before approval to see the warning for completed work. Rejecting leaves the checklist intact. Approval applies the same calculation used in the preview.
