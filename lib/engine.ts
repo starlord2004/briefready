@@ -30,7 +30,7 @@ interface Rule { category: string; pattern: RegExp }
 
 const features: Rule[] = [
   {category:'Deliverables', pattern:/\b(?:(?:[\d]+|one|two|three|four|five|six|seven|eight|nine|ten)[ -]page\s+)?(?:(?:e-commerce|ecommerce|portfolio|business|marketing|landing)\s+)?(?:website|web site|web app(?:lication)?|mobile app(?:lication)?|landing page|dashboard|online store|logo|brand guidelines|API|backend service|automation script|data dictionary|report)\b/gi},
-  {category:'Functional requirements', pattern:/\b(?:contact form|(?:online |card )?payments?|user accounts?|login|log[ -]in|authentication|sign[ -]?up|checkout|shopping cart|search|newsletter(?: sign[ -]?up)?|booking(?: system)?|CSV export|(?:push|email|sms) notifications?|product catalog(?:ue)?)\b/gi},
+  {category:'Functional requirements', pattern:/\b(?:contact form|(?:online |card )?payments?|user accounts?|login|log[ -]in|authentication|sign[ -]?up|checkout|shopping cart|search|newsletter(?: sign[ -]?up)?|booking(?: system| form)?|CSV export|(?:push|email|sms) notifications?|product catalog(?:ue)?)\b/gi},
 ]
 const vague = /\b(?:modern|simple|clean|professional|user-friendly|fast|scalable|secure|affordable|ASAP|quickly|soon|high quality|similar to|like Amazon)\b/gi
 const deadline = /\b(?:deadline|due|deliver(?:y)?|launch|finish|complete|go live|ready)\b.*?\b(?:\d{4}-\d{2}-\d{2}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2}(?:,?\s+\d{4})?|(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)|\d+\s+(?:days?|weeks?|months?))\b/i

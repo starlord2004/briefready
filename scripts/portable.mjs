@@ -29,11 +29,11 @@ const script = bundle.outputFiles[0].text + '\n' + app.outputFiles[0].text;
 const css = await read('public/style.css');
 const license = await read('node_modules/@noble/hashes/LICENSE');
 let branding = await read('public/brand.css');
-for (const face of ['dm-sans','fraunces','italic']) {
+for (const face of ['dm-sans','fraunces','italic','caveat']) {
   const font = await readFile(new URL('public/fonts/'+face+'.woff2',root));
   branding = branding.replace('/fonts/'+face+'.woff2','data:font/woff2;base64,'+font.toString('base64'));
 }
-const licenses = await Promise.all(['dm-sans','fraunces'].map(face=>read('public/fonts/'+face+'-LICENSE.txt')));
+const licenses = await Promise.all(['dm-sans','fraunces','caveat'].map(face=>read('public/fonts/'+face+'-LICENSE.txt')));
 const embedBrand = source => source.replace('<link rel="stylesheet" href="/brand.css">',
   () => '<style>'+branding+'</style>\n<!-- '+licenses.join('\n')+' -->');
 const template = embedBrand(await read('public/index.html'));
@@ -51,6 +51,7 @@ const homepage = embedBrand(await read('public/home.html'))
   .replace('<script defer src="/home.js"></script>','')
   .replace('</body>',()=>'<script>'+homeScript+'</script></body>')
   .replace('<link rel="stylesheet" href="/home.css">',()=>'<style>'+homeCss+'</style>')
+  .replace('This request is analyzed on the app server.', 'This request is analyzed in your browser.')
   .replaceAll('href="/workspace','href="BriefReady.html')
   .replace('href="/"','href="Start.html"');
 await writeFile(new URL('Start.html',root),homepage);

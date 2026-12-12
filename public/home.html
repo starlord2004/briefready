@@ -24,7 +24,7 @@
     <section class="hero">
       <div class="pitch">
         <h1>Catch scope<br>creep <em>early.</em></h1>
-        <p class="lead">Turn client messages into a clear project brief. See what changed, flag extra work, and agree on the details before you commit.</p>
+        <p class="lead">When a client says “just one more thing,” see exactly what it changes in your brief. Decide what to include before you say yes.</p>
         <div class="actions">
           <a class="primary" href="/workspace">Analyze a request <span class="arrow" aria-hidden="true"></span></a>
           <a class="sample" href="/workspace?sample=bakery">Try a client scope change</a>
@@ -44,11 +44,7 @@
               <div class="task signup">Newsletter signup</div>
             </div>
             <div class="pocket"><span>Brief<i>Ready</i></span></div>
-            <div class="seal" aria-hidden="true"><span></span></div>
-          </div>
-          <div class="message">
-            <div class="sender"><span class="chat" aria-hidden="true"></span><strong>Client message</strong></div>
-            <p id="quote">“Build a bakery website. Include online payments.”</p>
+            <div class="memo"><p id="quote">We need a bakery site with online payments.</p></div>
           </div>
         </div>
         <div class="player" role="group" aria-label="Example playback">
@@ -59,10 +55,20 @@
         </div>
       </section>
     </section>
-    <section class="process" aria-label="Explore the workflow">
-      <button data-step="0"><span class="symbol pages" aria-hidden="true"></span><span><strong>Trace the request</strong>Find the words behind each deliverable.</span></button>
-      <button data-step="1"><span class="symbol compare" aria-hidden="true"></span><span><strong>Review changes</strong>Accept or defer each part of a reply.</span></button>
-      <button data-step="2"><span class="symbol done" aria-hidden="true"></span><span><strong>Confirm the scope</strong>Draft a message for your client.</span></button>
+    <section class="intake" aria-labelledby="intake-title">
+      <div>
+        <h2 id="intake-title">What did your<br> client send?</h2>
+        <p>Paste their message as it came in. You can check each finding against the original wording.</p>
+      </div>
+      <form id="intake">
+        <label for="client-text">Client message</label>
+        <textarea id="client-text" rows="4" aria-describedby="intake-status" placeholder="We’re opening a second café in May. Could you update the website and add a booking form?"></textarea>
+        <div class="intake-actions">
+          <button type="button" id="fill-example">Use a sample message</button>
+          <button class="primary" type="submit">Build my brief <span class="arrow" aria-hidden="true"></span></button>
+        </div>
+        <p id="intake-status" role="status">Leave out private details. This request is analyzed on the app server.</p>
+      </form>
     </section>
   </main>
   <footer><span>BriefReady / Team QUANTIX</span><span>Guest access available. No account required.</span></footer>

@@ -4,6 +4,14 @@ const launchSample = !history.state?.blankRequest && ['bakery','web'].includes(l
 let walkthrough = launchSample === 'bakery' && /^[01]{2}$/.test(launch.get('review')) ? launch.get('review') : null;
 const guestKey = 'briefready.guest-revision.v1';
 let draftKey = launchSample ? guestKey + '.' + launchSample : guestKey;
+const intakeId = launch.get('intake');
+let intakeKey = !history.state?.blankRequest && !launchSample && /^[0-9a-f-]{36}$/.test(intakeId)
+  ? 'briefready.intake.' + intakeId : null;
+if (intakeKey) draftKey = intakeKey + '.review';
+
+function draftStorage() {
+  return intakeKey ? sessionStorage : localStorage;
+}
 let ledger, questionId, revisionBusy = false;
 const $ = id => document.getElementById(id);
 const requestService = window.briefReadyRequest ?? window.fetch.bind(window);
@@ -234,6 +242,7 @@ $('input-form').onsubmit = async event => {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Analysis failed. Please retry.');
     ledger = createLedger(data); result = data; savedId = null; questionId=null; $('reply').value=''; clearDraft(); render(); notice('Analysis ready for review.');
+    if (intakeKey && !identity) persistDraft();
     if (walkthrough && originalRequest === samples.bakery) {
       const choices = walkthrough;
       walkthrough = null;
@@ -330,6 +339,10 @@ $('new').onclick = () => {
   $('requirements').replaceChildren(...reviewExample.cloneNode(true).childNodes);
   for(const id of ['checklist','questions','sections','evidence']) $(id).replaceChildren();
   walkthrough = null;
+  if (intakeKey) {
+    try { sessionStorage.removeItem(intakeKey); } catch { notice('Tab storage is unavailable.'); }
+    intakeKey = null;
+  }
   draftKey = guestKey;
   if (location.protocol === 'file:') history.replaceState({blankRequest:true},'',location.href.split('#')[0]);
   else history.replaceState(null,'',location.pathname);
@@ -455,13 +468,13 @@ accountScreen();
 
 
 function clearDraft() {
-  if (!identity) try { localStorage.removeItem(draftKey); } catch { notice('Browser storage unavailable.'); }
+  if (!identity) try { draftStorage().removeItem(draftKey); } catch { notice('Browser storage unavailable.'); }
 }
 function persistDraft() {
   if (identity || !ledger) return;
-  if (!(ledger.pending || ledger.history.length || $('reply').value || questionId)) return clearDraft();
+  if (!(intakeKey || ledger.pending || ledger.history.length || $('reply').value || questionId)) return clearDraft();
   try {
-    localStorage.setItem(draftKey, JSON.stringify({ledger,result,savedId,questionId,reply:$('reply').value,brief:$('brief').value,notes:$('notes').value}));
+    draftStorage().setItem(draftKey, JSON.stringify({ledger,result,savedId,questionId,reply:$('reply').value,brief:$('brief').value,notes:$('notes').value}));
   } catch { notice('Browser storage is full or unavailable. Keep this tab open and export the brief.'); }
 }
 function showChanges(changes) {
@@ -585,7 +598,7 @@ function renderRevision() {
     return label;
   }));
   $('example-reply').hidden = result.originalRequest !== samples.bakery || Boolean(questionId || pending || ledger.history.length || revisionBusy || $('reply').value);
-  $('revision-storage').textContent=identity?'Save the project to keep this revision in your encrypted profile.':'Starting a clarification saves this guest draft unencrypted in this browser. New request clears the draft.';
+  $('revision-storage').textContent=intakeKey && !identity ? 'This draft stays in this tab. Save on this device to keep it after closing.' : identity?'Save the project to keep this revision in your encrypted profile.':'Starting a clarification saves this guest draft unencrypted in this browser. New request clears the draft.';
   $('revision-review').hidden=!pending;
   $('reply').disabled=Boolean(pending) || revisionBusy;
   $('preview-reply').disabled=Boolean(pending) || revisionBusy;
@@ -665,7 +678,7 @@ function reviewRevision(approve) {
 $('approve-reply').onclick=()=>reviewRevision(true);
 $('reject-reply').onclick=()=>reviewRevision(false);
 try {
-  const saved=JSON.parse(localStorage.getItem(draftKey));
+  const saved=JSON.parse(draftStorage().getItem(draftKey));
   if(saved?.ledger?.version===1 && !busy && (!launchSample || (performance.getEntriesByType('navigation')[0]?.type === 'reload' && saved.result.originalRequest === samples[launchSample]))) {
     walkthrough = null;
     ledger=saved.ledger; result=saved.result; questionId=saved.questionId; savedId=saved.savedId;
@@ -674,6 +687,18 @@ try {
   }
 } catch { notice('Unable to restore the guest revision. Start a new request.'); }
 
+if (intakeKey && !ledger) {
+  try {
+    const message = sessionStorage.getItem(intakeKey);
+    if (message) {
+      $('source').value = message;
+      updateSource();
+      $('input-form').requestSubmit();
+    } else {
+      notice('This request belongs to another tab or has expired. Paste the message here to start again.');
+    }
+  } catch { notice('Tab storage is unavailable. Paste your request here.'); }
+}
 if (ledger?.pending) revealReview();
 if (!ledger && (launchSample === 'web' || launchSample === 'bakery')) {
   $('sample').value = launchSample;

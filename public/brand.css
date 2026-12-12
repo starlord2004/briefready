@@ -1,6 +1,7 @@
 @font-face {font-family:"DM Sans";src:url("/fonts/dm-sans.woff2") format("woff2");font-weight:100 900;font-display:swap}
 @font-face {font-family:Fraunces;src:url("/fonts/fraunces.woff2") format("woff2");font-weight:100 900;font-display:swap}
 @font-face {font-family:Fraunces;src:url("/fonts/italic.woff2") format("woff2");font-weight:100 900;font-style:italic;font-display:swap}
+@font-face {font-family:Caveat;src:url("/fonts/caveat.woff2") format("woff2");font-weight:400 700;font-display:swap}
 :root {
   --pine:#103e36;
   --rust:#bd4626;

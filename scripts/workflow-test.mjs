@@ -27,11 +27,31 @@ try {
       assert.match(await page.locator('#quote').textContent(), /newsletter/);
       await page.locator('[data-scene="2"]').click();
       assert.match(await page.locator('#quote').textContent(), /Keep payments/);
-      for (const button of await page.locator('.process button').all()) {
-        await button.click();
-        assert.ok(await page.locator('dialog').isVisible());
-        await page.keyboard.press('Escape');
-      }
+      const input = page.locator('#client-text');
+      const submit = page.getByRole('button',{name:'Build my brief'});
+      await input.fill('   ');
+      await submit.click();
+      assert.equal(await input.getAttribute('aria-invalid'),'true');
+      await input.fill('x'.repeat(12001));
+      assert.equal(await input.getAttribute('aria-invalid'),'true');
+      await input.fill('');
+      await page.locator('#fill-example').click();
+      const message = await input.inputValue();
+      await submit.click();
+      await page.locator('#brief').waitFor();
+      assert.equal(await page.locator('#source').inputValue(),message);
+      assert.doesNotMatch(page.url(), /45000|opening/);
+      const checklist = await page.locator('#checklist').innerText();
+      assert.match(checklist,/booking form/i);
+      assert.doesNotMatch(checklist,/payments/i);
+      await page.locator('#brief').fill('A draft with a personal edit.');
+      await page.reload();
+      await page.locator('#brief').waitFor();
+      assert.equal(await page.locator('#brief').inputValue(),'A draft with a personal edit.');
+      await page.goto(url);
+      await page.locator('#workflow').click();
+      await page.keyboard.press('Escape');
+      assert.equal(await page.locator('dialog').isVisible(),false);
       await page.locator('#workflow').click();
       await page.locator('[data-source="1"]').click();
       assert.equal(await page.locator('mark.selected').innerText(),'online payments');

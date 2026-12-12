@@ -1,11 +1,14 @@
 # BriefReady | Round 3 product report
 Team QUANTIX | CodeCrafters India 2026
 
-## A client changed their mind. What did the team agree to?
-A freelancer receives "Build a bakery website. Include online payments." The client later writes "Exclude online payments." Both messages matter. BriefReady lets the reviewer inspect the conflict, choose whether to accept the change, and reopen the record of that decision.
+## Which part of the reply would you accept?
+A freelancer has already built checkout for a bakery website. The owner asks to drop payments and add a newsletter. Agreeing to both would undo finished work. BriefReady lets the freelancer accept the signup and flag the payment change for a conversation about work already done.
 
-## Try it as a judge
-Open Start.html and enter the workspace as a guest. Analyze the bakery request above. Paste the second message as a clarification and preview its effect. Inspect the old and new quotations. Reject the change first and check the brief. Then propose a different clarification, such as "Launch by May 20." Approve it, refresh and inspect the revision history.
+## Try it on the live site
+Select Workflow and highlight the client's original words. Under Changes, select only the newsletter. Preview the reply and choose Review in workspace. Inspect both quotations, approve the selection and refresh. The checklist retains payments and adds the signup. The history shows what was deferred.
+
+## Try a message of your own
+Paste a request on the homepage and select Build my brief. The browser retrieves the text from tab storage using a random reference. The client message stays out of the URL. Save on this device to keep a copy after closing the tab.
 
 ## From Round 2 to Round 3
 Round 2 turned one request into an editable brief, checklist and ranked questions with source highlights. Round 3 extends that workflow through the next client conversation. Each proposed revision requires a reviewer decision before it changes accepted scope.
@@ -18,8 +21,8 @@ Interactive Decision Leverage shows the dependencies behind open questions. Answ
 
 ScopeLedger proposes additions, removals and modifications and records approval or rejection. The original analysis stays available alongside accepted changes. Guest draft recovery and saved-project history allow the reviewer to resume after a refresh.
 
-## One reply, two decisions
-Choose Try a client scope change, Review a clarification, Use sample client reply and Preview changes. The client wants to drop payments and add a newsletter. Uncheck the payment removal. The confirmation draft now defers that request. Approve the signup and inspect the checklist. Both features remain, and the history records the deferred request.
+## Checking the impact before approval
+In the bakery sample, mark online payments complete before previewing the client reply. A warning shows which finished work the client wants to remove. The confirmation draft asks how to handle that work. Change the selection and the draft updates before you copy it.
 
 ## Other shipped features
 Paste a client request or load a sample. Inspect evidence, edit the brief and questions, track checklist completion, copy sections and export Markdown. Device-local profiles support encrypted project saves. A standalone HTML edition runs without a network connection.
@@ -31,9 +34,9 @@ The Node edition exposes an analysis API. The TypeScript rules engine extracts r
 The revision module starts with an original analysis and derives the current view from reviewer decisions. Preview keeps proposed changes separate from accepted scope. Duplicate actions are guarded, and each revision carries its source message. The browser persists the ledger alongside the workspace. A configured Node server can request optional Groq extraction with explicit user consent.
 
 ## Verified on December 12, 2026
-All 45 API and engine tests passed, including nine dedicated revision regressions. Chrome completed the revision workflow over HTTP and from an offline file at 390px and 1440px. Checks covered selective approval, deferral, empty selections, rejection, approval, duplicate actions, question reprioritization, saved reload and mobile overflow.
+All 46 API and engine tests passed, including nine dedicated revision regressions. Chrome completed the revision workflow over HTTP and from an offline file at 390px and 1440px. Checks covered selective approval, deferral, empty selections, rejection, approval, duplicate actions, question reprioritization, saved reload and mobile overflow.
 
-The original browser journey passed at both widths. Profile tests covered registration, incorrect passwords, isolated encrypted saves and reopening on HTTP and file URLs. The offline suite matched the server brief and observed zero HTTP requests. Type checking, linting and production builds also passed.
+The homepage tests covered empty and oversized messages, recovery of edits on refresh and the transfer of choices from the walkthrough. A regression test checks that an explicitly requested booking form survives extraction while optional payments stay open. Profile tests covered registration, incorrect passwords, isolated encrypted saves and reopening on HTTP and file URLs. The offline suite matched the server brief and observed zero HTTP requests. Type checking, linting and production builds also passed.
 
 ## Limitations and roadmap
 Rules can miss unfamiliar paraphrases. Human review remains essential. Projects are device-local and clearing browser data can remove them. Independent reviewer accuracy and live Groq performance have not been measured for this release.

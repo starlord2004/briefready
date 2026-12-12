@@ -5,9 +5,9 @@ const play = select('#play');
 const tour = select('dialog');
 const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const quotes = [
-  '“Build a bakery website. Include online payments.”',
-  '“Please drop online payments. Add a newsletter signup.”',
-  '“Keep payments for now. Add the newsletter signup.”'
+  'We need a bakery site with online payments.',
+  'Drop payments. Can we add a newsletter instead?',
+  'Keep payments for now. I’ll add the signup form.'
 ];
 let frame = 0;
 let running = !motion.matches;
@@ -15,10 +15,12 @@ let timer;
 function showFrame(index) {
   frame = index;
   scene.dataset.frame = String(frame);
-  select('.sender strong').textContent = frame === 2 ? 'Your decision' : 'Client message';
+  select('.memo').setAttribute('aria-label', frame === 2 ? 'Your reply' : 'Client request');
   const text = select('#quote');
   text.textContent = quotes[frame];
-  if (!motion.matches && text.animate) text.animate([{opacity:0, transform:'translateY(4px)'},{opacity:1,transform:'none'}], {duration:400});
+  if (!motion.matches && text.animate) {
+    text.animate([{opacity:0, clipPath:'inset(0 100% 0 0)'},{opacity:1,clipPath:'inset(0)'}],{duration:500});
+  }
   all('[data-scene]').forEach(button => button.setAttribute('aria-pressed', Number(button.dataset.scene) === frame));
 }
 function updatePlayback() {
@@ -106,3 +108,39 @@ select('#back').onclick = () => step ? navigate(step-1) : tour.close();
 select('#close-tour').onclick = () => tour.close();
 tour.onclose = updatePlayback;
 if (location.hash === '#workflow') navigate(0);
+
+const clientText = select('#client-text');
+const intakeStatus = select('#intake-status');
+const defaultStatus = intakeStatus.textContent;
+
+function validateMessage() {
+  let error = '';
+  if (!clientText.value.trim()) error = 'Paste a client message or try the sample.';
+  if (clientText.value.length > 12000) error = 'Shorten this message to 12,000 characters or fewer.';
+  clientText.setAttribute('aria-invalid', String(Boolean(error)));
+  intakeStatus.textContent = error || defaultStatus;
+  return !error;
+}
+clientText.oninput = () => {
+  select('#fill-example').hidden = !!clientText.value.trim();
+  if (clientText.getAttribute('aria-invalid') === 'true' || clientText.value.length > 12000) validateMessage();
+};
+select('#fill-example').onclick = () => {
+  clientText.value = 'We’re opening a second café in May. Build a website with a booking form. Maybe add online payments. Budget is INR 45000.';
+  clientText.oninput();
+  clientText.focus();
+};
+select('#intake').onsubmit = event => {
+  event.preventDefault();
+  if (!validateMessage()) return clientText.focus();
+  try {
+    const destination = new URL(select('.navbutton').href);
+    const id = crypto.randomUUID();
+    sessionStorage.setItem('briefready.intake.' + id, clientText.value);
+    destination.searchParams.set('intake',id);
+    location.assign(destination.href);
+  } catch {
+    intakeStatus.textContent = 'Tab storage is unavailable. Copy the text, then open the workspace to paste it.';
+    clientText.select();
+  }
+};

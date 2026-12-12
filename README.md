@@ -4,6 +4,8 @@
 
 BriefReady helps freelancers and small teams turn a client message into an editable scope brief. Open the workspace, choose a sample or paste a request, and select **Analyze request**. Inspect the original quotation behind a finding, review exclusions and open decisions, edit the draft, and copy the brief, checklist or questions separately. Markdown export and opt-in browser history are available.
 
+You can also paste a request into the homepage and choose **Build my brief**. The workspace uses a random reference to retrieve the text from tab storage. Keep that tab open or save the review on your device. The URL alone cannot reopen the message in another browser.
+
 ## Round 3 judge walkthrough
 
 Select **Workflow** on the homepage. Highlight the original request, choose which changes to accept, then preview the client confirmation. **Review in workspace** opens the actual pending revision with your choices selected. Approval is always manual. The homepage animation can be paused and starts paused when reduced motion is enabled.

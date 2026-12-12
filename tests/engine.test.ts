@@ -137,3 +137,15 @@ test('repeated equivalent constraints stay confirmed but distinct constraints ne
   }
   assert.ok(analyze('Launch by Monday. Final delivery by Tuesday.').risks.some(r=>r.severity==='CRITICAL'))
 })
+
+test('a café booking form retains its full evidence without promoting tentative requests',()=>{
+  const source='We’re opening a second café in May. Build a website with a booking form. Maybe add online payments.'
+  const result=analyze(source)
+  assert.deepEqual(result.checklist.map(item=>item.title),['website','booking form'])
+  const form=result.requirements.find(item=>item.title==='booking form')!
+  const span=form.evidence[0]!
+  assert.equal(source.slice(span.start,span.end),'booking form')
+  for (const request of ['Maybe add a booking form.', 'Can we add a booking form?', 'Build a booking form icon.']) {
+    assert.equal(analyze(request).checklist.length,0)
+  }
+})
