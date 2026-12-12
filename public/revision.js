@@ -13,7 +13,7 @@ const sameSubject = (left, right) => {
     .replace(/^(?:log[ -]?in|authentication|user accounts?)$/, 'login')
     .replace(/^(?:online |card )?payments?$/, 'payment')
     .replace(/^(?:\w+[ -]page )(?=.*website)/, '')
-  return subject(left.deferredSubject ?? left.title) === subject(right.deferredSubject ?? right.title)
+  return subject(left.protectedSubject ?? left.deferredSubject ?? left.title) === subject(right.protectedSubject ?? right.deferredSubject ?? right.title)
 }
 
 function differentCommitment(before, after) {
@@ -38,6 +38,8 @@ function applied(ledger) {
   const items = new Map(copy(ledger.original.requirements).map(r => [r.id,r]))
   for (const entry of ledger.history.filter(row => row.status === 'approved')) {
     for (const change of entry.changes) {
+      if (change.after.status !== 'CONFIRMED' && (items.get(change.after.id)?.status === 'CONFIRMED' ||
+          items.get(change.before?.id)?.status === 'CONFIRMED')) continue
       if (change.before) items.delete(change.before.id)
       for (const prior of change.superseded || []) items.delete(prior.id)
       items.set(change.after.id,copy(change.after))
@@ -119,40 +121,71 @@ export function propose(ledger, replyAnalysis, questionId = null) {
   const contextual = contextualReply(text,target,current)
   const sourceRows = contextual ? [contextual] : replyAnalysis.requirements.filter(r => r.origin === 'SOURCE')
     .flatMap(row=>groupedRemoval(row,current))
-  for (const row of sourceRows) {
-    let after = copy(row)
+  const rows = sourceRows.map(row=>{
     const span = row.evidence[0]
-    if (!contextual && row.status === 'UNCLEAR' && row.evidence.length === 1 && span.verificationStatus === 'VERIFIED') {
+    if (!contextual && row.impact!=='CRITICAL' && row.status === 'UNCLEAR' && row.evidence.length === 1 && span.verificationStatus === 'VERIFIED') {
       const removal = contextualReply(span.quote, null, current)
-      if (removal) after = {...removal, evidence:[copy(span)]}
+      if (removal) return {...removal, evidence:[copy(span)]}
+    }
+    return row
+  })
+  // Resolve collisions before matching any one claim to the approved scope.
+  // One open question retains both quotes and has a separate ID from the baseline.
+  const handled=new Set()
+  for (const row of rows) {
+    if(handled.has(row))continue
+    let after = copy(row)
+    const group=rows.filter(other=>sameSubject(row,other))
+    const competing=group.length>1 && (group.some(other=>other.impact==='CRITICAL') ||
+      group.some(other=>other.modality==='NEGATED') && group.some(other=>other.modality==='REQUIRED') ||
+      group.filter(other=>other.status==='CONFIRMED').some(other=>row.status==='CONFIRMED' && differentCommitment(row,other)))
+    if(competing){
+      group.forEach(item=>handled.add(item))
+      const baseline=current.find(item=>item.status==='CONFIRMED' && sameSubject(row,item))
+      const subject=['Budget','Timeline','Project scope'].includes(row.category)?row.category.toLowerCase():
+        (baseline?.deferredSubject ?? baseline?.title ?? group.find(item=>item.modality==='REQUIRED')?.title ?? row.title).replace(/^No /i,'')
+      const question='Which instruction should apply to '+subject+'?'
+      after={...after,id:'clarify-'+(ledger.history.length+1)+'-'+row.id,title:'Conflicting instructions for '+subject,
+        description:question,question,status:'UNCLEAR',impact:'CRITICAL',modality:'UNSPECIFIED',protectedSubject:subject,
+        deferredSubject:undefined,explanation:'The reply gives incompatible instructions. Current scope stays unchanged until clarified.',
+        evidence:group.flatMap(item=>copy(item.evidence))}
     }
     after.evidence = after.evidence.map(e => ({...e, sourceText:text, sourceId:'reply-'+(ledger.history.length+1)}))
     if (!after.evidence.length || after.evidence.some(e => e.verificationStatus !== 'VERIFIED' || e.quote !== text.slice(e.start,e.end))) {
       after.status = 'UNCLEAR'
       after.explanation = 'The reply does not supply a verified source span.'
     }
+    if(after.status==='CONFIRMED')delete after.protectedSubject
     const confirmed = after.status === 'CONFIRMED'
     const candidates = current.filter(r => sameSubject(r,after) && r.status !== 'MISSING')
-    const existing = current.find(r => r.id === after.id)
+    const existing = current.find(r => r.id === after.id && (confirmed || r.status!=='CONFIRMED'))
+    const baseline=candidates.find(r=>r.status==='CONFIRMED')
     const missing = current.find(r => r.status === 'MISSING' && r.category === after.category &&
       (r.title !== 'Page list' || /\bpages?\b/i.test(after.title)))
     const targeted = target?.category === after.category && (target.status === 'MISSING' ? target === missing : sameSubject(target,after))
-    const previous = existing || (confirmed && (candidates.length === 1 ? candidates[0] : targeted ? target : missing)) || null
-    if (previous && changes.some(change => change.before?.id === previous.id)) {
-      // Several claims compete for the same earlier decision. Retain both for review.
-      after.status = 'UNCLEAR'
+    let previous = existing || (confirmed && (baseline || (candidates.length === 1 ? candidates[0] : targeted ? target : missing))) || null
+    const duplicate=previous && changes.find(change => change.before?.id === previous.id)
+    if(duplicate && previous.status==='MISSING')previous=null
+    else if(duplicate){
+      duplicate.after.evidence.push(...after.evidence)
+      continue
     }
-    const superseded = targeted && confirmed ? candidates.filter(r => r.id !== previous?.id && r.impact === 'CRITICAL' && r.status === 'UNCLEAR') : []
+    const superseded = confirmed ? candidates.filter(r => r.id !== previous?.id && r.impact === 'CRITICAL' && r.status === 'UNCLEAR' && (targeted || r.protectedSubject)) : []
     const conflict = superseded.length > 0 || Boolean(previous && previous.status === 'CONFIRMED' && differentCommitment(previous,after)) || row.impact === 'CRITICAL'
-    const kind = after.deferredSubject && previous ? 'modification' : after.modality === 'NEGATED' && confirmed ? 'removal' : previous ? 'modification' : 'addition'
+    const kind = after.status!=='CONFIRMED' ? 'clarification' : after.deferredSubject && previous ? 'modification' : after.modality === 'NEGATED' && confirmed ? 'removal' : previous ? 'modification' : 'addition'
     const reason = after.status === 'UNCLEAR' && after.question ? after.explanation :
-      after.deferredSubject && conflict ? 'Phase conflict. Move this work out of the current release and preserve the later commitment.' :
+      after.deferredSubject && conflict ? 'Phase conflict. '+after.explanation :
       conflict ? 'The reply conflicts with earlier scope. Compare both source statements before approving.' :
       after.status !== 'CONFIRMED' ? 'Retain the wording as an open decision.' :
       previous?.status === 'MISSING' ? 'The reply supplies a previously missing decision.' :
       existing ? 'The reply supplies additional evidence for this decision.' :
       kind === 'removal' ? 'Record an explicit scope exclusion.' : 'The reply adds a source-backed requirement.'
     if (previous) after.evidence.unshift(...copy(previous.evidence))
+    if (competing && baseline) after.evidence.unshift(...copy(baseline.evidence))
+    if (confirmed && baseline?.modality==='REQUIRED' && after.modality==='REQUIRED' &&
+        /^(?:please )?(?:keep|retain|do not remove|don['’]t remove) /i.test(after.evidence.at(-1)?.quote??'') && baseline.id!==after.id) {
+      after={...copy(baseline),evidence:after.evidence}
+    }
     for (const prior of superseded) after.evidence.unshift(...copy(prior.evidence))
     const affected = previous && previous.status !== 'CONFIRMED' && after.status === 'CONFIRMED'
       ? downstreamTitles(previous,current) : []
@@ -168,7 +201,7 @@ export function decide(ledger, approve) {
   const changes = ledger.pending.changes.filter(change => !approve || !change.declined)
   if (!changes.length) return ledger
   const declined = approve ? ledger.pending.changes.filter(change => change.declined) : []
-  const resolvedQuestionId = changes.some(change => change.before && 'q-'+change.before.id === ledger.pending.questionId)
+  const resolvedQuestionId = changes.some(change => change.after.status==='CONFIRMED' && [change.before,...(change.superseded||[])].some(r=>r && 'q-'+r.id===ledger.pending.questionId))
     ? ledger.pending.resolvedQuestionId : null
   const entry = {...ledger.pending,changes,declined,resolvedQuestionId,
     status:approve?'approved':'rejected',decidedAt:new Date().toISOString()}

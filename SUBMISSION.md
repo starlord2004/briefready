@@ -5,7 +5,7 @@ Team QUANTIX | CodeCrafters India 2026
 A freelancer has already built checkout for a bakery website. The owner asks to drop payments and add a newsletter. Agreeing to both would undo finished work. BriefReady lets the freelancer accept the signup and flag the payment change for a conversation about work already done.
 
 ## Try it on the live site
-Select Workflow and highlight the client's original words. Under Changes, select only the newsletter. Preview the reply and choose Review in workspace. Inspect both quotations, approve the selection and refresh. The checklist retains payments and adds the signup. The history shows what was deferred.
+Choose Sign in, then Open demo workspace. Select Review 2 changes. The warning identifies finished work at risk. Open the confirmation draft and uncheck the payment removal. The wording changes immediately. Approve only the newsletter and inspect the decision summary. Refresh resets this demo.
 
 ## Try a message of your own
 Paste a request on the homepage and select Build my brief. The browser retrieves the text from tab storage using a random reference. The client message stays out of the URL. Save on this device to keep a copy after closing the tab.
@@ -19,7 +19,10 @@ Advanced ScopeGuard compares a clarification with accepted requirements and flag
 
 Interactive Decision Leverage shows the dependencies behind open questions. Answer a deadline or budget question, preview the answer and approve it. The queue recomputes its priorities. Tentative or unrelated answers can leave a question open.
 
-ScopeLedger proposes additions, removals and modifications and records approval or rejection. The original analysis stays available alongside accepted changes. Guest draft recovery and saved-project history allow the reviewer to resume after a refresh.
+ScopeLedger separates additions, removals and modifications. Try "Replace online payments with a newsletter signup." Review each half separately. Guest drafts and saved projects preserve decisions across refreshes.
+
+## When the client contradicts themselves
+Start with "Include login." Preview "Remove login. Keep login." Both statements appear in one question. Save for clarification keeps login on the checklist. A later clear answer can resolve the dispute. Unrelated changes can proceed independently.
 
 ## Checking the impact before approval
 In the bakery sample, mark online payments complete before previewing the client reply. A warning shows which finished work the client wants to remove. The confirmation draft asks how to handle that work. Change the selection and the draft updates before you copy it.
@@ -37,9 +40,9 @@ The public GitHub Pages site runs locally in the browser. Codex assisted with im
 The revision module starts with an original analysis and derives the current view from reviewer decisions. Preview keeps proposed changes separate from accepted scope. Duplicate actions are guarded, and each revision carries its source message. The browser persists the ledger alongside the workspace. A configured Node server can request optional Groq extraction with explicit user consent.
 
 ## Verified on December 12, 2026
-All 48 API and engine tests passed, including eleven dedicated revision regressions. Chrome completed the revision workflow over HTTP and from an offline file at 390px and 1440px. Checks covered selective approval, deferral, empty selections, rejection, approval, duplicate actions, question reprioritization, saved reload and mobile overflow.
+All 54 API and engine tests passed, including 17 revision tests. Chrome completed the revision workflow over HTTP and offline at 390px and 1440px. Twelve additional browser scenarios checked conflicts, replacements, tentative wording, invalid dates and recovery after refresh. The demo opened at the top across six viewport sizes.
 
-The homepage tests covered empty and oversized messages, recovery of edits on refresh and the transfer of choices from the walkthrough. A regression test checks that an explicitly requested booking form survives extraction while optional payments stay open. Profile tests covered registration, incorrect passwords, isolated encrypted saves and reopening on HTTP and file URLs. The offline suite matched the server brief and observed zero HTTP requests. Type checking, linting and production builds also passed.
+Homepage tests covered invalid input, recovery after refresh and choices carried from the walkthrough. Profile tests covered both demo sign-in paths, wrong passwords, isolated encrypted saves and reopening. The offline suite matched the server brief with zero HTTP requests. Type checking, linting and production builds passed.
 
 ## Limitations and roadmap
 Rules can miss unfamiliar paraphrases. Human review remains essential. Projects are device-local and clearing browser data can remove them. Independent reviewer accuracy and live Groq performance have not been measured for this release.
@@ -60,4 +63,4 @@ Our target was 90% coverage of reviewer-labelled blockers in the first three que
 The target was 90% revision classification accuracy. The first run correctly classified 19 of 20 developer-labelled replies. We added support for removing an item with "take it off the list" wording. The repeat run classified all 20 and preserved the original record after every approval and reload simulation.
 
 ## Reproduce the results
-Run node scripts/evaluate.mjs in a full clone. The next evaluation needs fresh examples labelled by reviewers before they see predictions. Freeze the labels and report the misses alongside each score.
+Run node scripts/evaluate.mjs in a full clone. A separate blind review page contains 50 new requests and 20 revision events. The README describes how to score the returned files. Independent results are pending.

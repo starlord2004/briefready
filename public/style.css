@@ -29,6 +29,8 @@
 .impact-list strong { font-size: .84rem; color: #195f49; }
 .impact-list .work-warning { background:#fff1da; padding-inline:10px; border-left:3px solid #ba5329 }
 .impact-list .work-warning strong { color:#923912 }
+#impact-preview .conflict-warning {padding:12px;border-left:3px solid #ad4821;background:#fff1da;color:#783414;font-weight:600}
+#summary>button {margin-top:10px}
 .decision-record { padding:14px; margin:12px 0; background:#edf5ed; border-left:3px solid #23654c }
 .decision-record p { margin:7px 0 }
 .decision-record button { margin-top:10px }

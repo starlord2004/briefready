@@ -8,6 +8,8 @@ You can also paste a request into the homepage and choose **Build my brief**. Th
 
 ## Round 3 judge walkthrough
 
+Try **Include login.** Then preview **Remove login. Keep login.** Save the clarification, refresh the guest workspace and check that login remains on the checklist. Answer the first priority question with **Remove login.** to settle it. A replacement such as **Replace online payments with a newsletter signup.** creates two choices. Verify these examples with `node scripts/scope-review-test.mjs` after building the offline edition. Unknown or qualified wording can still require human review.
+
 [Open the sign-in page](https://starlord2004.github.io/briefready/BriefReady.html#login) and choose **Open demo workspace** or enter username `demo.review` and password `Bakery2026`. Start at the bakery project overview. Choose **Review 2 changes** to see how dropping completed payments affects the project. Uncheck the removal to keep payments and accept the newsletter alone. Demo projects live in memory and disappear on sign-out or refresh. Run `node scripts/navigation-test.mjs` after the offline build to test six viewport sizes.
 
 [Open a pending bakery revision](https://starlord2004.github.io/briefready/BriefReady.html?sample=bakery&review=11). Check **Payments already built**, then open **Client confirmation draft**. The client wants to drop something you have finished. Uncheck **Remove online payments** and watch the warning and reply change together. Approve just the newsletter. The decision summary records what stayed in scope. **Revisit this change** brings the deferred source quote back for a fresh preview. Nothing changes until you approve it.

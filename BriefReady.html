@@ -343,6 +343,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .impact-list strong { font-size: .84rem; color: #195f49; }
 .impact-list .work-warning { background:#fff1da; padding-inline:10px; border-left:3px solid #ba5329 }
 .impact-list .work-warning strong { color:#923912 }
+#impact-preview .conflict-warning {padding:12px;border-left:3px solid #ad4821;background:#fff1da;color:#783414;font-weight:600}
+#summary>button {margin-top:10px}
 .decision-record { padding:14px; margin:12px 0; background:#edf5ed; border-left:3px solid #23654c }
 .decision-record p { margin:7px 0 }
 .decision-record button { margin-top:10px }
@@ -950,8 +952,8 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
   function* clauses(source) {
     for (const sentence of source.matchAll(/(?:[^.!?;\r\n]|\.(?=\d))+[?]?/g)) {
       const text = sentence[0];
-      const canSplit = /^\s*(?:please\s+)?(?:build|create|add|include|exclude|no|do not)\b/i.test(text) && !/[?"“”<>]/.test(text) && !conditional.test(text) && !optional.test(text) && !preference.test(text);
-      const breaks = canSplit ? [...text.matchAll(/(?:,\s*(?:but\s+)?|\s+but\s+|:\s+)(?=(?:add|include|exclude|no|do not)\s+)/gi)] : [];
+      const canSplit = /^\s*(?:please\s+)?(?:build|create|add|include|exclude|no|do not|keep|retain|remove|drop|skip|replace|swap)\b/i.test(text) && !/[?"“”<>]/.test(text) && !conditional.test(text) && !optional.test(text) && !preference.test(text);
+      const breaks = canSplit ? [...text.matchAll(/(?:,\s*(?:(?:but|and)\s+)?|\s+(?:but|and)\s+|:\s+)(?=(?:add|include|exclude|no|do not|keep|retain|remove|drop|skip|replace|swap)\s+)/gi)] : [];
       let offset = 0;
       for (const boundary of [...breaks, { index: text.length, 0: "" }]) {
         const raw = text.slice(offset, boundary.index);
@@ -1040,6 +1042,33 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
     }
     return false;
   }
+  function directChanges(clause, evidence) {
+    const command = clause.replace(/^(?:actually,\s*|please\s+)+/i, "");
+    const swap = /^(?:replace|swap|switch(?: from)?)\s+(.+?)\s+(?:with|for|to)\s+(.+)$/i.exec(command);
+    const instead = /^(?:add|use|include)\s+(.+?)\s+instead of\s+(.+)$/i.exec(command);
+    const skip = /^(?:skip|leave out|drop|remove|exclude)\s+(.+?)\s+(?:for|at|from)\s+(?:the |this )?(?:launch|first release|release|mvp|now)$/i.exec(command);
+    const single = /^(keep|retain|(?:do not|don['’]t) (?:drop|remove)|remove|drop|skip|we no longer need)\s+(.+)$/i.exec(command);
+    if (!swap && !instead && !single && !skip) return;
+    const targets = swap ? [swap[1], swap[2]] : instead ? [instead[2], instead[1]] : [skip?.[1] ?? single[2]];
+    const results = [];
+    for (const [index, target] of targets.entries()) {
+      const name = target.replace(/^(?:the|an?)\s+/i, "").trim();
+      const rule = features.find((f) => new RegExp("^(?:" + f.pattern.source + ")$", "i").test(name));
+      if (!rule) return;
+      const keep = index === 1 || Boolean(single && /^(keep|retain|do)/i.test(single[1]));
+      const item = requirement(
+        keep ? name : skip ? clause : "No " + name,
+        rule.category,
+        "CONFIRMED",
+        keep ? "REQUIRED" : "NEGATED",
+        [evidence],
+        keep ? "Explicit inclusion in the client instruction." : skip ? "Excluded from this release. Later delivery has not been agreed." : "Explicit removal in the client instruction."
+      );
+      if (skip) item.deferredSubject = name;
+      results.push(item);
+    }
+    return results;
+  }
   function extract(source) {
     const items = [];
     for (const { clause, base } of clauses(source)) {
@@ -1048,6 +1077,11 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
         items.push(requirement(quote, category, status, modality2, [evidence], why));
       };
       var add = add2;
+      const direct = directChanges(clause, verifyEvidence(source, { quote: clause, start: base, end: base + clause.length }));
+      if (direct) {
+        items.push(...direct);
+        continue;
+      }
       const deferred = deferredFeature(clause);
       if (deferred) {
         add2(clause, 0, deferred.category, "CONFIRMED", "NEGATED", "Deferred beyond the current release. Keep the original phase instruction for future planning.");
@@ -1303,7 +1337,7 @@ var sameSubject = (left, right) => {
   const pages = /^pages?(?:\s*:| are | include )/i;
   if (left.category === "Project scope" && pages.test(left.title) && pages.test(right.title)) return true;
   const subject = (title) => normalize(title).replace(/^(?:maybe |possibly |optionally |consider )(?:add(?:ing)? |includ(?:e|ing) |enable |implement )?/, "").replace(/^(?:no |exclude |do not (?:include|add|implement|build|enable) )/, "").replace(/ (?:is|are) (?:excluded|out of scope|not required|not needed)$/, "").replace(/^(?:log[ -]?in|authentication|user accounts?)$/, "login").replace(/^(?:online |card )?payments?$/, "payment").replace(/^(?:\w+[ -]page )(?=.*website)/, "");
-  return subject(left.deferredSubject ?? left.title) === subject(right.deferredSubject ?? right.title);
+  return subject(left.protectedSubject ?? left.deferredSubject ?? left.title) === subject(right.protectedSubject ?? right.deferredSubject ?? right.title);
 };
 function differentCommitment(before, after) {
   if (before.modality !== after.modality) return true;
@@ -1326,6 +1360,7 @@ function applied(ledger2) {
   const items = new Map(copy(ledger2.original.requirements).map((r) => [r.id, r]));
   for (const entry of ledger2.history.filter((row) => row.status === "approved")) {
     for (const change of entry.changes) {
+      if (change.after.status !== "CONFIRMED" && (items.get(change.after.id)?.status === "CONFIRMED" || items.get(change.before?.id)?.status === "CONFIRMED")) continue;
       if (change.before) items.delete(change.before.id);
       for (const prior of change.superseded || []) items.delete(prior.id);
       items.set(change.after.id, copy(change.after));
@@ -1416,32 +1451,68 @@ function propose(ledger2, replyAnalysis, questionId2 = null) {
   const changes = [];
   const contextual = contextualReply(text, target, current);
   const sourceRows = contextual ? [contextual] : replyAnalysis.requirements.filter((r) => r.origin === "SOURCE").flatMap((row) => groupedRemoval(row, current));
-  for (const row of sourceRows) {
-    let after = copy(row);
+  const rows = sourceRows.map((row) => {
     const span = row.evidence[0];
-    if (!contextual && row.status === "UNCLEAR" && row.evidence.length === 1 && span.verificationStatus === "VERIFIED") {
+    if (!contextual && row.impact !== "CRITICAL" && row.status === "UNCLEAR" && row.evidence.length === 1 && span.verificationStatus === "VERIFIED") {
       const removal = contextualReply(span.quote, null, current);
-      if (removal) after = { ...removal, evidence: [copy(span)] };
+      if (removal) return { ...removal, evidence: [copy(span)] };
+    }
+    return row;
+  });
+  const handled = /* @__PURE__ */ new Set();
+  for (const row of rows) {
+    if (handled.has(row)) continue;
+    let after = copy(row);
+    const group = rows.filter((other) => sameSubject(row, other));
+    const competing = group.length > 1 && (group.some((other) => other.impact === "CRITICAL") || group.some((other) => other.modality === "NEGATED") && group.some((other) => other.modality === "REQUIRED") || group.filter((other) => other.status === "CONFIRMED").some((other) => row.status === "CONFIRMED" && differentCommitment(row, other)));
+    if (competing) {
+      group.forEach((item) => handled.add(item));
+      const baseline2 = current.find((item) => item.status === "CONFIRMED" && sameSubject(row, item));
+      const subject = ["Budget", "Timeline", "Project scope"].includes(row.category) ? row.category.toLowerCase() : (baseline2?.deferredSubject ?? baseline2?.title ?? group.find((item) => item.modality === "REQUIRED")?.title ?? row.title).replace(/^No /i, "");
+      const question = "Which instruction should apply to " + subject + "?";
+      after = {
+        ...after,
+        id: "clarify-" + (ledger2.history.length + 1) + "-" + row.id,
+        title: "Conflicting instructions for " + subject,
+        description: question,
+        question,
+        status: "UNCLEAR",
+        impact: "CRITICAL",
+        modality: "UNSPECIFIED",
+        protectedSubject: subject,
+        deferredSubject: void 0,
+        explanation: "The reply gives incompatible instructions. Current scope stays unchanged until clarified.",
+        evidence: group.flatMap((item) => copy(item.evidence))
+      };
     }
     after.evidence = after.evidence.map((e) => ({ ...e, sourceText: text, sourceId: "reply-" + (ledger2.history.length + 1) }));
     if (!after.evidence.length || after.evidence.some((e) => e.verificationStatus !== "VERIFIED" || e.quote !== text.slice(e.start, e.end))) {
       after.status = "UNCLEAR";
       after.explanation = "The reply does not supply a verified source span.";
     }
+    if (after.status === "CONFIRMED") delete after.protectedSubject;
     const confirmed = after.status === "CONFIRMED";
     const candidates = current.filter((r) => sameSubject(r, after) && r.status !== "MISSING");
-    const existing = current.find((r) => r.id === after.id);
+    const existing = current.find((r) => r.id === after.id && (confirmed || r.status !== "CONFIRMED"));
+    const baseline = candidates.find((r) => r.status === "CONFIRMED");
     const missing = current.find((r) => r.status === "MISSING" && r.category === after.category && (r.title !== "Page list" || /\bpages?\b/i.test(after.title)));
     const targeted = target?.category === after.category && (target.status === "MISSING" ? target === missing : sameSubject(target, after));
-    const previous = existing || confirmed && (candidates.length === 1 ? candidates[0] : targeted ? target : missing) || null;
-    if (previous && changes.some((change) => change.before?.id === previous.id)) {
-      after.status = "UNCLEAR";
+    let previous = existing || confirmed && (baseline || (candidates.length === 1 ? candidates[0] : targeted ? target : missing)) || null;
+    const duplicate = previous && changes.find((change) => change.before?.id === previous.id);
+    if (duplicate && previous.status === "MISSING") previous = null;
+    else if (duplicate) {
+      duplicate.after.evidence.push(...after.evidence);
+      continue;
     }
-    const superseded = targeted && confirmed ? candidates.filter((r) => r.id !== previous?.id && r.impact === "CRITICAL" && r.status === "UNCLEAR") : [];
+    const superseded = confirmed ? candidates.filter((r) => r.id !== previous?.id && r.impact === "CRITICAL" && r.status === "UNCLEAR" && (targeted || r.protectedSubject)) : [];
     const conflict = superseded.length > 0 || Boolean(previous && previous.status === "CONFIRMED" && differentCommitment(previous, after)) || row.impact === "CRITICAL";
-    const kind = after.deferredSubject && previous ? "modification" : after.modality === "NEGATED" && confirmed ? "removal" : previous ? "modification" : "addition";
-    const reason = after.status === "UNCLEAR" && after.question ? after.explanation : after.deferredSubject && conflict ? "Phase conflict. Move this work out of the current release and preserve the later commitment." : conflict ? "The reply conflicts with earlier scope. Compare both source statements before approving." : after.status !== "CONFIRMED" ? "Retain the wording as an open decision." : previous?.status === "MISSING" ? "The reply supplies a previously missing decision." : existing ? "The reply supplies additional evidence for this decision." : kind === "removal" ? "Record an explicit scope exclusion." : "The reply adds a source-backed requirement.";
+    const kind = after.status !== "CONFIRMED" ? "clarification" : after.deferredSubject && previous ? "modification" : after.modality === "NEGATED" && confirmed ? "removal" : previous ? "modification" : "addition";
+    const reason = after.status === "UNCLEAR" && after.question ? after.explanation : after.deferredSubject && conflict ? "Phase conflict. " + after.explanation : conflict ? "The reply conflicts with earlier scope. Compare both source statements before approving." : after.status !== "CONFIRMED" ? "Retain the wording as an open decision." : previous?.status === "MISSING" ? "The reply supplies a previously missing decision." : existing ? "The reply supplies additional evidence for this decision." : kind === "removal" ? "Record an explicit scope exclusion." : "The reply adds a source-backed requirement.";
     if (previous) after.evidence.unshift(...copy(previous.evidence));
+    if (competing && baseline) after.evidence.unshift(...copy(baseline.evidence));
+    if (confirmed && baseline?.modality === "REQUIRED" && after.modality === "REQUIRED" && /^(?:please )?(?:keep|retain|do not remove|don['’]t remove) /i.test(after.evidence.at(-1)?.quote ?? "") && baseline.id !== after.id) {
+      after = { ...copy(baseline), evidence: after.evidence };
+    }
     for (const prior of superseded) after.evidence.unshift(...copy(prior.evidence));
     const affected = previous && previous.status !== "CONFIRMED" && after.status === "CONFIRMED" ? downstreamTitles(previous, current) : [];
     changes.push({ kind, title: after.title, before: previous, after, reason, conflict, superseded, affected });
@@ -1455,7 +1526,7 @@ function decide(ledger2, approve) {
   const changes = ledger2.pending.changes.filter((change) => !approve || !change.declined);
   if (!changes.length) return ledger2;
   const declined = approve ? ledger2.pending.changes.filter((change) => change.declined) : [];
-  const resolvedQuestionId = changes.some((change) => change.before && "q-" + change.before.id === ledger2.pending.questionId) ? ledger2.pending.resolvedQuestionId : null;
+  const resolvedQuestionId = changes.some((change) => change.after.status === "CONFIRMED" && [change.before, ...change.superseded || []].some((r) => r && "q-" + r.id === ledger2.pending.questionId)) ? ledger2.pending.resolvedQuestionId : null;
   const entry = {
     ...ledger2.pending,
     changes,
@@ -1718,7 +1789,7 @@ function render(editedBrief, notes = "") {
   $("category").replaceChildren(new Option("All categories", ""), ...Array.from(new Set(result.requirements.map((r) => r.category)), (c) => new Option(displayName(c), c)));
   $("filter").selectedIndex = 0;
   const breakdown = el("details");
-  breakdown.append(el("summary", "Scoring details and limitations"));
+  breakdown.append(el("summary", "Coverage details and limitations"), el("p", result.readiness.explanation));
   for (const [category, score] of Object.entries(result.readiness.categoryScores)) breakdown.append(el("p", displayName(category) + " \xB7 " + score + "/100"));
   for (const limitation of result.limitations) breakdown.append(el("p", limitation));
   if (result.modeReason) breakdown.append(el("p", result.modeReason));
@@ -1727,7 +1798,18 @@ function render(editedBrief, notes = "") {
   coverage.value = result.readiness.score;
   coverage.setAttribute("aria-label", "Decision coverage");
   const counts = ["CONFIRMED", "UNCLEAR", "MISSING"].map((s) => result.requirements.filter((r) => r.status === s).length + " " + s.toLowerCase()).join(" \xB7 ");
-  $("summary").replaceChildren(el("strong", result.readiness.score + "% decision coverage"), coverage, el("p", result.readiness.explanation), el("p", counts), breakdown);
+  const open = result.requirements.filter((r) => r.status !== "CONFIRMED").length;
+  $("summary").replaceChildren(
+    el("strong", open ? open + " open decision" + (open === 1 ? "" : "s") : "All detected decisions settled"),
+    el("p", counts),
+    coverage,
+    el("small", result.readiness.score + "% decision coverage \xB7 How much of the brief is settled, averaged across categories."),
+    breakdown
+  );
+  if (result.questions.length) $("summary").append(button("Review priority questions", () => {
+    $("client-questions").focus({ preventScroll: true });
+    showStudioSection($("client-questions"));
+  }));
   renderRequirements();
   $("brief").value = editedBrief ?? result.generatedBrief;
   $("notes").value = notes;
@@ -2223,6 +2305,7 @@ function projectedScope(approvedLedger) {
   return next;
 }
 function describeChange(change) {
+  if (change.after.status !== "CONFIRMED") return "Clarify \xB7 " + change.title;
   if (change.kind === "removal" && change.before?.modality === "REQUIRED") return "Remove " + change.before.title;
   if (change.before?.modality === "NEGATED" && change.after.modality === "REQUIRED") return "Reinstate " + change.title;
   if (change.kind === "addition" && change.after.status === "CONFIRMED") return "Add " + change.title;
@@ -2234,7 +2317,8 @@ function calculateImpact(next, entry) {
   const line = (label, text) => lines.push({ label, text });
   for (const change of entry.changes) {
     if (change.affected?.length) line("Affected decisions", change.affected.join(" \xB7 "));
-    if (change.after.deferredSubject) line("Later release", change.title);
+    if (change.after.deferredSubject) line("Outside this release", change.title);
+    if (change.after.protectedSubject) line("Scope unchanged", change.after.question);
   }
   for (const task of result.checklist) {
     const replacement = next.checklist.find((item) => item.id === task.id);
@@ -2303,7 +2387,8 @@ function renderImpact() {
   const selected = ledger.pending.changes.filter((change) => !change.declined);
   const skipped = ledger.pending.changes.length - selected.length;
   $("approve-reply").disabled = !selected.length;
-  $("approve-reply").textContent = skipped ? "Approve selected (" + selected.length + ")" : "Approve revision";
+  const questionsOnly = selected.length > 0 && selected.every((change) => change.after.status !== "CONFIRMED");
+  $("approve-reply").textContent = questionsOnly ? "Save for clarification" : skipped ? "Approve selected (" + selected.length + ")" : "Approve revision";
   if (!selected.length) {
     panel.append(el("p", "Select a change to preview it, or reject the entire reply."));
     return;
@@ -2311,26 +2396,29 @@ function renderImpact() {
   const preview = decide(ledger, true);
   const next = projectedScope(preview);
   const receipt = calculateImpact(next, preview.history.at(-1));
-  panel.append(el("h4", "If you approve"), el("p", receipt.totals), impactList(receipt));
+  panel.append(el("h4", questionsOnly ? "Keep the current scope" : "If you approve"), el("p", receipt.totals), impactList(receipt));
+  if (selected.some((change) => change.after.protectedSubject)) panel.prepend(el("p", "Conflicting instructions. The disputed work stays as agreed. Ask the client to clarify before changing it.", "conflict-warning"));
   const message = [
-    "Could you confirm the following proposed scope changes?",
+    questionsOnly ? "Could you clarify the following before we change the brief?" : "Could you confirm the following proposed scope changes?",
     ...ledger.pending.changes.map((change) => {
       if (change.declined) {
         if (change.kind === "removal" && next.checklist.some((task) => task.requirementId === change.before?.id))
           return "- Keep " + change.before.title + " in scope for now. Deferred for discussion: its removal.";
         return "- Deferred for discussion: " + describeChange(change);
       }
+      if (change.after.protectedSubject) return "- " + change.after.question + " You wrote " + change.after.evidence.filter((ev) => ev.sourceText === ledger.pending.text).map((ev) => "\u201C" + ev.quote + "\u201D").join(" and ") + ".";
       if (change.after.status !== "CONFIRMED") return "- Still to clarify: " + change.title;
       if (change.after.deferredSubject) return "- Outside this release: " + change.title;
       if (change.kind === "removal") return "- Outside scope: " + (change.before?.title || change.title);
       if (change.before?.modality === "NEGATED") return "- Bring back into scope: " + change.title;
+      if (change.before?.id === change.after.id) return "- Keep in scope: " + change.title;
       if (change.before?.status === "CONFIRMED") return "- Replace \u201C" + change.before.title + "\u201D with \u201C" + change.title + "\u201D.";
       return "- Include: " + change.title;
     })
   ];
   const removed = receipt.removed.filter((task) => task.completed);
   if (removed.length) message.push("", "We have already completed " + removed.map((task) => task.title).join(", ") + ". How should we handle that work?");
-  message.push("", "Please confirm before we update the brief.");
+  message.push("", questionsOnly ? "We\u2019ll keep the current scope until we hear from you." : "Please confirm before we update the brief.");
   const draft = el("details");
   draft.open = Boolean(expanded);
   const body = el("p", message.join("\n"), "confirmation-text");
@@ -2338,13 +2426,16 @@ function renderImpact() {
   panel.append(draft);
   if (hasCustomDraft()) panel.append(el("p", "Your edited draft will be preserved. Review it against the approved scope before sharing."));
 }
+function decisionStatus(entry, changes = entry.changes) {
+  return entry.status === "approved" && changes.every((c) => c.after.status !== "CONFIRMED") ? "Saved for clarification" : displayName(entry.status);
+}
 function decisionRecord(entry, number) {
   const record = el("section", void 0, "decision-record");
   const { receipt } = entry;
-  const heading = "Revision " + number + " \xB7 " + displayName(entry.status);
+  const heading = "Revision " + number + " \xB7 " + decisionStatus(entry);
   const time = new Date(entry.decidedAt).toLocaleString();
   const decisions = [
-    ...entry.changes.map((change) => displayName(entry.status) + " \xB7 " + describeChange(change)),
+    ...entry.changes.map((change) => decisionStatus(entry, [change]) + " \xB7 " + describeChange(change)),
     ...(entry.declined ?? []).map((change) => "Deferred \xB7 " + describeChange(change))
   ];
   const summary = [heading, time, ...decisions];
@@ -2407,7 +2498,7 @@ function renderRevision() {
   const entries = ledger.history.map((entry, i) => {
     const item = el("details");
     item.append(
-      el("summary", "Revision " + (i + 1) + " \xB7 " + displayName(entry.status)),
+      el("summary", "Revision " + (i + 1) + " \xB7 " + decisionStatus(entry)),
       decisionRecord(entry, i + 1),
       el("blockquote", entry.text),
       ...showChanges(entry.changes)

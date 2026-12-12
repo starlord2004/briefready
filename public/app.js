@@ -181,7 +181,7 @@ function render(editedBrief,notes='') {
   $('category').replaceChildren(new Option('All categories',''), ...Array.from(new Set(result.requirements.map(r=>r.category)), c=>new Option(displayName(c),c)));
   $('filter').selectedIndex = 0;
   const breakdown = el('details');
-  breakdown.append(el('summary','Scoring details and limitations'));
+  breakdown.append(el('summary','Coverage details and limitations'),el('p',result.readiness.explanation));
   for (const [category,score] of Object.entries(result.readiness.categoryScores)) breakdown.append(el('p',displayName(category) + ' · ' + score + '/100'));
   for (const limitation of result.limitations) breakdown.append(el('p',limitation));
   if (result.modeReason) breakdown.append(el('p',result.modeReason));
@@ -190,7 +190,13 @@ function render(editedBrief,notes='') {
   coverage.value = result.readiness.score;
   coverage.setAttribute('aria-label','Decision coverage');
   const counts = ['CONFIRMED','UNCLEAR','MISSING'].map(s => result.requirements.filter(r=>r.status===s).length + ' ' + s.toLowerCase()).join(' · ');
-  $('summary').replaceChildren(el('strong',result.readiness.score + '% decision coverage'),coverage,el('p',result.readiness.explanation),el('p',counts),breakdown);
+  const open=result.requirements.filter(r=>r.status!=='CONFIRMED').length;
+  $('summary').replaceChildren(el('strong',open ? open+' open decision'+(open===1?'':'s') : 'All detected decisions settled'),
+    el('p',counts),coverage,el('small',result.readiness.score+'% decision coverage · How much of the brief is settled, averaged across categories.'),breakdown);
+  if(result.questions.length) $('summary').append(button('Review priority questions',()=>{
+    $('client-questions').focus({preventScroll:true});
+    showStudioSection($('client-questions'));
+  }));
   renderRequirements();
   $('brief').value = editedBrief ?? result.generatedBrief;
   $('notes').value = notes;
@@ -579,6 +585,7 @@ function projectedScope(approvedLedger) {
 }
 
 function describeChange(change) {
+  if (change.after.status !== 'CONFIRMED') return 'Clarify · '+change.title;
   if (change.kind === 'removal' && change.before?.modality === 'REQUIRED') return 'Remove ' + change.before.title;
   if (change.before?.modality === 'NEGATED' && change.after.modality === 'REQUIRED') return 'Reinstate ' + change.title;
   if (change.kind === 'addition' && change.after.status === 'CONFIRMED') return 'Add ' + change.title;
@@ -591,7 +598,8 @@ function calculateImpact(next, entry) {
   const line = (label, text) => lines.push({label,text});
   for (const change of entry.changes) {
     if (change.affected?.length) line('Affected decisions',change.affected.join(' · '));
-    if (change.after.deferredSubject) line('Later release',change.title);
+    if (change.after.deferredSubject) line('Outside this release',change.title);
+    if (change.after.protectedSubject) line('Scope unchanged',change.after.question);
   }
   for (const task of result.checklist) {
     const replacement = next.checklist.find(item => item.id === task.id);
@@ -664,7 +672,8 @@ function renderImpact() {
   const selected = ledger.pending.changes.filter(change => !change.declined);
   const skipped = ledger.pending.changes.length - selected.length;
   $('approve-reply').disabled = !selected.length;
-  $('approve-reply').textContent = skipped ? 'Approve selected (' + selected.length + ')' : 'Approve revision';
+  const questionsOnly=selected.length>0 && selected.every(change=>change.after.status!=='CONFIRMED');
+  $('approve-reply').textContent = questionsOnly ? 'Save for clarification' : skipped ? 'Approve selected (' + selected.length + ')' : 'Approve revision';
   if (!selected.length) {
     panel.append(el('p','Select a change to preview it, or reject the entire reply.'));
     return;
@@ -672,19 +681,22 @@ function renderImpact() {
   const preview = decide(ledger, true);
   const next = projectedScope(preview);
   const receipt = calculateImpact(next,preview.history.at(-1));
-  panel.append(el('h4','If you approve'), el('p',receipt.totals),impactList(receipt));
+  panel.append(el('h4',questionsOnly?'Keep the current scope':'If you approve'), el('p',receipt.totals),impactList(receipt));
+  if(selected.some(change=>change.after.protectedSubject))panel.prepend(el('p','Conflicting instructions. The disputed work stays as agreed. Ask the client to clarify before changing it.','conflict-warning'));
   const message = [
-    'Could you confirm the following proposed scope changes?',
+    questionsOnly?'Could you clarify the following before we change the brief?':'Could you confirm the following proposed scope changes?',
     ...ledger.pending.changes.map(change => {
       if (change.declined) {
         if (change.kind === 'removal' && next.checklist.some(task => task.requirementId === change.before?.id))
           return '- Keep ' + change.before.title + ' in scope for now. Deferred for discussion: its removal.';
         return '- Deferred for discussion: ' + describeChange(change);
       }
+      if (change.after.protectedSubject) return '- '+change.after.question+' You wrote '+change.after.evidence.filter(ev=>ev.sourceText===ledger.pending.text).map(ev=>'“'+ev.quote+'”').join(' and ')+'.';
       if (change.after.status !== 'CONFIRMED') return '- Still to clarify: ' + change.title;
       if (change.after.deferredSubject) return '- Outside this release: ' + change.title;
       if (change.kind === 'removal') return '- Outside scope: ' + (change.before?.title || change.title);
       if (change.before?.modality === 'NEGATED') return '- Bring back into scope: ' + change.title;
+      if (change.before?.id === change.after.id) return '- Keep in scope: '+change.title;
       if (change.before?.status === 'CONFIRMED') return '- Replace “' + change.before.title + '” with “' + change.title + '”.';
       return '- Include: ' + change.title;
     })
@@ -692,7 +704,7 @@ function renderImpact() {
   const removed = receipt.removed.filter(task => task.completed);
   if (removed.length) message.push('', 'We have already completed ' + removed.map(task => task.title).join(', ') +
     '. How should we handle that work?');
-  message.push('', 'Please confirm before we update the brief.');
+  message.push('', questionsOnly?'We’ll keep the current scope until we hear from you.':'Please confirm before we update the brief.');
   const draft = el('details');
   draft.open = Boolean(expanded);
   const body = el('p', message.join('\n'), 'confirmation-text');
@@ -701,13 +713,16 @@ function renderImpact() {
   if (hasCustomDraft()) panel.append(el('p','Your edited draft will be preserved. Review it against the approved scope before sharing.'));
 }
 
+function decisionStatus(entry,changes=entry.changes) {
+  return entry.status==='approved' && changes.every(c=>c.after.status!=='CONFIRMED')?'Saved for clarification':displayName(entry.status);
+}
 function decisionRecord(entry, number) {
   const record = el('section',undefined,'decision-record');
   const {receipt} = entry;
-  const heading = 'Revision ' + number + ' · ' + displayName(entry.status);
+  const heading = 'Revision ' + number + ' · ' + decisionStatus(entry);
   const time = new Date(entry.decidedAt).toLocaleString();
   const decisions = [
-    ...entry.changes.map(change => displayName(entry.status) + ' · ' + describeChange(change)),
+    ...entry.changes.map(change => decisionStatus(entry,[change]) + ' · ' + describeChange(change)),
     ...(entry.declined ?? []).map(change => 'Deferred · ' + describeChange(change))
   ];
   const summary = [heading,time,...decisions];
@@ -773,7 +788,7 @@ function renderRevision() {
   $('cancel-answer').hidden=!target || Boolean(pending);
   const entries=ledger.history.map((entry,i)=>{
     const item=el('details');
-    item.append(el('summary','Revision '+(i+1)+' · '+displayName(entry.status)),decisionRecord(entry,i+1),
+    item.append(el('summary','Revision '+(i+1)+' · '+decisionStatus(entry)),decisionRecord(entry,i+1),
       el('blockquote',entry.text),...showChanges(entry.changes));
     if (entry.declined?.length) {
       item.append(el('h4','Deferred for discussion'));

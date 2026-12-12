@@ -5,6 +5,73 @@ import { analyze } from '../lib/engine.ts'
 // @ts-expect-error The browser asset has no TypeScript declaration.
 import { createLedger, propose, decide, currentAnalysis } from '../public/revision.js'
 
+test('opposite directives cannot replace a commitment, even on approval and reload',()=>{
+  const original=analyze('Build a website. Include login and online payments.')
+  for(const reply of ['Remove login. Keep login.', 'Keep login. Drop login.', 'No online payments. Add online payments.',
+    'Drop login and keep login.', 'Remove payments. Do not remove payments.', 'Move payments to phase 2. Keep online payments.']){
+    const proposal=propose(createLedger(original),analyze(reply))
+    assert.equal(proposal.pending.changes.length,1,reply)
+    const change=proposal.pending.changes[0]
+    assert.equal(change.kind,'clarification',reply)
+    assert.ok(change.after.evidence.length>=3)
+    const saved=JSON.parse(JSON.stringify(decide(proposal,true)))
+    const view=currentAnalysis(saved)
+    assert.deepEqual(view.checklist,original.checklist,reply)
+    assert.equal(view.exclusions.length,0)
+    assert.match(view.questions[0].question,/Which instruction/)
+    const resolved=propose(saved,analyze(/login/i.test(reply)?'Remove login.':'Remove payments.'),view.questions[0].id)
+    assert.equal(resolved.pending.resolvedQuestionId,view.questions[0].id)
+    const updated=currentAnalysis(decide(resolved,true))
+    assert.equal(updated.checklist.length,2)
+    assert.doesNotMatch(updated.generatedBrief,/Conflicting instructions/)
+  }
+})
+
+test('a conflicting feature stays open alongside unrelated additions and valid financial constraints',()=>{
+  const original=analyze('Build a website. Include login. Budget is INR 50000.')
+  const reply='Drop login. Keep login. Add search. Budget is INR 60000. Budget is INR 70000.'
+  const approved=decide(propose(createLedger(original),analyze(reply)),true)
+  const view=currentAnalysis(approved)
+  assert.deepEqual(view.checklist.map((t:{title:string})=>t.title),['website','login','search'])
+  assert.match(view.generatedBrief,/INR 50000/)
+  assert.equal(view.requirements.filter((r:{protectedSubject?:string})=>r.protectedSubject).length,2)
+})
+
+test('replacement choices are separate and both quote the exact original directive',()=>{
+  const ledger=createLedger(analyze('Build a website. Include online payments.'))
+  for(const text of ['Replace online payments with a newsletter signup.', 'Swap payments for a newsletter signup.',
+    'Use a newsletter signup instead of payments.', 'Switch from payments to a newsletter signup.']){
+    const proposal=propose(ledger,analyze(text))
+    const changes=proposal.pending.changes
+    assert.equal(changes.length,2)
+    assert.equal(changes[0].kind,'removal')
+    assert.equal(changes[1].kind,'addition')
+    for(const change of changes)assert.equal(change.after.evidence.at(-1).quote,text.slice(0,-1))
+    assert.deepEqual(currentAnalysis(decide(proposal,true)).checklist.map((t:{title:string})=>t.title),['website','newsletter signup'])
+    changes[0].declined=true
+    const partial=decide(proposal,true)
+    assert.equal(currentAnalysis(partial).checklist.length,3)
+    assert.equal(propose(partial,analyze(text)).pending.changes.length,1)
+    assert.deepEqual(currentAnalysis(decide(proposal,false)).checklist,ledger.original.checklist)
+  }
+  for(const text of ['Maybe replace payments with search.', 'Replace payments with a newsletter signup if possible.', 'Could we swap payments for search?', 'Replace payments with a custom widget.']){
+    assert.deepEqual(currentAnalysis(decide(propose(ledger,analyze(text)),true)).checklist,ledger.original.checklist)
+  }
+})
+
+test('launch-only exclusions and separate commands respect release boundaries',()=>{
+  const ledger=createLedger(analyze('Build a website. Include online payments.'))
+  for(const text of ['Actually, skip payments for launch.', 'Please leave out payments for the MVP.']){
+    const proposal=propose(ledger,analyze(text))
+    assert.equal(proposal.pending.changes[0].kind,'modification')
+    const view=currentAnalysis(decide(proposal,true))
+    assert.equal(view.checklist.length,1)
+    assert.equal(view.exclusions[0].title,text.slice(0,-1))
+  }
+  const change=propose(ledger,analyze('Remove payments and add search.'))
+  assert.equal(change.pending.changes.length,2)
+})
+
 test('combined removals allow individual decisions and retain the exact joint clause',()=>{
   const ledger=createLedger(analyze('Build a website. Include login and online payments.'))
   for (const reply of ['Remove login and payments.', 'No login or payments are required.', 'Please drop login and online payments.']) {

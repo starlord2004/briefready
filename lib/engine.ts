@@ -62,10 +62,10 @@ const fingerprint = (s:string) => createHash('sha256').update(s).digest('hex').s
 function* clauses(source:string) {
   for(const sentence of source.matchAll(/(?:[^.!?;\r\n]|\.(?=\d))+[?]?/g)) {
     const text=sentence[0]
-    const canSplit=/^\s*(?:please\s+)?(?:build|create|add|include|exclude|no|do not)\b/i.test(text)
+    const canSplit=/^\s*(?:please\s+)?(?:build|create|add|include|exclude|no|do not|keep|retain|remove|drop|skip|replace|swap)\b/i.test(text)
       && !/[?"“”<>]/.test(text) && !conditional.test(text) && !optional.test(text) && !preference.test(text)
     // Split only at an independently stated directive. Disjunctions and qualifications stay intact.
-    const breaks=canSplit?[...text.matchAll(/(?:,\s*(?:but\s+)?|\s+but\s+|:\s+)(?=(?:add|include|exclude|no|do not)\s+)/gi)]:[]
+    const breaks=canSplit?[...text.matchAll(/(?:,\s*(?:(?:but|and)\s+)?|\s+(?:but|and)\s+|:\s+)(?=(?:add|include|exclude|no|do not|keep|retain|remove|drop|skip|replace|swap)\s+)/gi)]:[]
     let offset=0
     for(const boundary of [...breaks,{index:text.length,0:''}]) {
       const raw=text.slice(offset,boundary.index)
@@ -147,6 +147,30 @@ function invalidCalendarDate(text:string) {
   return false
 }
 
+// Only parse complete directives about supported work. Both halves of a swap
+// must be identifiable before either side can change the checklist.
+function directChanges(clause:string, evidence:Evidence):Requirement[] | undefined {
+  const command=clause.replace(/^(?:actually,\s*|please\s+)+/i,'')
+  const swap=/^(?:replace|swap|switch(?: from)?)\s+(.+?)\s+(?:with|for|to)\s+(.+)$/i.exec(command)
+  const instead=/^(?:add|use|include)\s+(.+?)\s+instead of\s+(.+)$/i.exec(command)
+  const skip=/^(?:skip|leave out|drop|remove|exclude)\s+(.+?)\s+(?:for|at|from)\s+(?:the |this )?(?:launch|first release|release|mvp|now)$/i.exec(command)
+  const single=/^(keep|retain|(?:do not|don['’]t) (?:drop|remove)|remove|drop|skip|we no longer need)\s+(.+)$/i.exec(command)
+  if(!swap && !instead && !single && !skip) return
+  const targets=swap ? [swap[1]!,swap[2]!] : instead ? [instead[2]!,instead[1]!] : [skip?.[1] ?? single![2]!]
+  const results:Requirement[]=[]
+  for(const [index,target] of targets.entries()){
+    const name=target.replace(/^(?:the|an?)\s+/i,'').trim()
+    const rule=features.find(f=>new RegExp('^(?:'+f.pattern.source+')$','i').test(name))
+    if(!rule)return
+    const keep=index===1 || Boolean(single && /^(keep|retain|do)/i.test(single[1]!))
+    const item=requirement(keep?name:skip?clause:'No '+name,rule.category,'CONFIRMED',keep?'REQUIRED':'NEGATED',[evidence],
+      keep?'Explicit inclusion in the client instruction.':skip?'Excluded from this release. Later delivery has not been agreed.':'Explicit removal in the client instruction.')
+    if(skip)item.deferredSubject=name
+    results.push(item)
+  }
+  return results
+}
+
 function extract(source:string):Requirement[] {
   const items:Requirement[]=[]
   // Avoid breaking decimal values, dates or fragments within a clause at conjunctions.
@@ -155,6 +179,8 @@ function extract(source:string):Requirement[] {
       const evidence=verifyEvidence(source,{quote,start:base+offset,end:base+offset+quote.length})
       items.push(requirement(quote,category,status,modality,[evidence],why))
     }
+    const direct=directChanges(clause,verifyEvidence(source,{quote:clause,start:base,end:base+clause.length}))
+    if(direct){items.push(...direct);continue}
     const deferred = deferredFeature(clause)
     if (deferred) {
       add(clause,0,deferred.category,'CONFIRMED','NEGATED','Deferred beyond the current release. Keep the original phase instruction for future planning.')
