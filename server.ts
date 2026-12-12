@@ -52,6 +52,11 @@ const failureMessages = {
 };
 
 const assets = new Map([
+  ["/home.js", ["home.js", "text/javascript"]],
+  ["/brand.css", ["brand.css", "text/css"]],
+  ["/fonts/dm-sans.woff2", ["fonts/dm-sans.woff2", "font/woff2"]],
+  ["/fonts/fraunces.woff2", ["fonts/fraunces.woff2", "font/woff2"]],
+  ["/fonts/italic.woff2", ["fonts/italic.woff2", "font/woff2"]],
   ["/", ["home.html", "text/html"]], ["/home.css", ["home.css", "text/css"]], ["/workspace", ["index.html", "text/html"]],
   ["/index.html", ["index.html", "text/html"]], ["/app.js", ["app.js", "text/javascript"]], ["/revision.js", ["revision.js", "text/javascript"]],
   ["/style.css", ["style.css", "text/css"]],

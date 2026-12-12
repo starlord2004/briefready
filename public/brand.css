@@ -1,0 +1,30 @@
+@font-face {font-family:"DM Sans";src:url("/fonts/dm-sans.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face {font-family:Fraunces;src:url("/fonts/fraunces.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face {font-family:Fraunces;src:url("/fonts/italic.woff2") format("woff2");font-weight:100 900;font-style:italic;font-display:swap}
+:root {
+  --pine:#103e36;
+  --rust:#bd4626;
+  --cream:#faf8f1;
+  --serif:Fraunces,Georgia,serif;
+  --sans:"DM Sans","Segoe UI",sans-serif;
+}
+body header .brand {
+  display:inline-flex;
+  align-items:center;
+  gap:0;
+  font:600 clamp(1.55rem,2.25vw,2.25rem)/1 var(--serif);
+  letter-spacing:-.065em;
+  color:var(--pine);
+  text-decoration:none;
+}
+body header .brand i {color:var(--rust);font-weight:500}
+.brand::before {
+  content:"";
+  width:.67em;height:.84em;
+  border-radius:.11em;
+  margin:0 .36em 0 .14em;
+  rotate:8deg;
+  background:linear-gradient(#fff9ed,#fff9ed) 50% 32% / 55% 6% no-repeat,
+             linear-gradient(#fff9ed,#fff9ed) 36% 54% / 36% 6% no-repeat,var(--pine);
+  box-shadow:-.085em .08em var(--cream),-.16em .15em #db643c;
+}

@@ -6,6 +6,8 @@ BriefReady helps freelancers and small teams turn a client message into an edita
 
 ## Round 3 judge walkthrough
 
+Select **Workflow** on the homepage. Highlight the original request, choose which changes to accept, then preview the client confirmation. **Review in workspace** opens the actual pending revision with your choices selected. Approval is always manual. The homepage animation can be paused and starts paused when reduced motion is enabled.
+
 Open the workspace as a guest. Paste **Build a bakery website. Include online payments.** and analyze it. Enter **Exclude online payments.** as a clarification. Compare the two source quotations before approving. Check that payments moves outside scope, then refresh and inspect the revision history. Answer the deadline question with **2027-01-15** and inspect the remaining question order.
 
 ScopeGuard compares incoming statements with accepted scope. Decision Leverage shows which decisions depend on each open question and recomputes priorities after resolution. ScopeLedger stores the original request, proposed changes and reviewer decisions in the browser. Rejecting a proposal preserves accepted scope. Ambiguous answers can leave a question open. The browser's local storage determines whether drafts survive closing the page.
@@ -17,6 +19,7 @@ Run the revision checks with Node 24.12 or newer:
     npm run build:offline
     npx playwright install chromium
     node scripts/revision-test.mjs
+    npm run test:workflow
 
 The browser suite exercises the guest journey at 390 and 1440 pixels over HTTP and from the offline file. The deterministic regression cases are developer-authored. Independent accuracy measurements are pending.
 

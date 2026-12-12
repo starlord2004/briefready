@@ -2,7 +2,7 @@ import {cp, mkdir, readdir} from 'node:fs/promises';
 import {spawnSync} from 'node:child_process';
 const destination = new URL('../dist/', import.meta.url);
 const root = new URL('../', import.meta.url);
-const files = ['server.ts','public/app.js',...(await readdir(new URL('lib/',root))).filter(name=>name.endsWith('.ts')).map(name=>'lib/'+name)];
+const files = ['server.ts','public/app.js','public/home.js','public/revision.js',...(await readdir(new URL('lib/',root))).filter(name=>name.endsWith('.ts')).map(name=>'lib/'+name)];
 for (const file of files) {
   const check = spawnSync(process.execPath,['--check',file],{cwd:root,stdio:'inherit'});
   if (check.status !== 0) process.exit(1);

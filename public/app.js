@@ -1,5 +1,9 @@
 import {createLedger, propose, decide, currentAnalysis} from './revision.js';
-const draftKey = 'briefready.guest-revision.v1';
+const launch = new URLSearchParams(location.search);
+const launchSample = !history.state?.blankRequest && ['bakery','web'].includes(launch.get('sample')) ? launch.get('sample') : null;
+let walkthrough = launchSample === 'bakery' && /^[01]{2}$/.test(launch.get('review')) ? launch.get('review') : null;
+const guestKey = 'briefready.guest-revision.v1';
+let draftKey = launchSample ? guestKey + '.' + launchSample : guestKey;
 let ledger, questionId, revisionBusy = false;
 const $ = id => document.getElementById(id);
 const requestService = window.briefReadyRequest ?? window.fetch.bind(window);
@@ -19,7 +23,7 @@ let reviewBaseline = '';
 function reviewState() {
   if (!result) return '';
   return JSON.stringify([$('brief').value, $('notes').value,
-    ledger?.history.length, ledger?.pending?.text, $('reply').value, result.questions.map(q => [q.question, q.status]),result.checklist.map(c => c.completed)]);
+    ledger?.history.length, ledger?.pending?.text, ledger?.pending?.changes.map(change => !!change.declined), $('reply').value, result.questions.map(q => [q.question, q.status]),result.checklist.map(c => c.completed)]);
 }
 function confirmReplace() {
   return reviewState() === reviewBaseline || confirm('Discard unsaved changes to the brief, questions, checklist or notes?');
@@ -50,13 +54,26 @@ function notice(message) {
 function count() {
   $('count').textContent = $('source').value.length.toLocaleString() + ' / ' + maxLength.toLocaleString();
 }
+function revealReview() {
+  const section = ledger?.pending ? $('revision-review') : $('clarifications');
+  section.focus({preventScroll:true});
+  section.scrollIntoView({block:'start'});
+}
+$('review-shortcut').onclick = revealReview;
+$('mobile-changes').onclick = event => {
+  event.preventDefault();
+  revealReview();
+};
 function updateSource() {
+  $('review-shortcut').hidden = $('mobile-changes').hidden = !result;
+  $('review-shortcut').textContent = ledger?.pending ? 'Resume review' : 'Review client changes';
   count();
   const changed = result && $('source').value !== result.originalRequest;
   $('analyze').textContent = result ? 'Reanalyze request →' : 'Analyze request →';
   $('analyze').disabled = busy;
   if (changed) $('evidence-wrap').hidden = true;
   $('stale-note').hidden = !changed;
+  if (ledger?.pending && $('scope-options').disabled !== Boolean(changed)) renderImpact();
   $('mode').textContent = changed ? 'Showing previous analysis' : result?.analysisMode === 'AI_ASSISTED' ? 'Method · AI-assisted extraction' : 'Method · Rules';
 }
 $('source').addEventListener('input', updateSource);
@@ -137,8 +154,12 @@ function render(editedBrief,notes='') {
   for (const [category,score] of Object.entries(result.readiness.categoryScores)) breakdown.append(el('p',displayName(category) + ' · ' + score + '/100'));
   for (const limitation of result.limitations) breakdown.append(el('p',limitation));
   if (result.modeReason) breakdown.append(el('p',result.modeReason));
+  const coverage = el('progress');
+  coverage.max = 100;
+  coverage.value = result.readiness.score;
+  coverage.setAttribute('aria-label','Decision coverage');
   const counts = ['CONFIRMED','UNCLEAR','MISSING'].map(s => result.requirements.filter(r=>r.status===s).length + ' ' + s.toLowerCase()).join(' · ');
-  $('summary').replaceChildren(el('strong',result.readiness.score + '% decision coverage'),el('p',result.readiness.explanation),el('p',counts),breakdown);
+  $('summary').replaceChildren(el('strong',result.readiness.score + '% decision coverage'),coverage,el('p',result.readiness.explanation),el('p',counts),breakdown);
   renderRequirements();
   $('brief').value = editedBrief ?? result.generatedBrief;
   $('notes').value = notes;
@@ -200,6 +221,7 @@ $('filter').onchange = $('category').onchange = renderRequirements;
 $('input-form').onsubmit = async event => {
   event.preventDefault();
   if (busy) return;
+  let showReview = false;
   const originalRequest = $('source').value;
   if (!originalRequest.trim() || originalRequest.length > maxLength) return notice('Enter a request between 1 and ' + maxLength + ' characters.');
   if (!confirmReplace()) return;
@@ -212,10 +234,27 @@ $('input-form').onsubmit = async event => {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Analysis failed. Please retry.');
     ledger = createLedger(data); result = data; savedId = null; questionId=null; $('reply').value=''; clearDraft(); render(); notice('Analysis ready for review.');
+    if (walkthrough && originalRequest === samples.bakery) {
+      const choices = walkthrough;
+      walkthrough = null;
+      $('example-reply').click();
+      await previewReply();
+      if (ledger?.pending) {
+        for (const change of ledger.pending.changes) {
+          change.declined = choices[change.kind === 'removal' ? 0 : 1] === '0';
+        }
+        renderRevision();
+        persistDraft();
+        showReview = true;
+      }
+    } else if (window.matchMedia('(max-width:1000px)').matches) {
+      $('review-panel').scrollIntoView({block:'start'});
+    }
   } catch (err) { notice(err.message || 'Analysis failed. Please retry.'); }
   finally {
     busy = false;
     $('studio').inert = false;
+    if (showReview) revealReview();
     for (const id of ['analyze','source','sample','history','new']) $(id).disabled = false;
     updateSource();
   }
@@ -290,13 +329,28 @@ $('new').onclick = () => {
   $('studio-empty').hidden=false;
   $('requirements').replaceChildren(...reviewExample.cloneNode(true).childNodes);
   for(const id of ['checklist','questions','sections','evidence']) $(id).replaceChildren();
-  if(location.protocol!=='file:') history.replaceState(null,'',location.pathname);
+  walkthrough = null;
+  draftKey = guestKey;
+  if (location.protocol === 'file:') history.replaceState({blankRequest:true},'',location.href.split('#')[0]);
+  else history.replaceState(null,'',location.pathname);
+  document.querySelectorAll('.panel .pad').forEach(panel => { panel.scrollTop = 0; });
   updateSource();
   $('source').focus();
 };
+for (const link of document.querySelectorAll('.jump a, .studio-jump a')) {
+  link.addEventListener('click', () => {
+    const target = document.querySelector(link.hash);
+    if (!target || target.closest('[hidden]')) return;
+    if (target.tabIndex < 0) target.tabIndex = -1;
+    target.focus({preventScroll:true});
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      target.animate([{boxShadow:'inset 0 0 0 3px #cd6539'}, {boxShadow:'inset 0 0 0 3px transparent'}],{duration:850});
+    }
+  });
+}
 updateSource();
 
-const launchSample = new URLSearchParams(location.search).get('sample');
+
 
 
 
@@ -332,6 +386,7 @@ function accountScreen(){
   const create=mode==='register' && !identity;
   $('auth-form').hidden=Boolean(identity);
   $('profile-form').hidden=!identity;
+  $('register-advice').hidden = !create;
   $('name-wrap').hidden=!create;
   $('auth-name').required=create;
   $('auth-password').minLength=create?12:1;
@@ -438,6 +493,18 @@ function renderImpact() {
   const panel = $('impact-preview');
   panel.replaceChildren();
   if (!ledger?.pending) return;
+  const stale = $('source').value !== result.originalRequest;
+  $('scope-options').disabled = stale;
+  if (stale) {
+    $('approve-reply').disabled = true;
+    const restore = button('Restore analyzed message', () => {
+      if (!confirm('Replace the edited source with the message used for this analysis?')) return;
+      $('source').value = result.originalRequest;
+      updateSource();
+    });
+    panel.append(el('p','Your source changed. Restore the analyzed message or reanalyze before approving.'),restore);
+    return;
+  }
   const selected = ledger.pending.changes.filter(change => !change.declined);
   const skipped = ledger.pending.changes.length - selected.length;
   $('approve-reply').disabled = !selected.length;
@@ -547,8 +614,13 @@ $('cancel-answer').onclick=()=>{questionId=null; renderRevision();persistDraft()
 $('studio').addEventListener('input',persistDraft);
 $('checklist').addEventListener('change', () => { if (ledger?.pending) renderImpact(); });
 $('studio').addEventListener('change',persistDraft);
-$('preview-reply').onclick=async()=>{
-  if(!ledger || revisionBusy || ledger.pending || busy) return;
+$('preview-reply').onclick = async () => {
+  if (busy) return;
+  await previewReply();
+  if (ledger?.pending) revealReview();
+};
+async function previewReply() {
+  if(!ledger || revisionBusy || ledger.pending) return;
   const text=$('reply').value.trim();
   if(!text || text.length>maxLength) return notice('Enter a clarification between 1 and '+maxLength+' characters.');
   if($('source').value!==result.originalRequest) return notice('Reanalyze the changed request before adding a clarification.');
@@ -566,10 +638,17 @@ $('preview-reply').onclick=async()=>{
     persistDraft();
     notice('Review the proposed scope changes before approving.');
   } catch(error) { notice(error.message || 'Unable to compare the reply. Try again.'); }
-  finally { revisionBusy=false; if(ledger) renderRevision(); }
-};
+  finally {
+    revisionBusy = false;
+    if (ledger) {
+      renderRevision();
+      updateSource();
+    }
+  }
+}
 function reviewRevision(approve) {
   if(!ledger?.pending || busy) return;
+  if (approve && $('source').value !== result.originalRequest) return notice('Reanalyze the changed source before approval.');
   const previous=result, notes=$('notes').value;
   const custom=$('brief').value!==previous.generatedBrief ? $('brief').value : undefined;
   const reviewed = decide(ledger,approve);
@@ -588,12 +667,14 @@ $('reject-reply').onclick=()=>reviewRevision(false);
 try {
   const saved=JSON.parse(localStorage.getItem(draftKey));
   if(saved?.ledger?.version===1 && !busy && (!launchSample || (performance.getEntriesByType('navigation')[0]?.type === 'reload' && saved.result.originalRequest === samples[launchSample]))) {
+    walkthrough = null;
     ledger=saved.ledger; result=saved.result; questionId=saved.questionId; savedId=saved.savedId;
     $('source').value=result.originalRequest; $('reply').value=saved.reply ?? '';
     render(saved.brief,saved.notes);
   }
 } catch { notice('Unable to restore the guest revision. Start a new request.'); }
 
+if (ledger?.pending) revealReview();
 if (!ledger && (launchSample === 'web' || launchSample === 'bakery')) {
   $('sample').value = launchSample;
   $('sample').dispatchEvent(new Event('change'));

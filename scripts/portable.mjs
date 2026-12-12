@@ -28,7 +28,15 @@ const app = await build({entryPoints:['public/app.js'],bundle:true,platform:'bro
 const script = bundle.outputFiles[0].text + '\n' + app.outputFiles[0].text;
 const css = await read('public/style.css');
 const license = await read('node_modules/@noble/hashes/LICENSE');
-const template = await read('public/index.html');
+let branding = await read('public/brand.css');
+for (const face of ['dm-sans','fraunces','italic']) {
+  const font = await readFile(new URL('public/fonts/'+face+'.woff2',root));
+  branding = branding.replace('/fonts/'+face+'.woff2','data:font/woff2;base64,'+font.toString('base64'));
+}
+const licenses = await Promise.all(['dm-sans','fraunces'].map(face=>read('public/fonts/'+face+'-LICENSE.txt')));
+const embedBrand = source => source.replace('<link rel="stylesheet" href="/brand.css">',
+  () => '<style>'+branding+'</style>\n<!-- '+licenses.join('\n')+' -->');
+const template = embedBrand(await read('public/index.html'));
 if (!template.includes('id="privacy-notice"') || !script.includes('briefReadyRequest')) throw Error('Offline interface contract changed.');
 const html = template.replace('<link rel="stylesheet" href="/style.css">',()=>'<style>'+css+'</style>')
   .replace('<script type="module" src="/app.js"></script>','')
@@ -38,11 +46,13 @@ const html = template.replace('<link rel="stylesheet" href="/style.css">',()=>'<
 await writeFile(new URL('BriefReady.html',root),html);
 console.log('Built standalone BriefReady.html.');
 const homeCss = await read('public/home.css');
-const homepage = (await read('public/home.html'))
+const homeScript = await read('public/home.js');
+const homepage = embedBrand(await read('public/home.html'))
+  .replace('<script defer src="/home.js"></script>','')
+  .replace('</body>',()=>'<script>'+homeScript+'</script></body>')
   .replace('<link rel="stylesheet" href="/home.css">',()=>'<style>'+homeCss+'</style>')
   .replaceAll('href="/workspace','href="BriefReady.html')
-  .replace('href="/"','href="Start.html"')
-  .replace('AI extraction requires consent. Review the draft before sharing.','Offline edition. Review the draft before sharing.');
+  .replace('href="/"','href="Start.html"');
 await writeFile(new URL('Start.html',root),homepage);
 
 await writeFile(new URL('docs/BriefReady.html',root),html.replaceAll('href="Start.html"','href="./"'));

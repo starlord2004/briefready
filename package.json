@@ -15,7 +15,8 @@
     "test:browser": "node scripts/browser-test.mjs",
     "build:offline": "node scripts/portable.mjs",
     "test:offline": "node scripts/portable-test.mjs",
-    "test:profiles": "node scripts/profile-test.mjs"
+    "test:profiles": "node scripts/profile-test.mjs",
+    "test:workflow": "node scripts/workflow-test.mjs"
   },
   "devDependencies": {
     "@noble/hashes": "^2.5.0",

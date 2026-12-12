@@ -37,3 +37,93 @@
 #scope-choices label:has(:not(input):last-child) span {overflow-wrap:anywhere}
 #scope-choices label:has(input:not(:checked)) span::after {content:" · Deferred";color:#79521e}
 #scope-options[hidden]{display:none}
+
+/* Review workspace */
+:root {
+  --bg:var(--cream);
+  --ink:var(--pine);
+  --line:#d3dace;
+  --accent:#175545;
+  --muted:#4d635c;
+  font-family:var(--sans);
+}
+body>header {padding:14px 3.6vw;min-height:76px;gap:14px}
+button,select,textarea,.account-card input,.jump a {
+  border-radius:10px;
+  border-color:#bac9bf;
+  color:var(--ink);
+}
+button {padding:8px 13px;font-weight:600}
+button:hover {background:#e5efe5}
+header button {border-radius:25px}
+#new,#review-shortcut {background:var(--pine);border:1px solid var(--pine);color:white}
+#new:hover,#review-shortcut:hover,.primary:hover {background:#226953}
+#review-shortcut {padding:12px 18px;border-radius:25px}
+.intro {display:flex;align-items:center;justify-content:space-between;padding:26px 0 22px}
+.intro h1,.account-card h1,.panel-title h2,.ledger h3 {
+  font-family:var(--serif);
+  font-weight:500;
+  letter-spacing:-.045em;
+}
+.intro h1 {font-size:clamp(36px,3.6vw,54px)}
+.grid {gap:16px;background:transparent;border:none}
+.panel,.panel+.panel,.account-card {
+  border:1px solid var(--line);
+  background:#fffefa;
+  border-radius:18px;
+  box-shadow:0 5px 18px #273c2710;
+}
+.panel-title {background:#eef2e9;padding-block:16px}
+.panel-title h2 {font-size:clamp(21px,1.6vw,26px)}
+#brief-panel .panel-title {background:#f9ebdc}
+#review-panel .panel-title {background:#e1eee6}
+#summary,#studio-empty,.confirmed,.unclear,.missing {border-radius:8px}
+#summary {border:0;background:#edf4eb;padding:16px}
+progress {display:block;width:100%;height:7px;margin:9px 0 12px;accent-color:#207557;border:0;background:#d0decd;border-radius:9px;overflow:hidden}
+progress::-webkit-progress-bar {background:#d0decd}
+progress::-webkit-progress-value {background:#207557;border-radius:9px}
+.studio-jump {gap:8px;justify-content:flex-start}
+.studio-jump a {text-decoration:none;font-size:14px;padding:5px 1px}
+.studio-jump a:first-child {color:#a83d1c}
+.studio-jump a:hover {text-decoration:underline}
+.ledger h3 {font-size:24px}
+.ledger,#revision-review {scroll-margin-top:15px}
+.ledger:focus,#revision-review:focus {outline:0}
+#impact-preview {border-radius:13px;border:1px solid #b1cdb9}
+#preview-reply {color:#fff;background:#235344}
+#status {pointer-events:none;z-index:6}
+.account-card {padding:clamp(20px,3vw,36px)}
+#account-page .account-card button {min-height:42px}
+#account-page #guest-return {color:var(--accent)}
+@media (min-width:1001px) and (min-height:680px) {
+  .panel>.pad {max-height:calc(100dvh - 300px);scrollbar-color:#bacabc transparent}
+}
+@media (max-width:1000px) {
+  .jump {gap:6px}
+  .jump a {border-color:#c6d4c9;font-weight:600}
+  .jump a:hover,.jump a:focus {background:var(--pine);color:white}
+  .ledger,#revision-review {scroll-margin-top:75px}
+  #source {height:160px}
+}
+@media (max-width:700px) {
+  .intro {flex-wrap:wrap;gap:14px}
+  .intro .sub {font-size:14px}
+  #review-shortcut {padding:9px 14px;font-size:14px}
+  body>header {padding:12px 16px;gap:10px}
+  .workspace-label,.divider {display:none}
+  #workspace-nav {margin-left:auto}
+  textarea,select,.filters select {font-size:16px}
+}
+@media (max-width:540px) {
+  #workspace-nav {width:100%}
+  #workspace-nav button {flex:1}
+  .jump a {font-size:13px}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .panel {animation:desk-rise .35s ease-out backwards}
+  #review-panel {animation-delay:.07s}
+  #brief-panel {animation-delay:.14s}
+  #revision-review:not([hidden]),#impact-preview li {animation:desk-rise .3s ease-out}
+  #summary progress {animation:fill-coverage .6s ease-out;transform-origin:left}
+  @keyframes fill-coverage {from {transform:scaleX(0)}}
+}
