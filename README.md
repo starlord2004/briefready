@@ -8,6 +8,8 @@ You can also paste a request into the homepage and choose **Build my brief**. Th
 
 ## Round 3 judge walkthrough
 
+[Open the sign-in page](https://starlord2004.github.io/briefready/BriefReady.html#login) and choose **Open demo workspace** or enter username `demo.review` and password `Bakery2026`. The demo opens a sample revision with payments already complete. Its saved projects live in memory and disappear on sign-out or refresh. The credentials only open the sample workspace.
+
 [Open a pending bakery revision](https://starlord2004.github.io/briefready/BriefReady.html?sample=bakery&review=11). Check **Payments already built**, then open **Client confirmation draft**. The client wants to drop something you have finished. Uncheck **Remove online payments** and watch the warning and reply change together. Approve just the newsletter. The decision summary records what stayed in scope. **Revisit this change** brings the deferred source quote back for a fresh preview. Nothing changes until you approve it.
 
 Select **Workflow** on the homepage. Highlight the original request, choose which changes to accept, then preview the client confirmation. **Review in workspace** opens the actual pending revision with your choices selected. Approval is always manual. The homepage animation can be paused and starts paused when reduced motion is enabled.
@@ -121,7 +123,7 @@ On the unchanged 30-request developer-labelled benchmark, 21 of 22 predicted tit
 The release uses ESLint 10.16.0 and TypeScript 7.0.2. Node types track the Node 24 server target. The dependency installation audit reported zero known advisories. Server-backed Groq tests use mocked responses. The public edition runs in the browser. Live Groq inference remains unverified.
 
 ## Optional local sign-in and profiles
-Select **Sign in** on the homepage or workspace. Create a device-local username, password and display name. Profile saves encrypt the complete project list and profile details with AES-GCM and a password-derived PBKDF2-SHA256 key. The username and random salt are visible to the browser. The key lives in memory and reload or sign-out locks the profile. Guest saves continue to use separate, unencrypted browser storage. Clearing browser data removes local profiles. There is no cloud identity service, cross-device sync or password recovery. Run npm run test:profiles to exercise registration, rename, wrong-password handling, isolation and reopening in both editions.
+Select **Sign in** on the homepage or workspace. Choose a device-local username, password and display name at registration. The profile shows the name as read-only. Personal saves encrypt the complete project list and profile details with AES-GCM and a password-derived PBKDF2-SHA256 key. The username and random salt are visible to the browser. The key lives in memory and reload or sign-out locks the profile. Guest saves use separate, unencrypted browser storage. Clearing browser data removes local profiles. There is no cloud identity service, cross-device sync or password recovery. Run npm run test:profiles to exercise demo access, registration, wrong-password handling, isolation and reopening in both editions.
 
 
 

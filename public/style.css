@@ -103,6 +103,17 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
 .account-card {padding:clamp(20px,3vw,36px)}
 #account-page .account-card button {min-height:42px}
 #account-page #guest-return {color:var(--accent)}
+#demo-card {background:#edf4ed;border:1px solid #c1d5c6;padding:14px 16px;border-radius:12px;margin:16px 0}
+#auth-title:focus {outline:none}
+#demo-card dl {display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:12px 0 8px;font-size:14px}
+#demo-card dd {margin:0}
+#demo-card code {font-weight:700;color:#143f32;user-select:all}
+#demo-card small {display:block;line-height:1.5}
+#demo-card #demo-open {margin:0;width:100%}
+#profile-form {overflow-wrap:anywhere}
+#account-description {font-size:14px}
+#auth-error:empty {display:none}
+#account-page .account-card {margin-block:clamp(12px,3vh,36px)}
 @media (min-width:1001px) and (min-height:680px) {
   .panel>.pad {max-height:calc(100dvh - 300px);scrollbar-color:#bacabc transparent}
 }

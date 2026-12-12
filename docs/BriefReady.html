@@ -417,6 +417,17 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
 .account-card {padding:clamp(20px,3vw,36px)}
 #account-page .account-card button {min-height:42px}
 #account-page #guest-return {color:var(--accent)}
+#demo-card {background:#edf4ed;border:1px solid #c1d5c6;padding:14px 16px;border-radius:12px;margin:16px 0}
+#auth-title:focus {outline:none}
+#demo-card dl {display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:12px 0 8px;font-size:14px}
+#demo-card dd {margin:0}
+#demo-card code {font-weight:700;color:#143f32;user-select:all}
+#demo-card small {display:block;line-height:1.5}
+#demo-card #demo-open {margin:0;width:100%}
+#profile-form {overflow-wrap:anywhere}
+#account-description {font-size:14px}
+#auth-error:empty {display:none}
+#account-page .account-card {margin-block:clamp(12px,3vh,36px)}
 @media (min-width:1001px) and (min-height:680px) {
   .panel>.pad {max-height:calc(100dvh - 300px);scrollbar-color:#bacabc transparent}
 }
@@ -451,10 +462,16 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
 }
 </style></head>
 <body><header><a href="./" class="brand">Brief<i>Ready</i></a><span class="divider"></span><span class="workspace-label">Workspace</span><button id="account-open">Sign in</button><nav id="workspace-nav"><button id="history">Local history</button><button id="new">New request</button></nav></header>
-<main id="account-page" hidden><section class="account-card"><p class="eyebrow">PRIVATE WORKSPACE</p><h1 id="auth-title" tabindex="-1">Sign in</h1><p class="sub">Your profile and encrypted project history stay in this browser. Reloading locks your profile.</p>
-<form id="auth-form"><label for="auth-handle">Username</label><input id="auth-handle" autocomplete="username" required pattern="[a-zA-Z0-9_]{3,32}" title="Use 3–32 letters, digits or underscores." maxlength="32">
+<main id="account-page" hidden><section class="account-card"><h1 id="auth-title" tabindex="-1">Sign in</h1>
+<section id="demo-card" hidden aria-label="Demo account">
+<button type="button" id="demo-open" class="primary">Open demo workspace →</button>
+<dl><dt>Username</dt><dd><code>demo.review</code></dd><dt>Password</dt><dd><code>Bakery2026</code></dd></dl>
+<small>Review a bakery’s change request. Demo saves clear on refresh or sign-out.</small>
+</section>
+<p class="sub" id="account-description">Personal profiles stay encrypted in this browser. Reloading locks your profile.</p>
+<form id="auth-form"><label for="auth-handle">Username</label><input id="auth-handle" autocomplete="username" required maxlength="32">
 <div id="name-wrap" hidden><label for="auth-name">Display name</label><input id="auth-name" autocomplete="nickname" maxlength="60"></div><label for="auth-password">Password</label><input id="auth-password" type="password" required maxlength="256" autocomplete="current-password"><p class="hint" id="register-advice">Choose at least 12 characters for a new profile. Keep your password safe. Local profiles have no password recovery.</p><button class="primary" id="auth-submit">Sign in</button><button type="button" id="auth-switch">Create a local profile</button></form>
-<form id="profile-form" hidden><p>Signed in as <strong id="profile-handle"></strong></p><p id="profile-count"></p><label for="profile-name">Display name</label><input id="profile-name" maxlength="60" required><button class="primary">Save profile</button><button type="button" id="sign-out">Sign out</button></form><p id="auth-error" role="status"></p><button id="guest-return">Continue to workspace</button></section></main>
+<section id="profile-form" hidden><p>Signed in as <strong id="profile-name"></strong> (<span id="profile-handle"></span>)</p><p id="profile-count"></p><button type="button" id="sign-out">Sign out</button></section><p id="auth-error" role="status"></p><button id="guest-return">Continue to workspace</button></section></main>
 <main id="workspace-main"><div class="intro"><div><h1>Scope desk</h1><p class="sub">Check the evidence, refine the brief and review client changes.</p></div><button id="review-shortcut" hidden>Review changes</button></div>
 <nav class="jump" aria-label="Workspace sections"><a href="#request-panel">Request</a><a href="#review-panel">Evidence</a><a href="#brief-panel">Brief</a><a href="#clarifications" id="mobile-changes" hidden>Changes</a></nav><div class="grid"><section id="request-panel" class="panel"><div class="panel-title"><h2>Source message</h2></div><div class="pad">
 <form id="input-form"><label for="sample">Start with a sample</label><select id="sample"><option value="">Choose a request…</option><option value="bakery">Bakery website and a client follow-up</option><option value="web">Website redesign</option><option value="vague">Vague website</option><option value="store">Online store</option><option value="specific">Five-page website</option><option value="conditional">Conditional scope</option><option value="conflict">Conflicting requirements</option><option value="app">Appointment app</option></select><div class="row"><label for="source">Client message</label><small id="count"></small></div><textarea id="source" rows="7" placeholder="Paste the client's original message here…" required></textarea><p class="hint" id="privacy-notice">This edition processes the request on your device. Guest clarification drafts stay in this browser until you start a new request.</p><label id="provider" hidden><input type="checkbox" id="consent"> Send this request to Groq for AI-assisted extraction. <a href="https://console.groq.com/docs/your-data" target="_blank" rel="noreferrer">Provider data handling</a></label><button class="primary" id="analyze">Analyze request <span aria-hidden="true">→</span></button></form>
@@ -1875,7 +1892,7 @@ $("save").onclick = () => historyAction(async (list) => {
   await saveList([{ id, title: project?.title || result.projectTitle, result, ledger, questionId, reply: $("reply").value, editedBrief: $("brief").value, notes: $("notes").value, savedAt: (/* @__PURE__ */ new Date()).toISOString() }, ...list.filter((p) => p.id !== id)]);
   savedId = id;
   reviewBaseline = reviewState();
-  notice("Project saved on this device.");
+  notice(identity?.demo ? "Saved for this demo session." : "Project saved on this device.");
 });
 function showHistory() {
   historyAction((list) => {
@@ -1931,7 +1948,7 @@ function showHistory() {
 }
 $("history").onclick = showHistory;
 $("clear-history").onclick = async () => {
-  if (!confirm("Permanently delete all BriefReady projects saved in this browser?")) return;
+  if (!confirm(identity?.demo ? "Clear this demo session\u2019s saved projects?" : "Clear saved projects for the current profile or guest workspace?")) return;
   try {
     if (identity) await saveList([]);
     else localStorage.removeItem(historyKey);
@@ -1960,7 +1977,7 @@ $("new").onclick = () => {
   for (const id of ["checklist", "questions", "sections", "evidence"]) $(id).replaceChildren();
   walkthrough = null;
   if (intakeKey) {
-    try {
+    if (!identity) try {
       sessionStorage.removeItem(intakeKey);
     } catch {
       notice("Tab storage is unavailable.");
@@ -2001,6 +2018,10 @@ async function derive(password, salt) {
   return crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", iterations: 6e5, salt }, material, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
 }
 async function storeProfile(active, value) {
+  if (active.demo) {
+    active.value = structuredClone(value);
+    return;
+  }
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, active.key, new TextEncoder().encode(JSON.stringify(value)));
   const record = JSON.stringify({ salt: active.salt, iv: b64(iv), data: b64(new Uint8Array(cipher)) });
@@ -2013,10 +2034,15 @@ function accountScreen() {
   const mode = location.hash.slice(1);
   const visible = ["login", "register", "profile"].includes(mode);
   $("account-page").hidden = !visible;
+  $("account-open").hidden = visible;
   $("workspace-main").hidden = visible;
   $("workspace-nav").hidden = visible;
   if (!visible) return;
   const create = mode === "register" && !identity;
+  $("demo-card").hidden = create || Boolean(identity);
+  $("account-description").textContent = identity?.demo ? "This demo resets on sign-out or refresh." : "Personal profiles stay encrypted in this browser. Reloading locks your profile.";
+  $("auth-handle").pattern = create ? "[a-zA-Z0-9_]{3,32}" : "[a-zA-Z0-9_]{3,32}|demo[.]review";
+  $("auth-handle").title = create ? "Use 3\u201332 letters, digits or underscores." : "Enter your local username or demo.review.";
   $("auth-form").hidden = Boolean(identity);
   $("profile-form").hidden = !identity;
   $("register-advice").hidden = !create;
@@ -2029,7 +2055,7 @@ function accountScreen() {
   $("auth-switch").textContent = create ? "Already registered? Sign in" : "Create a local profile";
   $("auth-error").textContent = "";
   if (identity) {
-    $("profile-name").value = identity.value.name;
+    $("profile-name").textContent = identity.value.name;
     $("profile-handle").textContent = identity.handle;
     $("profile-count").textContent = identity.value.projects.length + (identity.value.projects.length === 1 ? " saved project" : " saved projects");
   }
@@ -2039,18 +2065,65 @@ $("account-open").onclick = () => {
   location.hash = identity ? "profile" : "login";
 };
 $("auth-switch").onclick = () => {
+  $("auth-password").value = "";
   location.hash = location.hash === "#register" ? "login" : "register";
 };
 $("guest-return").onclick = () => {
   location.hash = "workspace";
 };
-$("auth-form").onsubmit = async (event) => {
+var [demoHandle, demoPassword] = Array.from($("demo-card").querySelectorAll("code"), (node) => node.textContent);
+async function openDemo() {
+  if (busy || revisionBusy) throw Error("Wait for the current review to finish.");
+  if (!confirmOpenProject()) return;
+  async function analyzeSample(originalRequest) {
+    const response = await requestService("/api/analyze", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ originalRequest, consent: false }) });
+    if (!response.ok) throw Error("The sample could not load. Please try again.");
+    return response.json();
+  }
+  const reply = "Please drop online payments. Add a newsletter signup.";
+  const [sample, change] = await Promise.all([analyzeSample(samples.bakery), analyzeSample(reply)]);
+  const proposed = propose(createLedger(sample), change);
+  if (!proposed.pending || !["#login", "#profile"].includes(location.hash)) return;
+  const payment = sample.checklist.find((task) => /^online payments$/i.test(task.title));
+  if (payment) payment.completed = true;
+  const project = { id: sample.analysisId, title: "Bakery website \xB7 change request", result: sample, ledger: proposed, reply, notes: "", editedBrief: sample.generatedBrief };
+  identity = { demo: true, handle: demoHandle, value: { name: "Demo reviewer", projects: [structuredClone(project)] } };
+  result = sample;
+  ledger = proposed;
+  savedId = project.id;
+  questionId = null;
+  $("auth-form").reset();
+  $("input-form").reset();
+  $("sample").value = "bakery";
+  $("source").value = sample.originalRequest;
+  $("reply").value = reply;
+  $("save").textContent = "Save in demo session";
+  $("history-notice").textContent = "Demo projects disappear when you refresh or sign out.";
+  $("account-open").textContent = "Demo profile";
+  location.hash = "workspace";
+  accountScreen();
+  render();
+  revealReview();
+}
+$("demo-open").onclick = () => signIn(true);
+$("auth-form").onsubmit = (event) => {
   event.preventDefault();
+  return signIn(false);
+};
+async function signIn(shortcut) {
+  if (identity || $("auth-submit").disabled) return;
   const create = location.hash === "#register";
-  const handle = $("auth-handle").value.trim().toLowerCase();
+  const handle = shortcut ? demoHandle : $("auth-handle").value.trim().toLowerCase();
   const slot = accountPrefix + handle;
-  $("auth-submit").disabled = true;
+  const controls = [$("auth-submit"), $("demo-open"), $("auth-switch"), $("guest-return")];
+  controls.forEach((control) => control.disabled = true);
+  $("auth-error").textContent = "";
   try {
+    if (handle === demoHandle) {
+      if (create || !shortcut && $("auth-password").value !== demoPassword) throw Error("Check your username and password.");
+      await openDemo();
+      return;
+    }
     const version = localStorage.getItem(slot);
     if (create && version) throw Error("Username already exists on this device.");
     if (!create && !version) throw Error("Check your username and password.");
@@ -2077,20 +2150,9 @@ $("auth-form").onsubmit = async (event) => {
   } catch (e) {
     $("auth-error").textContent = e.name === "OperationError" ? "Check your username and password." : e.message;
   } finally {
-    $("auth-submit").disabled = false;
+    controls.forEach((control) => control.disabled = false);
   }
-};
-$("profile-form").onsubmit = async (event) => {
-  event.preventDefault();
-  const name = $("profile-name").value.trim();
-  if (!name) return;
-  try {
-    await storeProfile(identity, { ...identity.value, name });
-    $("auth-error").textContent = "Profile updated.";
-  } catch (e) {
-    $("auth-error").textContent = e.message;
-  }
-};
+}
 $("sign-out").onclick = () => {
   if (!confirmReplace()) return;
   identity = null;
@@ -2312,7 +2374,7 @@ function renderRevision() {
     return label;
   }));
   updateExample();
-  $("revision-storage").textContent = intakeKey && !identity ? "This draft stays in this tab. Save on this device to keep it after closing." : identity ? "Save the project to keep this revision in your encrypted profile." : "Starting a clarification saves this guest draft unencrypted in this browser. New request clears the draft.";
+  $("revision-storage").textContent = identity?.demo ? "Demo project. Changes clear on refresh or sign-out." : intakeKey && !identity ? "This draft stays in this tab. Save on this device to keep it after closing." : identity ? "Save the project to keep this revision in your encrypted profile." : "Starting a clarification saves this guest draft unencrypted in this browser. New request clears the draft.";
   $("revision-review").hidden = !pending;
   $("reply").disabled = Boolean(pending) || revisionBusy;
   $("preview-reply").disabled = Boolean(pending) || revisionBusy;

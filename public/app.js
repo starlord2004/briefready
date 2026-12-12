@@ -314,7 +314,7 @@ $('save').onclick = () => historyAction(async list => {
   const id = savedId || result.analysisId;
   const project = list.find(p => p.id === id);
   await saveList([{id,title:project?.title || result.projectTitle,result,ledger,questionId,reply:$('reply').value,editedBrief:$('brief').value,notes:$('notes').value,savedAt:new Date().toISOString()},...list.filter(p=>p.id!==id)]);
-  savedId = id; reviewBaseline = reviewState(); notice('Project saved on this device.');
+  savedId = id; reviewBaseline = reviewState(); notice(identity?.demo?'Saved for this demo session.':'Project saved on this device.');
 });
 function showHistory() {
   historyAction(list => {
@@ -336,7 +336,7 @@ function showHistory() {
 }
 $('history').onclick = showHistory;
 $('clear-history').onclick = async () => {
-  if (!confirm('Permanently delete all BriefReady projects saved in this browser?')) return;
+  if (!confirm(identity?.demo?'Clear this demo session’s saved projects?':'Clear saved projects for the current profile or guest workspace?')) return;
   try { if(identity) await saveList([]); else localStorage.removeItem(historyKey); savedId = null; showHistory(); }
   catch { notice('Browser storage is unavailable.'); }
 };
@@ -353,7 +353,7 @@ $('new').onclick = () => {
   for(const id of ['checklist','questions','sections','evidence']) $(id).replaceChildren();
   walkthrough = null;
   if (intakeKey) {
-    try { sessionStorage.removeItem(intakeKey); } catch { notice('Tab storage is unavailable.'); }
+    if(!identity) try { sessionStorage.removeItem(intakeKey); } catch { notice('Tab storage is unavailable.'); }
     intakeKey = null;
   }
   draftKey = guestKey;
@@ -394,6 +394,7 @@ async function derive(password,salt){
   return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',iterations:600000,salt},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
 }
 async function storeProfile(active,value){
+  if(active.demo){active.value=structuredClone(value);return;}
   const iv=crypto.getRandomValues(new Uint8Array(12));
   const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},active.key,new TextEncoder().encode(JSON.stringify(value)));
   const record=JSON.stringify({salt:active.salt,iv:b64(iv),data:b64(new Uint8Array(cipher))});
@@ -406,10 +407,15 @@ function accountScreen(){
   const mode=location.hash.slice(1);
   const visible=['login','register','profile'].includes(mode);
   $('account-page').hidden=!visible;
+  $('account-open').hidden=visible;
   $('workspace-main').hidden=visible;
   $('workspace-nav').hidden=visible;
   if(!visible)return;
   const create=mode==='register' && !identity;
+  $('demo-card').hidden=create || Boolean(identity);
+  $('account-description').textContent=identity?.demo?'This demo resets on sign-out or refresh.':'Personal profiles stay encrypted in this browser. Reloading locks your profile.';
+  $('auth-handle').pattern=create?'[a-zA-Z0-9_]{3,32}':'[a-zA-Z0-9_]{3,32}|demo[.]review';
+  $('auth-handle').title=create?'Use 3–32 letters, digits or underscores.':'Enter your local username or demo.review.';
   $('auth-form').hidden=Boolean(identity);
   $('profile-form').hidden=!identity;
   $('register-advice').hidden = !create;
@@ -422,22 +428,65 @@ function accountScreen(){
   $('auth-switch').textContent=create?'Already registered? Sign in':'Create a local profile';
   $('auth-error').textContent='';
   if(identity){
-    $('profile-name').value=identity.value.name;
+    $('profile-name').textContent=identity.value.name;
     $('profile-handle').textContent=identity.handle;
     $('profile-count').textContent=identity.value.projects.length + (identity.value.projects.length === 1 ? ' saved project' : ' saved projects');
   }
   $('auth-title').focus();
 }
 $('account-open').onclick=()=>{location.hash=identity?'profile':'login';};
-$('auth-switch').onclick=()=>{location.hash=location.hash==='#register'?'login':'register';};
+$('auth-switch').onclick=()=>{$('auth-password').value='';location.hash=location.hash==='#register'?'login':'register';};
 $('guest-return').onclick=()=>{location.hash='workspace';};
-$('auth-form').onsubmit=async event=>{
+const [demoHandle,demoPassword]=Array.from($('demo-card').querySelectorAll('code'),node=>node.textContent);
+async function openDemo(){
+  if(busy || revisionBusy) throw Error('Wait for the current review to finish.');
+  if(!confirmOpenProject())return;
+  async function analyzeSample(originalRequest){
+    const response=await requestService('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({originalRequest,consent:false})});
+    if(!response.ok)throw Error('The sample could not load. Please try again.');
+    return response.json();
+  }
+  const reply='Please drop online payments. Add a newsletter signup.';
+  const [sample,change]=await Promise.all([analyzeSample(samples.bakery),analyzeSample(reply)]);
+  const proposed=propose(createLedger(sample),change);
+  if(!proposed.pending || !['#login','#profile'].includes(location.hash))return;
+  const payment=sample.checklist.find(task=>/^online payments$/i.test(task.title));
+  if(payment)payment.completed=true;
+  const project={id:sample.analysisId,title:'Bakery website · change request',result:sample,ledger:proposed,reply,notes:'',editedBrief:sample.generatedBrief};
+  identity={demo:true,handle:demoHandle,value:{name:'Demo reviewer',projects:[structuredClone(project)]}};
+  result=sample; ledger=proposed; savedId=project.id; questionId=null;
+  $('auth-form').reset();
+  $('input-form').reset();
+  $('sample').value='bakery';
+  $('source').value=sample.originalRequest;
+  $('reply').value=reply;
+  $('save').textContent='Save in demo session';
+  $('history-notice').textContent='Demo projects disappear when you refresh or sign out.';
+  $('account-open').textContent='Demo profile';
+  location.hash='workspace';
+  accountScreen();
+  render();
+  revealReview();
+}
+$('demo-open').onclick=()=>signIn(true);
+$('auth-form').onsubmit=event=>{
   event.preventDefault();
+  return signIn(false);
+};
+async function signIn(shortcut){
+  if(identity || $('auth-submit').disabled)return;
   const create=location.hash==='#register';
-  const handle=$('auth-handle').value.trim().toLowerCase();
+  const handle=shortcut?demoHandle:$('auth-handle').value.trim().toLowerCase();
   const slot=accountPrefix+handle;
-  $('auth-submit').disabled=true;
+  const controls=[$('auth-submit'),$('demo-open'),$('auth-switch'),$('guest-return')];
+  controls.forEach(control=>control.disabled=true);
+  $('auth-error').textContent='';
   try{
+    if(handle===demoHandle){
+      if(create || (!shortcut && $('auth-password').value!==demoPassword))throw Error('Check your username and password.');
+      await openDemo();
+      return;
+    }
     const version=localStorage.getItem(slot);
     if(create && version)throw Error('Username already exists on this device.');
     if(!create && !version)throw Error('Check your username and password.');
@@ -460,15 +509,8 @@ $('auth-form').onsubmit=async event=>{
     $('history-notice').textContent='Your saved projects are encrypted in this browser profile.';
     location.hash='profile';accountScreen();
   }catch(e){$('auth-error').textContent=e.name==='OperationError'?'Check your username and password.':e.message;}
-  finally{$('auth-submit').disabled=false;}
-};
-$('profile-form').onsubmit=async event=>{
-  event.preventDefault();
-  const name=$('profile-name').value.trim();
-  if(!name)return;
-  try{await storeProfile(identity,{...identity.value,name});$('auth-error').textContent='Profile updated.';}
-  catch(e){$('auth-error').textContent=e.message;}
-};
+  finally{controls.forEach(control=>control.disabled=false);}
+}
 $('sign-out').onclick=()=>{
   if(!confirmReplace())return;
   identity=null;
@@ -699,7 +741,7 @@ function renderRevision() {
     return label;
   }));
   updateExample();
-  $('revision-storage').textContent=intakeKey && !identity ? 'This draft stays in this tab. Save on this device to keep it after closing.' : identity?'Save the project to keep this revision in your encrypted profile.':'Starting a clarification saves this guest draft unencrypted in this browser. New request clears the draft.';
+  $('revision-storage').textContent=identity?.demo?'Demo project. Changes clear on refresh or sign-out.':intakeKey && !identity ? 'This draft stays in this tab. Save on this device to keep it after closing.' : identity?'Save the project to keep this revision in your encrypted profile.':'Starting a clarification saves this guest draft unencrypted in this browser. New request clears the draft.';
   $('revision-review').hidden=!pending;
   $('reply').disabled=Boolean(pending) || revisionBusy;
   $('preview-reply').disabled=Boolean(pending) || revisionBusy;
