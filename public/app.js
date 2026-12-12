@@ -69,6 +69,11 @@ function showStudioSection(section) {
     panel.scrollIntoView({block:'nearest'});
   } else section.scrollIntoView({block:'start'});
 }
+function showWorkspaceStart() {
+  document.querySelectorAll('.panel > .pad').forEach(panel=>{panel.scrollTop=0;});
+  document.querySelector('.intro h1').focus({preventScroll:true});
+  window.scrollTo({top:0,left:0,behavior:'instant'});
+}
 function revealReview() {
   const section = ledger?.pending ? $('revision-review') : $('clarifications');
   section.focus({preventScroll:true});
@@ -81,10 +86,15 @@ $('mobile-changes').onclick = event => {
 };
 function updateSource() {
   $('review-shortcut').hidden = $('mobile-changes').hidden = !result;
-  $('review-shortcut').textContent = ledger?.pending ? 'Resume review' : 'Review client changes';
+  const bakeryDemo = ledger?.pending && identity?.demo && result.analysisId===identity.sampleId && !ledger.history.length;
+  document.querySelector('.intro h1').textContent=bakeryDemo?'Bakery website':'Scope desk';
+  document.querySelector('.intro .sub').textContent=bakeryDemo
+    ? 'Payments are built. The client wants to drop them and add a newsletter. Decide what stays in scope.'
+    : 'Check the evidence, refine the brief and review client changes.';
+  $('review-shortcut').textContent = bakeryDemo ? 'Review 2 changes →' : ledger?.pending ? 'Resume review' : 'Review client changes';
   count();
   const changed = result && $('source').value !== result.originalRequest;
-  $('analyze').textContent = result ? 'Reanalyze request →' : 'Analyze request →';
+  $('analyze').textContent = ledger?.pending && !changed ? 'Review pending changes →' : result ? 'Reanalyze request →' : 'Analyze request →';
   $('analyze').disabled = busy;
   if (changed) $('evidence-wrap').hidden = true;
   $('stale-note').hidden = !changed;
@@ -244,6 +254,7 @@ $('input-form').onsubmit = async event => {
   if (busy) return;
   let showReview = false;
   const originalRequest = $('source').value;
+  if(ledger?.pending && originalRequest===result.originalRequest)return revealReview();
   if (!originalRequest.trim() || originalRequest.length > maxLength) return notice('Enter a request between 1 and ' + maxLength + ' characters.');
   if (!confirmReplace()) return;
   busy = true;
@@ -324,7 +335,7 @@ function showHistory() {
       actions.append(button('Open',()=>{
         if (!confirmOpenProject()) return;
         result=p.result; ledger=p.ledger ?? createLedger(result); questionId=p.questionId; $('reply').value=p.reply ?? ''; savedId=p.id; $('source').value=result.originalRequest; $('sample').value='';
-        render(p.editedBrief,p.notes); clearDraft(); persistDraft(); $('history-dialog').close();
+        render(p.editedBrief,p.notes); clearDraft(); persistDraft(); $('history-dialog').close(); showWorkspaceStart();
       }),
         button('Rename',async ()=>{const title=prompt('Project name',p.title)?.trim(); if(title){p.title=title;try{await saveList(list);showHistory();}catch(e){notice(e.message);}}}),
         button('Delete',async ()=>{if(confirm('Delete this saved project from this device?')){try{await saveList(list.filter(x=>x.id!==p.id));}catch(e){notice(e.message);return;}if(savedId===p.id)savedId=null;showHistory();}}));
@@ -361,7 +372,8 @@ $('new').onclick = () => {
   else history.replaceState(null,'',location.pathname);
   document.querySelectorAll('.panel .pad').forEach(panel => { panel.scrollTop = 0; });
   updateSource();
-  $('source').focus();
+  $('source').focus({preventScroll:true});
+  window.scrollTo({top:0,behavior:'instant'});
 };
 for (const link of document.querySelectorAll('.jump a, .studio-jump a')) {
   link.addEventListener('click', () => {
@@ -432,11 +444,16 @@ function accountScreen(){
     $('profile-handle').textContent=identity.handle;
     $('profile-count').textContent=identity.value.projects.length + (identity.value.projects.length === 1 ? ' saved project' : ' saved projects');
   }
-  $('auth-title').focus();
+  $('auth-title').focus({preventScroll:true});
+  window.scrollTo({top:0,behavior:'instant'});
 }
 $('account-open').onclick=()=>{location.hash=identity?'profile':'login';};
 $('auth-switch').onclick=()=>{$('auth-password').value='';location.hash=location.hash==='#register'?'login':'register';};
-$('guest-return').onclick=()=>{location.hash='workspace';};
+$('guest-return').onclick=()=>{
+  location.hash='workspace';
+  accountScreen();
+  showWorkspaceStart();
+};
 const [demoHandle,demoPassword]=Array.from($('demo-card').querySelectorAll('code'),node=>node.textContent);
 async function openDemo(){
   if(busy || revisionBusy) throw Error('Wait for the current review to finish.');
@@ -453,7 +470,7 @@ async function openDemo(){
   const payment=sample.checklist.find(task=>/^online payments$/i.test(task.title));
   if(payment)payment.completed=true;
   const project={id:sample.analysisId,title:'Bakery website · change request',result:sample,ledger:proposed,reply,notes:'',editedBrief:sample.generatedBrief};
-  identity={demo:true,handle:demoHandle,value:{name:'Demo reviewer',projects:[structuredClone(project)]}};
+  identity={demo:true,sampleId:sample.analysisId,handle:demoHandle,value:{name:'Demo reviewer',projects:[structuredClone(project)]}};
   result=sample; ledger=proposed; savedId=project.id; questionId=null;
   $('auth-form').reset();
   $('input-form').reset();
@@ -461,12 +478,15 @@ async function openDemo(){
   $('source').value=sample.originalRequest;
   $('reply').value=reply;
   $('save').textContent='Save in demo session';
+  $('privacy-notice').textContent='Demo saves clear on refresh or sign-out. Use sample information only.';
+  $('history').textContent='Demo projects';
+  $('history-dialog').querySelector('h2').textContent='Demo projects';
   $('history-notice').textContent='Demo projects disappear when you refresh or sign out.';
   $('account-open').textContent='Demo profile';
   location.hash='workspace';
   accountScreen();
   render();
-  revealReview();
+  showWorkspaceStart();
 }
 $('demo-open').onclick=()=>signIn(true);
 $('auth-form').onsubmit=event=>{
@@ -871,7 +891,7 @@ if (intakeKey && !ledger) {
     }
   } catch { notice('Tab storage is unavailable. Paste your request here.'); }
 }
-if (ledger?.pending) revealReview();
+if (ledger?.pending && !$('workspace-main').hidden && !location.hash) showWorkspaceStart();
 if (!ledger && (launchSample === 'web' || launchSample === 'bakery')) {
   $('sample').value = launchSample;
   $('sample').dispatchEvent(new Event('change'));

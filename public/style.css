@@ -66,7 +66,8 @@ button:hover {background:#e5efe5}
 header button {border-radius:25px}
 #new,#review-shortcut {background:var(--pine);border:1px solid var(--pine);color:white}
 #new:hover,#review-shortcut:hover,.primary:hover {background:#226953}
-#review-shortcut {padding:12px 18px;border-radius:25px}
+#review-shortcut {padding:12px 18px;border-radius:25px;flex:none}
+.intro h1:focus {outline:none}
 .intro {display:flex;align-items:center;justify-content:space-between;padding:26px 0 22px}
 .intro h1,.account-card h1,.panel-title h2,.ledger h3 {
   font-family:var(--serif);

@@ -20,11 +20,14 @@ try {
     await page.locator('#auth-password').fill(password);
     await page.locator('#auth-submit').click();
   }
+  await page.locator('#demo-open').waitFor();
   const credentials=await page.locator('#demo-card code').allTextContents();
   assert.deepEqual(credentials,['demo.review','Bakery2026']);
   const guest=await page.evaluate(()=>JSON.stringify(localStorage));
   await page.locator('#demo-open').click();
   await page.locator('#approve-reply').waitFor();
+  assert.equal(await page.evaluate(()=>scrollY),0);
+  await page.locator('#review-shortcut').click();
   assert.match(await page.locator('#impact-preview').innerText(),/Remove completed work/);
   await page.locator('#scope-choices input').first().uncheck();
   await page.locator('#approve-reply').click();
@@ -43,6 +46,7 @@ try {
   await page.getByText('Check your username and password.',{exact:true}).waitFor();
   await enter(credentials[0],false,credentials[1]);
   await page.locator('#approve-reply').waitFor();
+  assert.equal(await page.evaluate(()=>scrollY),0);
   assert.doesNotMatch(await page.locator('#checklist').innerText(),/newsletter/);
   await page.reload();
   await page.getByRole('button',{name:'Sign in',exact:true}).click();

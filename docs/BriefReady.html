@@ -380,7 +380,8 @@ button:hover {background:#e5efe5}
 header button {border-radius:25px}
 #new,#review-shortcut {background:var(--pine);border:1px solid var(--pine);color:white}
 #new:hover,#review-shortcut:hover,.primary:hover {background:#226953}
-#review-shortcut {padding:12px 18px;border-radius:25px}
+#review-shortcut {padding:12px 18px;border-radius:25px;flex:none}
+.intro h1:focus {outline:none}
 .intro {display:flex;align-items:center;justify-content:space-between;padding:26px 0 22px}
 .intro h1,.account-card h1,.panel-title h2,.ledger h3 {
   font-family:var(--serif);
@@ -472,7 +473,7 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
 <form id="auth-form"><label for="auth-handle">Username</label><input id="auth-handle" autocomplete="username" required maxlength="32">
 <div id="name-wrap" hidden><label for="auth-name">Display name</label><input id="auth-name" autocomplete="nickname" maxlength="60"></div><label for="auth-password">Password</label><input id="auth-password" type="password" required maxlength="256" autocomplete="current-password"><p class="hint" id="register-advice">Choose at least 12 characters for a new profile. Keep your password safe. Local profiles have no password recovery.</p><button class="primary" id="auth-submit">Sign in</button><button type="button" id="auth-switch">Create a local profile</button></form>
 <section id="profile-form" hidden><p>Signed in as <strong id="profile-name"></strong> (<span id="profile-handle"></span>)</p><p id="profile-count"></p><button type="button" id="sign-out">Sign out</button></section><p id="auth-error" role="status"></p><button id="guest-return">Continue to workspace</button></section></main>
-<main id="workspace-main"><div class="intro"><div><h1>Scope desk</h1><p class="sub">Check the evidence, refine the brief and review client changes.</p></div><button id="review-shortcut" hidden>Review changes</button></div>
+<main id="workspace-main"><div class="intro"><div><h1 tabindex="-1">Scope desk</h1><p class="sub">Check the evidence, refine the brief and review client changes.</p></div><button id="review-shortcut" hidden>Review changes</button></div>
 <nav class="jump" aria-label="Workspace sections"><a href="#request-panel">Request</a><a href="#review-panel">Evidence</a><a href="#brief-panel">Brief</a><a href="#clarifications" id="mobile-changes" hidden>Changes</a></nav><div class="grid"><section id="request-panel" class="panel"><div class="panel-title"><h2>Source message</h2></div><div class="pad">
 <form id="input-form"><label for="sample">Start with a sample</label><select id="sample"><option value="">Choose a request…</option><option value="bakery">Bakery website and a client follow-up</option><option value="web">Website redesign</option><option value="vague">Vague website</option><option value="store">Online store</option><option value="specific">Five-page website</option><option value="conditional">Conditional scope</option><option value="conflict">Conflicting requirements</option><option value="app">Appointment app</option></select><div class="row"><label for="source">Client message</label><small id="count"></small></div><textarea id="source" rows="7" placeholder="Paste the client's original message here…" required></textarea><p class="hint" id="privacy-notice">This edition processes the request on your device. Guest clarification drafts stay in this browser until you start a new request.</p><label id="provider" hidden><input type="checkbox" id="consent"> Send this request to Groq for AI-assisted extraction. <a href="https://console.groq.com/docs/your-data" target="_blank" rel="noreferrer">Provider data handling</a></label><button class="primary" id="analyze">Analyze request <span aria-hidden="true">→</span></button></form>
 <div id="evidence-wrap" hidden><h3 id="evidence-caption">Source evidence</h3><div id="evidence" tabindex="-1"></div></div>
@@ -1606,6 +1607,13 @@ function showStudioSection(section) {
     panel.scrollIntoView({ block: "nearest" });
   } else section.scrollIntoView({ block: "start" });
 }
+function showWorkspaceStart() {
+  document.querySelectorAll(".panel > .pad").forEach((panel) => {
+    panel.scrollTop = 0;
+  });
+  document.querySelector(".intro h1").focus({ preventScroll: true });
+  window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+}
 function revealReview() {
   const section = ledger?.pending ? $("revision-review") : $("clarifications");
   section.focus({ preventScroll: true });
@@ -1618,10 +1626,13 @@ $("mobile-changes").onclick = (event) => {
 };
 function updateSource() {
   $("review-shortcut").hidden = $("mobile-changes").hidden = !result;
-  $("review-shortcut").textContent = ledger?.pending ? "Resume review" : "Review client changes";
+  const bakeryDemo = ledger?.pending && identity?.demo && result.analysisId === identity.sampleId && !ledger.history.length;
+  document.querySelector(".intro h1").textContent = bakeryDemo ? "Bakery website" : "Scope desk";
+  document.querySelector(".intro .sub").textContent = bakeryDemo ? "Payments are built. The client wants to drop them and add a newsletter. Decide what stays in scope." : "Check the evidence, refine the brief and review client changes.";
+  $("review-shortcut").textContent = bakeryDemo ? "Review 2 changes \u2192" : ledger?.pending ? "Resume review" : "Review client changes";
   count();
   const changed = result && $("source").value !== result.originalRequest;
-  $("analyze").textContent = result ? "Reanalyze request \u2192" : "Analyze request \u2192";
+  $("analyze").textContent = ledger?.pending && !changed ? "Review pending changes \u2192" : result ? "Reanalyze request \u2192" : "Analyze request \u2192";
   $("analyze").disabled = busy;
   if (changed) $("evidence-wrap").hidden = true;
   $("stale-note").hidden = !changed;
@@ -1790,6 +1801,7 @@ $("input-form").onsubmit = async (event) => {
   if (busy) return;
   let showReview = false;
   const originalRequest = $("source").value;
+  if (ledger?.pending && originalRequest === result.originalRequest) return revealReview();
   if (!originalRequest.trim() || originalRequest.length > maxLength) return notice("Enter a request between 1 and " + maxLength + " characters.");
   if (!confirmReplace()) return;
   busy = true;
@@ -1913,6 +1925,7 @@ function showHistory() {
           clearDraft();
           persistDraft();
           $("history-dialog").close();
+          showWorkspaceStart();
         }),
         button("Rename", async () => {
           const title = prompt("Project name", p.title)?.trim();
@@ -1991,7 +2004,8 @@ $("new").onclick = () => {
     panel.scrollTop = 0;
   });
   updateSource();
-  $("source").focus();
+  $("source").focus({ preventScroll: true });
+  window.scrollTo({ top: 0, behavior: "instant" });
 };
 for (const link of document.querySelectorAll(".jump a, .studio-jump a")) {
   link.addEventListener("click", () => {
@@ -2059,7 +2073,8 @@ function accountScreen() {
     $("profile-handle").textContent = identity.handle;
     $("profile-count").textContent = identity.value.projects.length + (identity.value.projects.length === 1 ? " saved project" : " saved projects");
   }
-  $("auth-title").focus();
+  $("auth-title").focus({ preventScroll: true });
+  window.scrollTo({ top: 0, behavior: "instant" });
 }
 $("account-open").onclick = () => {
   location.hash = identity ? "profile" : "login";
@@ -2070,6 +2085,8 @@ $("auth-switch").onclick = () => {
 };
 $("guest-return").onclick = () => {
   location.hash = "workspace";
+  accountScreen();
+  showWorkspaceStart();
 };
 var [demoHandle, demoPassword] = Array.from($("demo-card").querySelectorAll("code"), (node) => node.textContent);
 async function openDemo() {
@@ -2087,7 +2104,7 @@ async function openDemo() {
   const payment = sample.checklist.find((task) => /^online payments$/i.test(task.title));
   if (payment) payment.completed = true;
   const project = { id: sample.analysisId, title: "Bakery website \xB7 change request", result: sample, ledger: proposed, reply, notes: "", editedBrief: sample.generatedBrief };
-  identity = { demo: true, handle: demoHandle, value: { name: "Demo reviewer", projects: [structuredClone(project)] } };
+  identity = { demo: true, sampleId: sample.analysisId, handle: demoHandle, value: { name: "Demo reviewer", projects: [structuredClone(project)] } };
   result = sample;
   ledger = proposed;
   savedId = project.id;
@@ -2098,12 +2115,15 @@ async function openDemo() {
   $("source").value = sample.originalRequest;
   $("reply").value = reply;
   $("save").textContent = "Save in demo session";
+  $("privacy-notice").textContent = "Demo saves clear on refresh or sign-out. Use sample information only.";
+  $("history").textContent = "Demo projects";
+  $("history-dialog").querySelector("h2").textContent = "Demo projects";
   $("history-notice").textContent = "Demo projects disappear when you refresh or sign out.";
   $("account-open").textContent = "Demo profile";
   location.hash = "workspace";
   accountScreen();
   render();
-  revealReview();
+  showWorkspaceStart();
 }
 $("demo-open").onclick = () => signIn(true);
 $("auth-form").onsubmit = (event) => {
@@ -2528,7 +2548,7 @@ if (intakeKey && !ledger) {
     notice("Tab storage is unavailable. Paste your request here.");
   }
 }
-if (ledger?.pending) revealReview();
+if (ledger?.pending && !$("workspace-main").hidden && !location.hash) showWorkspaceStart();
 if (!ledger && (launchSample === "web" || launchSample === "bakery")) {
   $("sample").value = launchSample;
   $("sample").dispatchEvent(new Event("change"));
