@@ -126,7 +126,9 @@ test('explicit removal in a mixed reply keeps its own source and conditional req
 
 test('later phases retain both quotes and only leave the current checklist on approval',()=>{
   const initial = analyze('Build a website. Include online payments.')
-  for(const text of ['Move online payments to phase 2.', 'Payments are for a future phase only.', 'Include online payments in phase two.']){
+  for(const text of ['Move online payments to phase 2.', 'Payments are for a future phase only.', 'Include online payments in phase two.',
+    'Payments should wait until the next phase.', 'Online payments will be added in phase 2.',
+    'Online payments: phase two only.', 'Payments are phase 2 only.', 'Include payments, but only in phase 2.']){
     const proposal = propose(createLedger(initial),analyze(text))
     const change = proposal.pending.changes[0]
     assert.equal(change.kind,'modification')
@@ -140,7 +142,9 @@ test('later phases retain both quotes and only leave the current checklist on ap
     assert.equal(currentAnalysis(restored).exclusions.length,0)
   }
   assert.equal(analyze('Include checkout in phase 2.').checklist.length,0)
-  assert.equal(analyze('Maybe move checkout to phase 2.').exclusions.length,0)
+  for (const ambiguous of ['Maybe move checkout to phase 2.', 'Should we move payments to phase 2?', 'Move them to phase 2.', 'Move payments to phase 1.']) {
+    assert.equal(analyze(ambiguous).exclusions.length,0)
+  }
 })
 
 test('a targeted page list records affected decisions and closes only the intended gap',()=>{
@@ -151,4 +155,9 @@ test('a targeted page list records affected decisions and closes only the intend
   assert.deepEqual(accepted.history[0].changes[0].affected.sort(),['Acceptance criteria','Content owner','Navigation structure'])
   assert.equal(currentAnalysis(accepted).requirements.find((r:{id:string})=>'q-'+r.id===target.id),undefined)
   assert.match(currentAnalysis(accepted).generatedBrief,/Home, About and Contact/)
+  const revision = propose(accepted,analyze('Pages: Home, Services and Contact.'))
+  assert.equal(revision.pending.changes[0].kind,'modification')
+  const updated = currentAnalysis(decide(revision,true))
+  assert.doesNotMatch(updated.generatedBrief,/Home, About and Contact/)
+  assert.match(updated.generatedBrief,/Home, Services and Contact/)
 })

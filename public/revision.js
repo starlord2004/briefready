@@ -4,6 +4,8 @@ const normalize = value => value.trim().toLowerCase().replace(/\s+/g, ' ').repla
 const sameSubject = (left, right) => {
   if (left.category !== right.category) return false
   if (['Budget', 'Timeline'].includes(left.category)) return true
+  const pages = /^pages?(?:\s*:| are | include )/i
+  if (left.category === 'Project scope' && pages.test(left.title) && pages.test(right.title)) return true
   const subject = title => normalize(title)
     .replace(/^(?:maybe |possibly |optionally |consider )(?:add(?:ing)? |includ(?:e|ing) |enable |implement )?/, '')
     .replace(/^(?:no |exclude |do not (?:include|add|implement|build|enable) )/, '')
@@ -46,7 +48,9 @@ function applied(ledger) {
 
 function contextualReply(text, target, current) {
   const phrase = text.trim().replace(/[.!]$/, '').trim()
-  if (target?.title === 'Page list' && /^(?:home|about(?: us)?|contact(?: us)?|services|pricing|portfolio|shop|blog|faq|products|gallery)(?:(?:,\s*(?:and\s+)?|\s+and\s+)(?:home|about(?: us)?|contact(?: us)?|services|pricing|portfolio|shop|blog|faq|products|gallery))+$/i.test(phrase)) {
+  const names = phrase.split(/,\s*(?:and\s+)?|\s+and\s+/i)
+  const pageName = /^(?:home|about(?: us)?|contact(?: us)?|services|pricing|portfolio|shop|blog|faq|products|gallery|team|menu|careers|testimonials|bookings?|news|support)$/i
+  if (target?.title === 'Page list' && names.length > 1 && names.every(name => pageName.test(name))) {
     const start = text.indexOf(phrase)
     return {...target,id:'answer-'+target.id,title:'Pages: '+phrase,description:phrase,origin:'SOURCE',
       modality:'REQUIRED',status:'CONFIRMED',question:undefined,explanation:'Explicit page list supplied for the selected decision.',
@@ -56,7 +60,7 @@ function contextualReply(text, target, current) {
   const takeOff = /^(?:please )?take (?:the )?([\w -]+) off (?:the |our )?(?:list|checklist|scope|brief)$/i.exec(phrase)
   const subject = removed?.[1] ?? takeOff?.[1]
   const removedItem = subject && current.find(r => r.status === 'CONFIRMED' && r.modality === 'REQUIRED' &&
-    normalize(r.title) === normalize(subject) && ['Functional requirements','Deliverables'].includes(r.category))
+    sameSubject(r,{title:subject,category:r.category}) && ['Functional requirements','Deliverables'].includes(r.category))
   const budgetAnswer = target?.category === 'Budget' && /^(?:[$£€₹]|(?:USD|EUR|GBP|INR)\s+)\s*\d[\d,]*(?:\.\d{1,2})?(?:\s+(?:total|maximum))?$/i.test(phrase)
   const dateAnswer = target?.category === 'Timeline' && /^\d{4}-\d{2}-\d{2}$/.test(phrase) &&
     !Number.isNaN(Date.parse(phrase)) && new Date(phrase).toISOString().startsWith(phrase)

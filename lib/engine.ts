@@ -117,9 +117,13 @@ function detectType(source:string):string {
 
 // Match an entire future-phase instruction. A tentative or compound sentence still needs review.
 function deferredFeature(clause:string) {
-  const match = /^(?:please )?(?:(?:move|defer|push|postpone|save|include|add) )?(?:the )?(.+?)\s+(?:(?:is|are|will be|should be|can wait) )?(?:only )?(?:to|until|for|in) (?:a |the )?(?:phase (?:[2-9]\d*|1\d+|two|three|four)|(?:future|next|later|second|third) (?:phase|release|version))(?: only)?$/i.exec(clause)
-  if (!match) return
-  const subject = match[1]!
+  const phase = /\b(?:phase\s+(?:[2-9]\d*|1\d+|two|three|four)|(?:future|next|later|second|third)\s+(?:phase|release|version))(?:\s+only)?$/i.exec(clause)
+  if (!phase) return
+  const subject = clause.slice(0,phase.index).trim()
+    .replace(/^(?:please\s+)?(?:(?:move|defer|push|postpone|save|include|add)\s+)?(?:the\s+)?/i,'')
+    .replace(/(?:\s*[:,–—-]|\s+(?:to|until|for|in)(?:\s+(?:a|the))?)$/i,'')
+    .replace(/(?:,?\s+but)?\s+only$/i,'')
+    .replace(/\s+(?:(?:should|can|must)\s+wait|is|are|(?:will|should|must)\s+be(?:\s+(?:added|included|delivered|moved|deferred))?)$/i,'')
   const rule = features.find(feature => new RegExp('^(?:'+feature.pattern.source+')$','i').test(subject))
   if (rule) return {subject, category:rule.category}
 }
