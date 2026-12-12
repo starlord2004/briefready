@@ -99,3 +99,5 @@ Select **Sign in** on the homepage or workspace. Create a device-local username,
 Choose **Try a client scope change**, then **Review a clarification** and **Use sample client reply**. Select **Preview changes** to compare the proposed checklist and question ranking with the current project. Mark payments complete before approval to see the warning for completed work. Rejecting leaves the checklist intact. Approval applies the same calculation used in the preview.
 
 Open **Client confirmation draft** in the preview to copy a proposed change for client review. Completed work is called out explicitly. Only the five highest-priority questions appear in the queue. A previously open question moving into the top five is labelled separately from a new question.
+
+For a mixed reply, uncheck any proposed changes to defer them. The confirmation draft updates immediately. Approve the selected items to retain the others in revision history as deferred. The guest workflow test covers recovering that selection after refresh in both editions.

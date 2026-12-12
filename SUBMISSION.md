@@ -18,6 +18,9 @@ Interactive Decision Leverage shows the dependencies behind open questions. Answ
 
 ScopeLedger proposes additions, removals and modifications and records approval or rejection. The original analysis stays available alongside accepted changes. Guest draft recovery and saved-project history allow the reviewer to resume after a refresh.
 
+## One reply, two decisions
+Choose Try a client scope change, Review a clarification, Use sample client reply and Preview changes. The client wants to drop payments and add a newsletter. Uncheck the payment removal. The confirmation draft now defers that request. Approve the signup and inspect the checklist. Both features remain, and the history records the deferred request.
+
 ## Other shipped features
 Paste a client request or load a sample. Inspect evidence, edit the brief and questions, track checklist completion, copy sections and export Markdown. Device-local profiles support encrypted project saves. A standalone HTML edition runs without a network connection.
 
@@ -28,7 +31,7 @@ The Node edition exposes an analysis API. The TypeScript rules engine extracts r
 The revision module starts with an original analysis and derives the current view from reviewer decisions. Preview keeps proposed changes separate from accepted scope. Duplicate actions are guarded, and each revision carries its source message. The browser persists the ledger alongside the workspace. A configured Node server can request optional Groq extraction with explicit user consent.
 
 ## Verified on December 12, 2026
-All 45 API and engine tests passed, including nine dedicated revision regressions. Chrome completed the revision workflow over HTTP and from an offline file at 390px and 1440px. Checks covered rejection, approval, duplicate actions, question reprioritization, saved reload and mobile overflow.
+All 45 API and engine tests passed, including nine dedicated revision regressions. Chrome completed the revision workflow over HTTP and from an offline file at 390px and 1440px. Checks covered selective approval, deferral, empty selections, rejection, approval, duplicate actions, question reprioritization, saved reload and mobile overflow.
 
 The original browser journey passed at both widths. Profile tests covered registration, incorrect passwords, isolated encrypted saves and reopening on HTTP and file URLs. The offline suite matched the server brief and observed zero HTTP requests. Type checking, linting and production builds also passed.
 

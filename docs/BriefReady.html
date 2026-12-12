@@ -30,6 +30,14 @@
 #impact-preview strong { font-size: .84rem; color: #195f49; }
 #impact-preview .confirmation-text { white-space: pre-wrap; line-height: 1.6; margin: 12px 0; }
 #impact-preview summary { cursor: pointer; font-weight: 650; }
+#scope-options {min-width:0;margin:18px 0;padding:0;border:0}
+#scope-options legend {font-size:1.08rem;font-weight:700;margin-bottom:10px}
+#scope-choices label {display:flex;align-items:center;gap:12px;cursor:pointer;padding:14px;border:1px solid #c9d2ce;border-radius:10px;margin:6px 0;transition:background .18s ease}
+#scope-choices input {width:19px;height:19px;flex:none;accent-color:#126148}
+#scope-choices label:has(:checked) {background:#e5f4ea;border-color:#599479}
+#scope-choices label:has(:not(input):last-child) span {overflow-wrap:anywhere}
+#scope-choices label:has(input:not(:checked)) span::after {content:" · Deferred";color:#79521e}
+#scope-options[hidden]{display:none}
 </style></head>
 <body><header><a href="./" class="brand">Brief<i>Ready</i></a><span class="divider"></span><span class="workspace-label">Workspace</span><button id="account-open">Sign in</button><nav id="workspace-nav"><button id="history">Local history</button><button id="new">New request</button></nav></header>
 <main id="account-page" hidden><section class="account-card"><p class="eyebrow">PRIVATE WORKSPACE</p><h1 id="auth-title" tabindex="-1">Sign in</h1><p class="sub">Your profile and encrypted project history stay in this browser. Reloading locks your profile.</p>
@@ -42,7 +50,7 @@
 <div id="evidence-wrap" hidden><h3 id="evidence-caption">Source evidence</h3><div id="evidence" tabindex="-1"></div></div>
 </div></section>
 <section id="review-panel" class="panel"><div class="panel-title"><h2>Evidence review</h2></div><div class="pad"><p id="stale-note" class="stale" hidden>The request has changed. Reanalyze to update the evidence and brief.</p><div id="summary" hidden></div><div id="controls" hidden><div class="row filters"><label>Status<select id="filter"><option>All statuses</option><option>Confirmed</option><option>Unclear</option><option>Missing</option></select></label><label>Category<select id="category"></select></label></div></div><div id="requirements"><h3>How evidence is classified</h3><div class="example"><b class="confirmed">Confirmed</b><p>“Include a contact form” specifies a deliverable.</p></div><div class="example"><b class="unclear">Unclear</b><p>“Maybe add payments” needs a client decision.</p></div><div class="example"><b class="missing">Missing</b><p>An unstated deadline stays open for clarification.</p></div></div></div></section>
-<section id="brief-panel" class="panel"><div class="panel-title"><h2>Draft brief</h2></div><div class="pad"><div id="studio-empty"><h3>Your draft brief</h3><p class="hint">Analyze a request to review commitments, edit the brief, and copy it for your client.</p></div><div id="studio" hidden><nav class="studio-jump" aria-label="Brief studio sections"><a href="#clarifications">Review a clarification</a><a href="#brief">Draft</a><a href="#deliverables">Checklist</a><a href="#client-questions">Questions</a><a href="#notes">Notes</a></nav><label for="brief">Editable project brief</label><small id="edit-state"></small><textarea id="brief" rows="14"></textarea><div class="actions"><button id="copy-brief">Copy brief</button><button id="reset-brief">Reset draft</button><button id="export">Export .md</button></div><details><summary>Copy a section</summary><div id="sections"></div></details><h3 id="deliverables" tabindex="-1">Deliverables checklist</h3><div id="checklist"></div><button id="copy-checklist">Copy checklist</button><h3 id="client-questions" tabindex="-1">Client questions</h3><ol id="questions"></ol><button id="copy-questions">Copy questions</button><section class="ledger" id="clarifications"><h3>Client clarifications</h3><p>Compare a client clarification with your current scope. Approving it updates the brief and open decisions.</p><p id="revision-storage" class="hint"></p><p id="answer-target"></p><label for="reply">Client clarification</label><textarea id="reply" rows="4" maxlength="12000"></textarea><div class="actions"><button id="example-reply" hidden>Use sample client reply</button><button id="preview-reply">Preview changes</button><button id="cancel-answer" hidden>Clear question selection</button></div><div id="revision-review" hidden><h4>Proposed revision</h4><blockquote id="revision-text"></blockquote><section id="impact-preview" aria-live="polite"></section><div id="revision-changes"></div><div class="actions"><button id="approve-reply" class="primary">Approve revision</button><button id="reject-reply">Reject revision</button></div></div><details><summary>Revision history</summary><div id="revision-history"></div></details></section><h3><label for="notes">Personal notes</label></h3><textarea id="notes" rows="2"></textarea><p class="hint">This brief is a draft based on the supplied request and requires human review before being treated as an agreed project scope.</p><hr><button id="save">Save on this device</button></div></div></section></div>
+<section id="brief-panel" class="panel"><div class="panel-title"><h2>Draft brief</h2></div><div class="pad"><div id="studio-empty"><h3>Your draft brief</h3><p class="hint">Analyze a request to review commitments, edit the brief, and copy it for your client.</p></div><div id="studio" hidden><nav class="studio-jump" aria-label="Brief studio sections"><a href="#clarifications">Review a clarification</a><a href="#brief">Draft</a><a href="#deliverables">Checklist</a><a href="#client-questions">Questions</a><a href="#notes">Notes</a></nav><label for="brief">Editable project brief</label><small id="edit-state"></small><textarea id="brief" rows="14"></textarea><div class="actions"><button id="copy-brief">Copy brief</button><button id="reset-brief">Reset draft</button><button id="export">Export .md</button></div><details><summary>Copy a section</summary><div id="sections"></div></details><h3 id="deliverables" tabindex="-1">Deliverables checklist</h3><div id="checklist"></div><button id="copy-checklist">Copy checklist</button><h3 id="client-questions" tabindex="-1">Client questions</h3><ol id="questions"></ol><button id="copy-questions">Copy questions</button><section class="ledger" id="clarifications"><h3>Client clarifications</h3><p>Compare a client clarification with your current scope. Approving it updates the brief and open decisions.</p><p id="revision-storage" class="hint"></p><p id="answer-target"></p><label for="reply">Client clarification</label><textarea id="reply" rows="4" maxlength="12000"></textarea><div class="actions"><button id="example-reply" hidden>Use sample client reply</button><button id="preview-reply">Preview changes</button><button id="cancel-answer" hidden>Clear question selection</button></div><div id="revision-review" hidden><h4>Proposed revision</h4><blockquote id="revision-text"></blockquote><fieldset id="scope-options"><legend>Which changes will you accept?</legend><div id="scope-choices"></div></fieldset><section id="impact-preview" aria-live="polite"></section><div id="revision-changes"></div><div class="actions"><button id="approve-reply" class="primary">Approve revision</button><button id="reject-reply">Reject revision</button></div></div><details><summary>Revision history</summary><div id="revision-history"></div></details></section><h3><label for="notes">Personal notes</label></h3><textarea id="notes" rows="2"></textarea><p class="hint">This brief is a draft based on the supplied request and requires human review before being treated as an agreed project scope.</p><hr><button id="save">Save on this device</button></div></div></section></div>
 <footer><span id="mode">Method · Rules</span> BriefReady <span>Team QUANTIX</span><span>Review all findings before sharing a brief.</span></footer></main>
 <dialog id="history-dialog"><div class="row"><h2>Local history</h2><button id="close">Close</button></div><p id="history-notice" class="hint">Saved projects stay in this browser on this device. Browser storage is unencrypted.</p><div id="saved-list"></div><button id="clear-history">Clear saved history</button></dialog><div role="status" aria-live="polite" id="status"></div><script type="module">
 (() => {
@@ -923,7 +931,19 @@ function propose(ledger2, replyAnalysis, questionId2 = null) {
 }
 function decide(ledger2, approve) {
   if (!ledger2.pending || typeof approve !== "boolean") return ledger2;
-  return { ...ledger2, pending: null, history: [...ledger2.history, { ...ledger2.pending, status: approve ? "approved" : "rejected", decidedAt: (/* @__PURE__ */ new Date()).toISOString() }] };
+  const changes = ledger2.pending.changes.filter((change) => !approve || !change.declined);
+  if (!changes.length) return ledger2;
+  const declined = approve ? ledger2.pending.changes.filter((change) => change.declined) : [];
+  const resolvedQuestionId = changes.some((change) => change.before && "q-" + change.before.id === ledger2.pending.questionId) ? ledger2.pending.resolvedQuestionId : null;
+  const entry = {
+    ...ledger2.pending,
+    changes,
+    declined,
+    resolvedQuestionId,
+    status: approve ? "approved" : "rejected",
+    decidedAt: (/* @__PURE__ */ new Date()).toISOString()
+  };
+  return { ...ledger2, pending: null, history: [...ledger2.history, entry] };
 }
 function currentAnalysis(ledger2) {
   const result2 = copy(ledger2.original);
@@ -1535,6 +1555,14 @@ function renderImpact() {
   const panel = $("impact-preview");
   panel.replaceChildren();
   if (!ledger?.pending) return;
+  const selected = ledger.pending.changes.filter((change) => !change.declined);
+  const skipped = ledger.pending.changes.length - selected.length;
+  $("approve-reply").disabled = !selected.length;
+  $("approve-reply").textContent = skipped ? "Approve selected (" + selected.length + ")" : "Approve revision";
+  if (!selected.length) {
+    panel.append(el("p", "Select a change to preview it, or reject the entire reply."));
+    return;
+  }
   const next = projectedScope(decide(ledger, true));
   const changes = el("ul");
   function line(label, text) {
@@ -1569,6 +1597,7 @@ function renderImpact() {
   const message = [
     "Could you confirm the following proposed scope changes?",
     ...ledger.pending.changes.map((change) => {
+      if (change.declined) return "- Deferred for discussion: " + change.title;
       if (change.after.status !== "CONFIRMED") return "- Still to clarify: " + change.title;
       if (change.kind === "removal") return "- Outside scope: " + (change.before?.title || change.title);
       if (change.before?.status === "CONFIRMED") return "- Replace \u201C" + change.before.title + "\u201D with \u201C" + change.title + "\u201D.";
@@ -1587,6 +1616,20 @@ function renderImpact() {
 function renderRevision() {
   renderImpact();
   const pending = ledger.pending;
+  $("scope-options").hidden = !pending || pending.changes.length < 2;
+  $("scope-choices").replaceChildren(...(pending?.changes ?? []).map((change) => {
+    const label = el("label");
+    const box = el("input");
+    box.type = "checkbox";
+    box.checked = !change.declined;
+    box.onchange = () => {
+      change.declined = !box.checked;
+      renderImpact();
+      persistDraft();
+    };
+    label.append(box, el("span", displayName(change.kind) + " \xB7 " + change.title));
+    return label;
+  }));
   $("example-reply").hidden = result.originalRequest !== samples.bakery || Boolean(questionId || pending || ledger.history.length || revisionBusy || $("reply").value);
   $("revision-storage").textContent = identity ? "Save the project to keep this revision in your encrypted profile." : "Starting a clarification saves this guest draft unencrypted in this browser. New request clears the draft.";
   $("revision-review").hidden = !pending;
@@ -1601,13 +1644,14 @@ function renderRevision() {
   const entries = ledger.history.map((entry, i) => {
     const item = el("details");
     item.append(el("summary", "Revision " + (i + 1) + " \xB7 " + displayName(entry.status)), el("blockquote", entry.text), ...showChanges(entry.changes));
+    if (entry.declined?.length) item.append(el("h4", "Deferred for discussion"), ...showChanges(entry.declined));
     return item;
   });
   $("revision-history").replaceChildren(...entries.length ? entries.reverse() : [el("p", "No decisions recorded yet.")]);
 }
 $("example-reply").onclick = () => {
   if ($("reply").value) return;
-  $("reply").value = "Exclude online payments.";
+  $("reply").value = "Please drop online payments. Add a newsletter signup.";
   $("reply").dispatchEvent(new Event("input", { bubbles: true }));
   $("preview-reply").focus();
 };
@@ -1653,7 +1697,9 @@ function reviewRevision(approve) {
   if (!ledger?.pending || busy) return;
   const previous = result, notes = $("notes").value;
   const custom = $("brief").value !== previous.generatedBrief ? $("brief").value : void 0;
-  ledger = decide(ledger, approve);
+  const reviewed = decide(ledger, approve);
+  if (reviewed === ledger) return;
+  ledger = reviewed;
   if (approve) result = projectedScope(ledger);
   questionId = null;
   $("reply").value = "";

@@ -41,7 +41,8 @@ async function exercise(width, offline) {
     assert.equal(await page.locator('#source').inputValue(),request);
     await page.getByRole('link',{name:'Review a clarification'}).click();
     await page.getByRole('button',{name:'Use sample client reply'}).click();
-    assert.equal(await page.locator('#reply').inputValue(),reversal);
+    const mixed = 'Please drop online payments. Add a newsletter signup.';
+    assert.equal(await page.locator('#reply').inputValue(),mixed);
     await page.locator('#brief').waitFor();
     const checklist = page.locator('#checklist');
     const history = page.locator('#revision-history');
@@ -49,6 +50,23 @@ async function exercise(width, offline) {
     const originalChecklist = await checklist.innerText();
     assert.match(originalChecklist, /payments/i);
 
+    await preview(page,mixed);
+    const choices = page.locator('#scope-choices input');
+    await choices.first().uncheck();
+    await choices.last().uncheck();
+    assert.equal(await page.locator('#approve-reply').isDisabled(),true);
+    await choices.last().check();
+    await page.reload();
+    await page.locator('#approve-reply').waitFor();
+    assert.equal(await choices.first().isChecked(),false);
+    assert.match(await page.locator('.confirmation-text').textContent(),/Deferred for discussion/);
+    await page.locator('#approve-reply').click();
+    assert.match(await checklist.innerText(),/payments/i);
+    assert.match(await checklist.innerText(),/newsletter/i);
+    assert.match(await history.textContent(),/Deferred for discussion/);
+    await page.goto(offline ? new URL('../Start.html',import.meta.url).href : origin);
+    await page.getByRole('link',{name:'Try a client scope change'}).click();
+    await page.locator('#brief').waitFor();
     await preview(page, rejection);
     assert.match(await changes.innerText(), /newsletter/i);
     assert.equal(await checklist.innerText(), originalChecklist);

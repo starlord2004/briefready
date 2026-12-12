@@ -112,7 +112,14 @@ export function propose(ledger, replyAnalysis, questionId = null) {
 
 export function decide(ledger, approve) {
   if (!ledger.pending || typeof approve !== 'boolean') return ledger
-  return {...ledger,pending:null,history:[...ledger.history,{...ledger.pending,status:approve?'approved':'rejected',decidedAt:new Date().toISOString()}]}
+  const changes = ledger.pending.changes.filter(change => !approve || !change.declined)
+  if (!changes.length) return ledger
+  const declined = approve ? ledger.pending.changes.filter(change => change.declined) : []
+  const resolvedQuestionId = changes.some(change => change.before && 'q-'+change.before.id === ledger.pending.questionId)
+    ? ledger.pending.resolvedQuestionId : null
+  const entry = {...ledger.pending,changes,declined,resolvedQuestionId,
+    status:approve?'approved':'rejected',decidedAt:new Date().toISOString()}
+  return {...ledger,pending:null,history:[...ledger.history,entry]}
 }
 
 export function currentAnalysis(ledger) {

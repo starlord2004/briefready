@@ -438,6 +438,14 @@ function renderImpact() {
   const panel = $('impact-preview');
   panel.replaceChildren();
   if (!ledger?.pending) return;
+  const selected = ledger.pending.changes.filter(change => !change.declined);
+  const skipped = ledger.pending.changes.length - selected.length;
+  $('approve-reply').disabled = !selected.length;
+  $('approve-reply').textContent = skipped ? 'Approve selected (' + selected.length + ')' : 'Approve revision';
+  if (!selected.length) {
+    panel.append(el('p','Select a change to preview it, or reject the entire reply.'));
+    return;
+  }
   const next = projectedScope(decide(ledger, true));
   const changes = el('ul');
   function line(label, text) {
@@ -474,6 +482,7 @@ function renderImpact() {
   const message = [
     'Could you confirm the following proposed scope changes?',
     ...ledger.pending.changes.map(change => {
+      if (change.declined) return '- Deferred for discussion: ' + change.title;
       if (change.after.status !== 'CONFIRMED') return '- Still to clarify: ' + change.title;
       if (change.kind === 'removal') return '- Outside scope: ' + (change.before?.title || change.title);
       if (change.before?.status === 'CONFIRMED') return '- Replace “' + change.before.title + '” with “' + change.title + '”.';
@@ -494,6 +503,20 @@ function renderImpact() {
 function renderRevision() {
   renderImpact();
   const pending=ledger.pending;
+  $('scope-options').hidden = !pending || pending.changes.length < 2;
+  $('scope-choices').replaceChildren(...(pending?.changes ?? []).map(change => {
+    const label = el('label');
+    const box = el('input');
+    box.type = 'checkbox';
+    box.checked = !change.declined;
+    box.onchange = () => {
+      change.declined = !box.checked;
+      renderImpact();
+      persistDraft();
+    };
+    label.append(box, el('span',displayName(change.kind) + ' · ' + change.title));
+    return label;
+  }));
   $('example-reply').hidden = result.originalRequest !== samples.bakery || Boolean(questionId || pending || ledger.history.length || revisionBusy || $('reply').value);
   $('revision-storage').textContent=identity?'Save the project to keep this revision in your encrypted profile.':'Starting a clarification saves this guest draft unencrypted in this browser. New request clears the draft.';
   $('revision-review').hidden=!pending;
@@ -508,13 +531,14 @@ function renderRevision() {
   const entries=ledger.history.map((entry,i)=>{
     const item=el('details');
     item.append(el('summary','Revision '+(i+1)+' · '+displayName(entry.status)),el('blockquote',entry.text),...showChanges(entry.changes));
+    if (entry.declined?.length) item.append(el('h4','Deferred for discussion'), ...showChanges(entry.declined));
     return item;
   });
   $('revision-history').replaceChildren(...(entries.length?entries.reverse():[el('p','No decisions recorded yet.')]));
 }
 $('example-reply').onclick=()=>{
   if ($('reply').value) return;
-  $('reply').value='Exclude online payments.';
+  $('reply').value='Please drop online payments. Add a newsletter signup.';
   $('reply').dispatchEvent(new Event('input',{bubbles:true}));
   $('preview-reply').focus();
 };
@@ -548,7 +572,9 @@ function reviewRevision(approve) {
   if(!ledger?.pending || busy) return;
   const previous=result, notes=$('notes').value;
   const custom=$('brief').value!==previous.generatedBrief ? $('brief').value : undefined;
-  ledger=decide(ledger,approve);
+  const reviewed = decide(ledger,approve);
+  if (reviewed === ledger) return;
+  ledger=reviewed;
   if (approve) result = projectedScope(ledger);
   questionId=null; $('reply').value='';
   const baseline=reviewBaseline;

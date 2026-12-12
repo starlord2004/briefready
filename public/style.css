@@ -29,3 +29,11 @@
 #impact-preview strong { font-size: .84rem; color: #195f49; }
 #impact-preview .confirmation-text { white-space: pre-wrap; line-height: 1.6; margin: 12px 0; }
 #impact-preview summary { cursor: pointer; font-weight: 650; }
+#scope-options {min-width:0;margin:18px 0;padding:0;border:0}
+#scope-options legend {font-size:1.08rem;font-weight:700;margin-bottom:10px}
+#scope-choices label {display:flex;align-items:center;gap:12px;cursor:pointer;padding:14px;border:1px solid #c9d2ce;border-radius:10px;margin:6px 0;transition:background .18s ease}
+#scope-choices input {width:19px;height:19px;flex:none;accent-color:#126148}
+#scope-choices label:has(:checked) {background:#e5f4ea;border-color:#599479}
+#scope-choices label:has(:not(input):last-child) span {overflow-wrap:anywhere}
+#scope-choices label:has(input:not(:checked)) span::after {content:" · Deferred";color:#79521e}
+#scope-options[hidden]{display:none}
