@@ -1,6 +1,6 @@
 # BriefReady
 
-[Open the live project](https://starlord2004.github.io/briefready/). Select **Try the sample** or paste your own request. GitHub Pages serves the browser edition from docs/. The optional Groq adapter is available when running the Node edition separately.
+[Open the live project](https://starlord2004.github.io/briefready/). Select **Try a client scope change** or paste your own request. GitHub Pages serves the browser edition from docs/. The optional Groq adapter is available when running the Node edition separately.
 
 BriefReady helps freelancers and small teams turn a client message into an editable scope brief. Open the workspace, choose a sample or paste a request, and select **Analyze request**. Inspect the original quotation behind a finding, review exclusions and open decisions, edit the draft, and copy the brief, checklist or questions separately. Markdown export and opt-in browser history are available.
 

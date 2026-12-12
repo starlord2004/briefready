@@ -36,9 +36,12 @@ async function exercise(width, offline) {
     page.on('pageerror', error => errors.push(error.message));
     page.on('request', req => { if (/^https?:/.test(req.url())) requests.push(req.url()); });
     await page.goto(offline ? new URL('../Start.html', import.meta.url).href : origin);
-    await page.getByRole('link', {name:'Analyze a request'}).click();
-    await page.locator('#source').fill(request);
-    await page.locator('#analyze').click();
+    await page.getByRole('link', {name:'Try a client scope change'}).click();
+    await page.locator('#brief').waitFor();
+    assert.equal(await page.locator('#source').inputValue(),request);
+    await page.getByRole('link',{name:'Review a clarification'}).click();
+    await page.getByRole('button',{name:'Use sample client reply'}).click();
+    assert.equal(await page.locator('#reply').inputValue(),reversal);
     await page.locator('#brief').waitFor();
     const checklist = page.locator('#checklist');
     const history = page.locator('#revision-history');

@@ -4,6 +4,7 @@ let ledger, questionId, revisionBusy = false;
 const $ = id => document.getElementById(id);
 const requestService = window.briefReadyRequest ?? window.fetch.bind(window);
 const samples = {
+  bakery: 'Build a bakery website. Include online payments.',
   web: 'Build a modern five-page website with a contact form. Maybe add online payments. Need it ASAP. No user accounts.',
   vague: 'Build a modern website for my business. Keep it simple and deliver it ASAP.',
   store: 'We need an online store with customer login and online payments. It should look modern and work on mobile. We have not decided which payment provider to use.',
@@ -295,11 +296,8 @@ $('new').onclick = () => {
 };
 updateSource();
 
-if (new URLSearchParams(location.search).get('sample') === 'web') {
-  $('sample').value = 'web';
-  $('sample').dispatchEvent(new Event('change'));
-  $('input-form').requestSubmit();
-}
+const launchSample = new URLSearchParams(location.search).get('sample');
+
 
 
 
@@ -423,6 +421,7 @@ function showChanges(changes) {
 }
 function renderRevision() {
   const pending=ledger.pending;
+  $('example-reply').hidden = result.originalRequest !== samples.bakery || Boolean(questionId || pending || ledger.history.length || revisionBusy || $('reply').value);
   $('revision-storage').textContent=identity?'Save the project to keep this revision in your encrypted profile.':'Starting a clarification saves this guest draft unencrypted in this browser. New request clears the draft.';
   $('revision-review').hidden=!pending;
   $('reply').disabled=Boolean(pending) || revisionBusy;
@@ -440,6 +439,13 @@ function renderRevision() {
   });
   $('revision-history').replaceChildren(...(entries.length?entries.reverse():[el('p','No decisions recorded yet.')]));
 }
+$('example-reply').onclick=()=>{
+  if ($('reply').value) return;
+  $('reply').value='Exclude online payments.';
+  $('reply').dispatchEvent(new Event('input',{bubbles:true}));
+  $('preview-reply').focus();
+};
+$('reply').addEventListener('input',()=>{ if(ledger) renderRevision(); });
 $('cancel-answer').onclick=()=>{questionId=null; renderRevision();persistDraft();};
 $('studio').addEventListener('input',persistDraft);
 $('studio').addEventListener('change',persistDraft);
@@ -488,9 +494,15 @@ $('approve-reply').onclick=()=>reviewRevision(true);
 $('reject-reply').onclick=()=>reviewRevision(false);
 try {
   const saved=JSON.parse(localStorage.getItem(draftKey));
-  if(saved?.ledger?.version===1 && !busy && !location.search.includes('sample=')) {
+  if(saved?.ledger?.version===1 && !busy && (!launchSample || (performance.getEntriesByType('navigation')[0]?.type === 'reload' && saved.result.originalRequest === samples[launchSample]))) {
     ledger=saved.ledger; result=saved.result; questionId=saved.questionId; savedId=saved.savedId;
     $('source').value=result.originalRequest; $('reply').value=saved.reply ?? '';
     render(saved.brief,saved.notes);
   }
 } catch { notice('Unable to restore the guest revision. Start a new request.'); }
+
+if (!ledger && (launchSample === 'web' || launchSample === 'bakery')) {
+  $('sample').value = launchSample;
+  $('sample').dispatchEvent(new Event('change'));
+  $('input-form').requestSubmit();
+}
