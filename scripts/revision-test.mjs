@@ -9,7 +9,7 @@ const reversal = 'Exclude online payments.';
 const server = createApp();
 server.listen(0, '127.0.0.1');
 await once(server, 'listening');
-const origin = 'http://127.0.0.1:' + server.address().port;
+const origin = process.env.RELEASE_URL || 'http://127.0.0.1:' + server.address().port;
 let browser;
 
 async function preview(page, reply) {
@@ -50,6 +50,28 @@ async function exercise(width, offline) {
     const originalChecklist = await checklist.innerText();
     assert.match(originalChecklist, /payments/i);
 
+
+    await preview(page,'Move online payments to phase 2.');
+    assert.match(await changes.innerText(),/Phase conflict/i);
+    assert.equal(await changes.getByRole('button').count(),2);
+    assert.match(await checklist.innerText(),/payments/i);
+    await page.locator('#approve-reply').click();
+    await page.reload();
+    await page.locator('#brief').waitFor();
+    assert.doesNotMatch(await checklist.innerText(),/payments/i);
+    assert.match(await page.locator('#brief').inputValue(),/phase 2/i);
+    const pageQuestion = page.locator('#questions li').filter({has:page.locator('textarea[aria-label]')});
+    const fields = await pageQuestion.locator('textarea').evaluateAll(nodes=>nodes.map(node=>node.value));
+    const index = fields.findIndex(text=>text.includes('Which pages'));
+    assert.ok(index>=0);
+    await pageQuestion.nth(index).locator('.answer-question').click();
+    await preview(page,'Home, About and Contact.');
+    assert.match(await page.locator('#impact-preview').innerText(),/Navigation structure/);
+    await page.locator('#approve-reply').click();
+    assert.match(await history.textContent(),/Navigation structure/);
+    await page.goto(offline ? new URL('../Start.html',import.meta.url).href : origin);
+    await page.getByRole('link',{name:'Try a client scope change'}).click();
+    await page.locator('#brief').waitFor();
     await preview(page,mixed);
     const choices = page.locator('#scope-choices input');
     await choices.first().uncheck();
@@ -134,7 +156,7 @@ async function exercise(width, offline) {
 
 try {
   browser = await chromium.launch(process.env.BROWSER_PATH ? {executablePath:process.env.BROWSER_PATH} : {});
-  for (const offline of [false, true]) {
+  for (const offline of (process.env.RELEASE_URL ? [false] : [false, true])) {
     for (const width of [1440, 390]) await exercise(width, offline);
   }
 } finally {

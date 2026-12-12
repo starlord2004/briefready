@@ -1,4 +1,4 @@
-import {createLedger, propose, decide, currentAnalysis} from './revision.js';
+import {createLedger, downstreamTitles, propose, decide, currentAnalysis} from './revision.js';
 const launch = new URLSearchParams(location.search);
 const launchSample = !history.state?.blankRequest && ['bakery','web'].includes(launch.get('sample')) ? launch.get('sample') : null;
 let walkthrough = launchSample === 'bakery' && /^[01]{2}$/.test(launch.get('review')) ? launch.get('review') : null;
@@ -208,7 +208,7 @@ function render(editedBrief,notes='') {
     label.append(check,'Reviewed');
     li.append(el('small',displayName(q.category) + ' · Priority score ' + q.priority,'question-score'),
       field,el('small',q.reason),label);
-    const impacts = (q.relatedRequirementIds ?? []).slice(1).map(id=>result.requirements.find(r=>r.id===id)?.title).filter(Boolean);
+    const impacts = downstreamTitles(result.requirements.find(r => 'q-'+r.id === q.id),result.requirements);
     li.append(el('small',impacts.length ? 'Downstream decisions · ' + impacts.join(' · ') : 'No downstream decisions recorded.', 'question-impact'));
     const answer = button('Answer this question', () => {
       if (ledger.pending) return notice('Review the pending clarification first.');
@@ -481,6 +481,7 @@ function showChanges(changes) {
   return changes.map(change => {
     const article=el('article');
     article.append(el('small',displayName(change.kind)),el('h4',change.title),el('p',change.reason));
+    if(change.affected?.length) article.append(el('p','Affected decisions · ' + change.affected.join(' · ')));
     if(change.before) article.append(el('p','Previous scope · '+change.before.title));
     for(const ev of change.after.evidence.filter(e=>e.verificationStatus==='VERIFIED'))
       article.append(button('“'+ev.quote+'” ↗',()=>highlight(ev,change.after.status)));
@@ -533,6 +534,10 @@ function renderImpact() {
     item.append(el('strong', label), el('span', text));
     changes.append(item);
   }
+  for (const change of selected) {
+    if (change.affected?.length) line('Affected decisions',change.affected.join(' · '));
+    if (change.after.deferredSubject) line('Later release',change.title);
+  }
   for (const task of result.checklist) {
     const replacement = next.checklist.find(item => item.id === task.id);
     if (!replacement) line(task.completed ? 'Remove completed work' : 'Remove', task.title);
@@ -564,6 +569,7 @@ function renderImpact() {
     ...ledger.pending.changes.map(change => {
       if (change.declined) return '- Deferred for discussion: ' + change.title;
       if (change.after.status !== 'CONFIRMED') return '- Still to clarify: ' + change.title;
+      if (change.after.deferredSubject) return '- Outside this release: ' + change.title;
       if (change.kind === 'removal') return '- Outside scope: ' + (change.before?.title || change.title);
       if (change.before?.status === 'CONFIRMED') return '- Replace “' + change.before.title + '” with “' + change.title + '”.';
       return '- Include: ' + change.title;

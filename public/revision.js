@@ -11,7 +11,7 @@ const sameSubject = (left, right) => {
     .replace(/^(?:log[ -]?in|authentication|user accounts?)$/, 'login')
     .replace(/^(?:online |card )?payments?$/, 'payment')
     .replace(/^(?:\w+[ -]page )(?=.*website)/, '')
-  return subject(left.title) === subject(right.title)
+  return subject(left.deferredSubject ?? left.title) === subject(right.deferredSubject ?? right.title)
 }
 
 function differentCommitment(before, after) {
@@ -46,9 +46,17 @@ function applied(ledger) {
 
 function contextualReply(text, target, current) {
   const phrase = text.trim().replace(/[.!]$/, '').trim()
+  if (target?.title === 'Page list' && /^(?:home|about(?: us)?|contact(?: us)?|services|pricing|portfolio|shop|blog|faq|products|gallery)(?:(?:,\s*(?:and\s+)?|\s+and\s+)(?:home|about(?: us)?|contact(?: us)?|services|pricing|portfolio|shop|blog|faq|products|gallery))+$/i.test(phrase)) {
+    const start = text.indexOf(phrase)
+    return {...target,id:'answer-'+target.id,title:'Pages: '+phrase,description:phrase,origin:'SOURCE',
+      modality:'REQUIRED',status:'CONFIRMED',question:undefined,explanation:'Explicit page list supplied for the selected decision.',
+      evidence:[{quote:phrase,start,end:start+phrase.length,verificationStatus:'VERIFIED',verificationReason:'Exact answer span.'}]}
+  }
   const removed = /^(?:(?:please |let['’]s )?(?:remove|drop)|we no longer need) (?:the )?([\w -]+)$/i.exec(phrase)
-  const removedItem = removed && current.find(r => r.status === 'CONFIRMED' && r.modality === 'REQUIRED' &&
-    normalize(r.title) === normalize(removed[1]) && ['Functional requirements','Deliverables'].includes(r.category))
+  const takeOff = /^(?:please )?take (?:the )?([\w -]+) off (?:the |our )?(?:list|checklist|scope|brief)$/i.exec(phrase)
+  const subject = removed?.[1] ?? takeOff?.[1]
+  const removedItem = subject && current.find(r => r.status === 'CONFIRMED' && r.modality === 'REQUIRED' &&
+    normalize(r.title) === normalize(subject) && ['Functional requirements','Deliverables'].includes(r.category))
   const budgetAnswer = target?.category === 'Budget' && /^(?:[$£€₹]|(?:USD|EUR|GBP|INR)\s+)\s*\d[\d,]*(?:\.\d{1,2})?(?:\s+(?:total|maximum))?$/i.test(phrase)
   const dateAnswer = target?.category === 'Timeline' && /^\d{4}-\d{2}-\d{2}$/.test(phrase) &&
     !Number.isNaN(Date.parse(phrase)) && new Date(phrase).toISOString().startsWith(phrase)
@@ -61,6 +69,14 @@ function contextualReply(text, target, current) {
     modality:removedItem ? 'NEGATED' : 'REQUIRED',status:'CONFIRMED',question:undefined,explanation,verificationNotes:[explanation],
     evidence:[{quote:phrase,start,end:start+phrase.length,verificationStatus:'VERIFIED',verificationReason:'Exact reply span.'}]}
 }
+export function downstreamTitles(requirement, requirements) {
+  if (!requirement) return []
+  const titles = requirements.filter(item => item.id !== requirement.id && item.status !== 'CONFIRMED' &&
+    requirement.downstream?.includes(item.category)).map(item => item.title)
+  if (requirement.title === 'Page list') titles.unshift('Navigation structure')
+  return [...new Set(titles)]
+}
+
 export function propose(ledger, replyAnalysis, questionId = null) {
   const text = replyAnalysis?.originalRequest
   const lastAccepted = ledger.history.findLast(row => row.status === 'approved')
@@ -95,15 +111,18 @@ export function propose(ledger, replyAnalysis, questionId = null) {
     }
     const superseded = targeted && confirmed ? candidates.filter(r => r.id !== previous?.id && r.impact === 'CRITICAL' && r.status === 'UNCLEAR') : []
     const conflict = superseded.length > 0 || Boolean(previous && previous.status === 'CONFIRMED' && differentCommitment(previous,after)) || row.impact === 'CRITICAL'
-    const kind = after.modality === 'NEGATED' && confirmed ? 'removal' : previous ? 'modification' : 'addition'
-    const reason = conflict ? 'The reply conflicts with earlier scope. Compare both source statements before approving.' :
+    const kind = after.deferredSubject && previous ? 'modification' : after.modality === 'NEGATED' && confirmed ? 'removal' : previous ? 'modification' : 'addition'
+    const reason = after.deferredSubject && conflict ? 'Phase conflict. Move this work out of the current release and preserve the later commitment.' :
+      conflict ? 'The reply conflicts with earlier scope. Compare both source statements before approving.' :
       after.status !== 'CONFIRMED' ? 'Retain the wording as an open decision.' :
       previous?.status === 'MISSING' ? 'The reply supplies a previously missing decision.' :
       existing ? 'The reply supplies additional evidence for this decision.' :
       kind === 'removal' ? 'Record an explicit scope exclusion.' : 'The reply adds a source-backed requirement.'
     if (previous) after.evidence.unshift(...copy(previous.evidence))
     for (const prior of superseded) after.evidence.unshift(...copy(prior.evidence))
-    changes.push({kind,title:after.title,before:previous,after,reason,conflict,superseded})
+    const affected = previous && previous.status !== 'CONFIRMED' && after.status === 'CONFIRMED'
+      ? downstreamTitles(previous,current) : []
+    changes.push({kind,title:after.title,before:previous,after,reason,conflict,superseded,affected})
   }
   if (!changes.length) return ledger
   const resolvedQuestionId = target && changes.some(c => (c.before?.id === target.id || c.superseded.some(r => r.id === target.id)) && c.after.status === 'CONFIRMED') ? questionId : null

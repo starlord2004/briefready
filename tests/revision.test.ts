@@ -112,7 +112,7 @@ test('a reviewer can reconsider a rejection and reverse a later approval',()=>{
 
 test('explicit removal in a mixed reply keeps its own source and conditional requests stay open',()=>{
   const ledger = createLedger(analyze('Build a website. Include online payments.'))
-  for (const reply of ['Please remove online payments.', 'We no longer need online payments.', 'Please drop online payments. Add a newsletter signup.']) {
+  for (const reply of ['Please remove online payments.', 'We no longer need online payments.', 'Take online payments off the list.', 'Please drop online payments. Add a newsletter signup.']) {
     const proposal = propose(ledger,analyze(reply))
     const removal = proposal.pending.changes[0]
     assert.equal(removal.kind,'removal')
@@ -122,4 +122,33 @@ test('explicit removal in a mixed reply keeps its own source and conditional req
   }
   const tentative = propose(ledger,analyze('Maybe remove online payments.'))
   assert.equal(currentAnalysis(decide(tentative,true)).checklist.length,2)
+})
+
+test('later phases retain both quotes and only leave the current checklist on approval',()=>{
+  const initial = analyze('Build a website. Include online payments.')
+  for(const text of ['Move online payments to phase 2.', 'Payments are for a future phase only.', 'Include online payments in phase two.']){
+    const proposal = propose(createLedger(initial),analyze(text))
+    const change = proposal.pending.changes[0]
+    assert.equal(change.kind,'modification')
+    assert.equal(change.conflict,true)
+    assert.equal(change.after.evidence.length,2)
+    assert.equal(currentAnalysis(decide(proposal,false)).checklist.length,2)
+    const accepted = decide(proposal,true)
+    assert.equal(currentAnalysis(accepted).checklist.length,1)
+    assert.equal(currentAnalysis(accepted).exclusions[0].evidence[1].sourceText,text)
+    const restored = decide(propose(accepted,analyze('Include online payments.')),true)
+    assert.equal(currentAnalysis(restored).exclusions.length,0)
+  }
+  assert.equal(analyze('Include checkout in phase 2.').checklist.length,0)
+  assert.equal(analyze('Maybe move checkout to phase 2.').exclusions.length,0)
+})
+
+test('a targeted page list records affected decisions and closes only the intended gap',()=>{
+  const original = analyze('Build a website.')
+  const target = original.questions.find(q=>q.category==='Project scope')!
+  const proposal = propose(createLedger(original),analyze('Home, About and Contact.'),target.id)
+  const accepted = decide(proposal,true)
+  assert.deepEqual(accepted.history[0].changes[0].affected.sort(),['Acceptance criteria','Content owner','Navigation structure'])
+  assert.equal(currentAnalysis(accepted).requirements.find((r:{id:string})=>'q-'+r.id===target.id),undefined)
+  assert.match(currentAnalysis(accepted).generatedBrief,/Home, About and Contact/)
 })

@@ -23,14 +23,15 @@ export interface Requirement {
   verificationNotes: string[]
   impact: Impact
   question?: string
+  deferredSubject?: string
   dependencies: string[]
 }
 export interface Candidate { quote: string; start?: number; end?: number }
 interface Rule { category: string; pattern: RegExp }
 
 const features: Rule[] = [
-  {category:'Deliverables', pattern:/\b(?:(?:[\d]+|one|two|three|four|five|six|seven|eight|nine|ten)[ -]page\s+)?(?:(?:e-commerce|ecommerce|portfolio|business|marketing|landing)\s+)?(?:website|web site|web app(?:lication)?|mobile app(?:lication)?|landing page|dashboard|online store|logo|brand guidelines|API|backend service|automation script|data dictionary|report)\b/gi},
-  {category:'Functional requirements', pattern:/\b(?:contact form|(?:online |card )?payments?|user accounts?|login|log[ -]in|authentication|sign[ -]?up|checkout|shopping cart|search|newsletter(?: sign[ -]?up)?|booking(?: system| form)?|CSV export|(?:push|email|sms) notifications?|product catalog(?:ue)?)\b/gi},
+  {category:'Deliverables', pattern:/\b(?:(?:[\d]+|one|two|three|four|five|six|seven|eight|nine|ten)[ -]page\s+)?(?:(?:e-commerce|ecommerce|portfolio|business|marketing|landing)\s+)?(?:(?:brochure|bilingual|multilingual|portfolio|business|marketing|e-commerce|ecommerce) (?:site|website)|website|web site|web app(?:lication)?|mobile app(?:lication)?|landing page|dashboard|online store|logo|brand guidelines|API|backend service|automation script|data dictionary|report)\b/gi},
+  {category:'Functional requirements', pattern:/\b(?:contact form|(?:online |card )?payments?|user accounts?|login|log[ -]in|authentication|sign[ -]?up|checkout|shopping cart|search|newsletter(?: sign[ -]?up)?|(?:booking|reservation)(?: system| form| calendar)?|CSV export|(?:push|email|sms) notifications?|product catalog(?:ue)?)\b/gi},
 ]
 const vague = /\b(?:modern|simple|clean|professional|user-friendly|fast|scalable|secure|affordable|ASAP|quickly|soon|high quality|similar to|like Amazon)\b/gi
 const deadline = /\b(?:deadline|due|deliver(?:y)?|launch|finish|complete|go live|ready)\b.*?\b(?:\d{4}-\d{2}-\d{2}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2}(?:,?\s+\d{4})?|(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)|\d+\s+(?:days?|weeks?|months?))\b/i
@@ -106,12 +107,21 @@ function requirement(title:string, category:string, status:Status, modality:Moda
 
 function detectType(source:string):string {
   const types: [RegExp,string][] = [
-    [/\be-?commerce|\bonline store\b/i,'E-commerce platform'],[/\bwebsite|\bweb site|\blanding page/i,'Business website'],
+    [/\be-?commerce|\bonline store\b/i,'E-commerce platform'],[/\bwebsite|\bweb site|\blanding page|\b(?:brochure|bilingual|multilingual|portfolio|business|marketing) site\b/i,'Business website'],
     [/\bmobile app/i,'Mobile application'],[/\bweb app/i,'Web application'],[/\bapi\b|\bbackend/i,'API or backend service'],
     [/\blogo\b|\bbrand identity/i,'Branding or design project'],[/\banalytics|\bdashboard/i,'Data and analytics project'],
     [/\bautomat/i,'Automation project'],
   ]
   return types.find(([re])=>re.test(source))?.[1] ?? 'Unknown project type'
+}
+
+// Match an entire future-phase instruction. A tentative or compound sentence still needs review.
+function deferredFeature(clause:string) {
+  const match = /^(?:please )?(?:(?:move|defer|push|postpone|save|include|add) )?(?:the )?(.+?)\s+(?:(?:is|are|will be|should be|can wait) )?(?:only )?(?:to|until|for|in) (?:a |the )?(?:phase (?:[2-9]\d*|1\d+|two|three|four)|(?:future|next|later|second|third) (?:phase|release|version))(?: only)?$/i.exec(clause)
+  if (!match) return
+  const subject = match[1]!
+  const rule = features.find(feature => new RegExp('^(?:'+feature.pattern.source+')$','i').test(subject))
+  if (rule) return {subject, category:rule.category}
 }
 
 function extract(source:string):Requirement[] {
@@ -121,6 +131,12 @@ function extract(source:string):Requirement[] {
     function add(quote:string,offset:number,category:string,status:Status,modality:Modality,why:string) {
       const evidence=verifyEvidence(source,{quote,start:base+offset,end:base+offset+quote.length})
       items.push(requirement(quote,category,status,modality,[evidence],why))
+    }
+    const deferred = deferredFeature(clause)
+    if (deferred) {
+      add(clause,0,deferred.category,'CONFIRMED','NEGATED','Deferred beyond the current release. Keep the original phase instruction for future planning.')
+      items[items.length-1]!.deferredSubject = deferred.subject
+      continue
     }
     const excluded = explicitScopeExclusion(clause) || /^(?:no\s+(?!issues?|objections?|problems?|reason|restrictions?|limit|deadline|concerns?|decision|mention)|exclude\s+|do not (?:include|add|implement|build|enable)\s+)/i.test(clause) ||
       /^[\w -]+ (?:is|are) not (?:needed|required)\b/i.test(clause)
@@ -132,7 +148,8 @@ function extract(source:string):Requirement[] {
     const metaText=(websitePageList.test(clause)||pageList.test(clause))?clause.replace(/(?:,\s*|\band\s+)About(?=\s*,|\s+and\b|$)/g,', page'):clause
     const unsafe = (unsafeContext.test(context) && !(/^do not (?:include|add|implement|build|enable)\s+[^,]+$/i.test(clause) || /^[\w -]+ (?:is|are) not (?:needed|required)$/i.test(clause))) ||
       mixed || clause.includes('?') || /\S\s+no\s+/i.test(clause) || metaContext.test(metaText.replace(/^exclude\s+/i,''))
-    const uncertain = unsafe || !['REQUIRED','NEGATED'].includes(modality)
+    const ambiguousPhase = /\b(?:phase\s+(?:[2-9]\d*|two|three)|(?:later|future|next|second) (?:phase|release))\b/i.test(clause)
+    const uncertain = unsafe || ambiguousPhase || !['REQUIRED','NEGATED'].includes(modality)
     let found = false
     for(const rule of features) for(const match of clause.matchAll(rule.pattern)) {
       found=true
@@ -215,7 +232,7 @@ function flagConflicts(items:Requirement[]) {
     for(const neg of group.filter(r=>r.modality==='NEGATED')) {
       for(const pos of group.filter(r=>r.modality==='REQUIRED')) {
         const words=pos.title.toLowerCase()
-        if(neg.title.toLowerCase().includes(words) || (/log[ -]?in|accounts?|authentication/i.test(words) && /log[ -]?in|accounts?|authentication/i.test(neg.title))) flag([neg,pos])
+        if(neg.title.toLowerCase().includes(words) || (neg.deferredSubject && /^(?:online |card )?payments?$/i.test(neg.deferredSubject) && /^(?:online |card )?payments?$/i.test(words)) || (/log[ -]?in|accounts?|authentication/i.test(words) && /log[ -]?in|accounts?|authentication/i.test(neg.title))) flag([neg,pos])
       }
     }
   }

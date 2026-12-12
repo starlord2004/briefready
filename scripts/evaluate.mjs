@@ -1,0 +1,57 @@
+import {execFileSync} from 'node:child_process';
+import {readFileSync} from 'node:fs';
+import {stripTypeScriptTypes} from 'node:module';
+import assert from 'node:assert/strict';
+import {analyze} from '../lib/engine.ts';
+import {createLedger,propose,decide,currentAnalysis} from '../public/revision.js';
+
+const baseline = execFileSync('git',['show','b962ce7:lib/engine.ts'],{encoding:'utf8'});
+const source = Buffer.from(stripTypeScriptTypes(baseline)).toString('base64');
+const round2 = await import('data:text/javascript;base64,'+source);
+const suite = JSON.parse(readFileSync(process.argv[2] || new URL('./review-cases.json',import.meta.url),'utf8'));
+const {requests,events} = suite;
+assert.equal(new Set(requests.map(row=>row[0])).size,requests.length);
+const percent = (n,d) => d ? Math.round(1000*n/d)/10 : null;
+
+function evaluate(engine) {
+  let predicted=0, expected=0, matched=0, valid=0, records=0, hits=0, blockers=0;
+  const misses=[];
+  for (const [input,labels,criticalCategory] of requests) {
+    const result=engine(input);
+    const actual=result.checklist.map(item=>item.title.toLowerCase());
+    const overlap=new Set(actual.filter(value=>labels.includes(value))).size;
+    expected+=labels.length;
+    predicted+=actual.length;
+    matched+=overlap;
+    for (const item of result.requirements.filter(r=>r.status==='CONFIRMED')) {
+      records++;
+      if (item.evidence.length && item.evidence.every(e=>e.start>=0 && e.end<=input.length &&
+          e.end>e.start && input.slice(e.start,e.end)===e.quote)) valid++;
+    }
+    const hit=!criticalCategory || result.questions.slice(0,3).some(q=>q.category===criticalCategory);
+    if (criticalCategory) {
+      blockers++;
+      if (hit) hits++;
+    }
+    if (overlap!==labels.length || overlap!==actual.length || !hit) misses.push({input,labels,actual,criticalCategory,hit});
+  }
+  return {expected,predicted,matched,unsupported:predicted-matched,precision:percent(matched,predicted),
+    recall:percent(matched,expected),valid,records,spanValidity:percent(valid,records),hits,blockers,topThree:percent(hits,blockers),misses};
+}
+
+let correct=0, retained=0;
+const errors=[];
+for (const [input,reply,label] of events) {
+  const before=analyze(input);
+  const proposal=propose(createLedger(before),analyze(reply));
+  const changes=proposal.pending?.changes ?? [];
+  if (changes.length===1 && changes[0].kind===label) correct++;
+  else errors.push({input,reply,label,actual:changes.map(c=>c.kind)});
+  const reviewed=JSON.parse(JSON.stringify(decide(proposal,true)));
+  const output=currentAnalysis(reviewed);
+  if (changes.length && JSON.stringify(reviewed.original)===JSON.stringify(before) &&
+    output.originalRequest===input && changes.every(c=>c.after.evidence.every(e=>
+      (e.sourceText ?? input).slice(e.start,e.end)===e.quote))) retained++;
+}
+console.log(JSON.stringify({labels:suite.provenance,count:requests.length,round2:evaluate(round2.analyze),
+  round3:evaluate(analyze),events:events.length,correct,accuracy:percent(correct,events.length),retained,errors},null,2));

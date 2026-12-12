@@ -894,8 +894,8 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
 
   // lib/engine.ts
   var features = [
-    { category: "Deliverables", pattern: /\b(?:(?:[\d]+|one|two|three|four|five|six|seven|eight|nine|ten)[ -]page\s+)?(?:(?:e-commerce|ecommerce|portfolio|business|marketing|landing)\s+)?(?:website|web site|web app(?:lication)?|mobile app(?:lication)?|landing page|dashboard|online store|logo|brand guidelines|API|backend service|automation script|data dictionary|report)\b/gi },
-    { category: "Functional requirements", pattern: /\b(?:contact form|(?:online |card )?payments?|user accounts?|login|log[ -]in|authentication|sign[ -]?up|checkout|shopping cart|search|newsletter(?: sign[ -]?up)?|booking(?: system| form)?|CSV export|(?:push|email|sms) notifications?|product catalog(?:ue)?)\b/gi }
+    { category: "Deliverables", pattern: /\b(?:(?:[\d]+|one|two|three|four|five|six|seven|eight|nine|ten)[ -]page\s+)?(?:(?:e-commerce|ecommerce|portfolio|business|marketing|landing)\s+)?(?:(?:brochure|bilingual|multilingual|portfolio|business|marketing|e-commerce|ecommerce) (?:site|website)|website|web site|web app(?:lication)?|mobile app(?:lication)?|landing page|dashboard|online store|logo|brand guidelines|API|backend service|automation script|data dictionary|report)\b/gi },
+    { category: "Functional requirements", pattern: /\b(?:contact form|(?:online |card )?payments?|user accounts?|login|log[ -]in|authentication|sign[ -]?up|checkout|shopping cart|search|newsletter(?: sign[ -]?up)?|(?:booking|reservation)(?: system| form| calendar)?|CSV export|(?:push|email|sms) notifications?|product catalog(?:ue)?)\b/gi }
   ];
   var vague = /\b(?:modern|simple|clean|professional|user-friendly|fast|scalable|secure|affordable|ASAP|quickly|soon|high quality|similar to|like Amazon)\b/gi;
   var deadline = /\b(?:deadline|due|deliver(?:y)?|launch|finish|complete|go live|ready)\b.*?\b(?:\d{4}-\d{2}-\d{2}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2}(?:,?\s+\d{4})?|(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)|\d+\s+(?:days?|weeks?|months?))\b/i;
@@ -977,7 +977,7 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
   function detectType(source) {
     const types = [
       [/\be-?commerce|\bonline store\b/i, "E-commerce platform"],
-      [/\bwebsite|\bweb site|\blanding page/i, "Business website"],
+      [/\bwebsite|\bweb site|\blanding page|\b(?:brochure|bilingual|multilingual|portfolio|business|marketing) site\b/i, "Business website"],
       [/\bmobile app/i, "Mobile application"],
       [/\bweb app/i, "Web application"],
       [/\bapi\b|\bbackend/i, "API or backend service"],
@@ -987,6 +987,13 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
     ];
     return types.find(([re]) => re.test(source))?.[1] ?? "Unknown project type";
   }
+  function deferredFeature(clause) {
+    const match = /^(?:please )?(?:(?:move|defer|push|postpone|save|include|add) )?(?:the )?(.+?)\s+(?:(?:is|are|will be|should be|can wait) )?(?:only )?(?:to|until|for|in) (?:a |the )?(?:phase (?:[2-9]\d*|1\d+|two|three|four)|(?:future|next|later|second|third) (?:phase|release|version))(?: only)?$/i.exec(clause);
+    if (!match) return;
+    const subject = match[1];
+    const rule = features.find((feature) => new RegExp("^(?:" + feature.pattern.source + ")$", "i").test(subject));
+    if (rule) return { subject, category: rule.category };
+  }
   function extract(source) {
     const items = [];
     for (const { clause, base } of clauses(source)) {
@@ -995,6 +1002,12 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
         items.push(requirement(quote, category, status, modality2, [evidence], why));
       };
       var add = add2;
+      const deferred = deferredFeature(clause);
+      if (deferred) {
+        add2(clause, 0, deferred.category, "CONFIRMED", "NEGATED", "Deferred beyond the current release. Keep the original phase instruction for future planning.");
+        items[items.length - 1].deferredSubject = deferred.subject;
+        continue;
+      }
       const excluded = explicitScopeExclusion(clause) || /^(?:no\s+(?!issues?|objections?|problems?|reason|restrictions?|limit|deadline|concerns?|decision|mention)|exclude\s+|do not (?:include|add|implement|build|enable)\s+)/i.test(clause) || /^[\w -]+ (?:is|are) not (?:needed|required)\b/i.test(clause);
       const modalContext = clause.replace(dateToken, " ");
       const modality = conditional.test(clause) ? "CONDITIONAL" : optional.test(modalContext) ? "OPTIONAL" : preference.test(clause) ? "PREFERENCE" : excluded ? "NEGATED" : "REQUIRED";
@@ -1002,7 +1015,8 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
       const mixed = /\b(?:but|except|however|also include|instead|or)\b|,\s*(?:include|build|add|no|without)\b/i.test(context);
       const metaText = websitePageList.test(clause) || pageList.test(clause) ? clause.replace(/(?:,\s*|\band\s+)About(?=\s*,|\s+and\b|$)/g, ", page") : clause;
       const unsafe = unsafeContext.test(context) && !(/^do not (?:include|add|implement|build|enable)\s+[^,]+$/i.test(clause) || /^[\w -]+ (?:is|are) not (?:needed|required)$/i.test(clause)) || mixed || clause.includes("?") || /\S\s+no\s+/i.test(clause) || metaContext.test(metaText.replace(/^exclude\s+/i, ""));
-      const uncertain = unsafe || !["REQUIRED", "NEGATED"].includes(modality);
+      const ambiguousPhase = /\b(?:phase\s+(?:[2-9]\d*|two|three)|(?:later|future|next|second) (?:phase|release))\b/i.test(clause);
+      const uncertain = unsafe || ambiguousPhase || !["REQUIRED", "NEGATED"].includes(modality);
       let found = false;
       for (const rule of features) for (const match of clause.matchAll(rule.pattern)) {
         found = true;
@@ -1090,7 +1104,7 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
       for (const neg of group.filter((r) => r.modality === "NEGATED")) {
         for (const pos of group.filter((r) => r.modality === "REQUIRED")) {
           const words = pos.title.toLowerCase();
-          if (neg.title.toLowerCase().includes(words) || /log[ -]?in|accounts?|authentication/i.test(words) && /log[ -]?in|accounts?|authentication/i.test(neg.title)) flag([neg, pos]);
+          if (neg.title.toLowerCase().includes(words) || neg.deferredSubject && /^(?:online |card )?payments?$/i.test(neg.deferredSubject) && /^(?:online |card )?payments?$/i.test(words) || /log[ -]?in|accounts?|authentication/i.test(words) && /log[ -]?in|accounts?|authentication/i.test(neg.title)) flag([neg, pos]);
         }
       }
     }
@@ -1235,7 +1249,7 @@ var sameSubject = (left, right) => {
   if (left.category !== right.category) return false;
   if (["Budget", "Timeline"].includes(left.category)) return true;
   const subject = (title) => normalize(title).replace(/^(?:maybe |possibly |optionally |consider )(?:add(?:ing)? |includ(?:e|ing) |enable |implement )?/, "").replace(/^(?:no |exclude |do not (?:include|add|implement|build|enable) )/, "").replace(/ (?:is|are) (?:excluded|out of scope|not required|not needed)$/, "").replace(/^(?:log[ -]?in|authentication|user accounts?)$/, "login").replace(/^(?:online |card )?payments?$/, "payment").replace(/^(?:\w+[ -]page )(?=.*website)/, "");
-  return subject(left.title) === subject(right.title);
+  return subject(left.deferredSubject ?? left.title) === subject(right.deferredSubject ?? right.title);
 };
 function differentCommitment(before, after) {
   if (before.modality !== after.modality) return true;
@@ -1267,8 +1281,25 @@ function applied(ledger2) {
 }
 function contextualReply(text, target, current) {
   const phrase = text.trim().replace(/[.!]$/, "").trim();
+  if (target?.title === "Page list" && /^(?:home|about(?: us)?|contact(?: us)?|services|pricing|portfolio|shop|blog|faq|products|gallery)(?:(?:,\s*(?:and\s+)?|\s+and\s+)(?:home|about(?: us)?|contact(?: us)?|services|pricing|portfolio|shop|blog|faq|products|gallery))+$/i.test(phrase)) {
+    const start2 = text.indexOf(phrase);
+    return {
+      ...target,
+      id: "answer-" + target.id,
+      title: "Pages: " + phrase,
+      description: phrase,
+      origin: "SOURCE",
+      modality: "REQUIRED",
+      status: "CONFIRMED",
+      question: void 0,
+      explanation: "Explicit page list supplied for the selected decision.",
+      evidence: [{ quote: phrase, start: start2, end: start2 + phrase.length, verificationStatus: "VERIFIED", verificationReason: "Exact answer span." }]
+    };
+  }
   const removed = /^(?:(?:please |let['’]s )?(?:remove|drop)|we no longer need) (?:the )?([\w -]+)$/i.exec(phrase);
-  const removedItem = removed && current.find((r) => r.status === "CONFIRMED" && r.modality === "REQUIRED" && normalize(r.title) === normalize(removed[1]) && ["Functional requirements", "Deliverables"].includes(r.category));
+  const takeOff = /^(?:please )?take (?:the )?([\w -]+) off (?:the |our )?(?:list|checklist|scope|brief)$/i.exec(phrase);
+  const subject = removed?.[1] ?? takeOff?.[1];
+  const removedItem = subject && current.find((r) => r.status === "CONFIRMED" && r.modality === "REQUIRED" && normalize(r.title) === normalize(subject) && ["Functional requirements", "Deliverables"].includes(r.category));
   const budgetAnswer = target?.category === "Budget" && /^(?:[$£€₹]|(?:USD|EUR|GBP|INR)\s+)\s*\d[\d,]*(?:\.\d{1,2})?(?:\s+(?:total|maximum))?$/i.test(phrase);
   const dateAnswer = target?.category === "Timeline" && /^\d{4}-\d{2}-\d{2}$/.test(phrase) && !Number.isNaN(Date.parse(phrase)) && new Date(phrase).toISOString().startsWith(phrase);
   if (!removedItem && !budgetAnswer && !dateAnswer) return null;
@@ -1289,6 +1320,12 @@ function contextualReply(text, target, current) {
     verificationNotes: [explanation],
     evidence: [{ quote: phrase, start, end: start + phrase.length, verificationStatus: "VERIFIED", verificationReason: "Exact reply span." }]
   };
+}
+function downstreamTitles(requirement, requirements) {
+  if (!requirement) return [];
+  const titles = requirements.filter((item) => item.id !== requirement.id && item.status !== "CONFIRMED" && requirement.downstream?.includes(item.category)).map((item) => item.title);
+  if (requirement.title === "Page list") titles.unshift("Navigation structure");
+  return [...new Set(titles)];
 }
 function propose(ledger2, replyAnalysis, questionId2 = null) {
   const text = replyAnalysis?.originalRequest;
@@ -1322,11 +1359,12 @@ function propose(ledger2, replyAnalysis, questionId2 = null) {
     }
     const superseded = targeted && confirmed ? candidates.filter((r) => r.id !== previous?.id && r.impact === "CRITICAL" && r.status === "UNCLEAR") : [];
     const conflict = superseded.length > 0 || Boolean(previous && previous.status === "CONFIRMED" && differentCommitment(previous, after)) || row.impact === "CRITICAL";
-    const kind = after.modality === "NEGATED" && confirmed ? "removal" : previous ? "modification" : "addition";
-    const reason = conflict ? "The reply conflicts with earlier scope. Compare both source statements before approving." : after.status !== "CONFIRMED" ? "Retain the wording as an open decision." : previous?.status === "MISSING" ? "The reply supplies a previously missing decision." : existing ? "The reply supplies additional evidence for this decision." : kind === "removal" ? "Record an explicit scope exclusion." : "The reply adds a source-backed requirement.";
+    const kind = after.deferredSubject && previous ? "modification" : after.modality === "NEGATED" && confirmed ? "removal" : previous ? "modification" : "addition";
+    const reason = after.deferredSubject && conflict ? "Phase conflict. Move this work out of the current release and preserve the later commitment." : conflict ? "The reply conflicts with earlier scope. Compare both source statements before approving." : after.status !== "CONFIRMED" ? "Retain the wording as an open decision." : previous?.status === "MISSING" ? "The reply supplies a previously missing decision." : existing ? "The reply supplies additional evidence for this decision." : kind === "removal" ? "Record an explicit scope exclusion." : "The reply adds a source-backed requirement.";
     if (previous) after.evidence.unshift(...copy(previous.evidence));
     for (const prior of superseded) after.evidence.unshift(...copy(prior.evidence));
-    changes.push({ kind, title: after.title, before: previous, after, reason, conflict, superseded });
+    const affected = previous && previous.status !== "CONFIRMED" && after.status === "CONFIRMED" ? downstreamTitles(previous, current) : [];
+    changes.push({ kind, title: after.title, before: previous, after, reason, conflict, superseded, affected });
   }
   if (!changes.length) return ledger2;
   const resolvedQuestionId = target && changes.some((c) => (c.before?.id === target.id || c.superseded.some((r) => r.id === target.id)) && c.after.status === "CONFIRMED") ? questionId2 : null;
@@ -1635,7 +1673,7 @@ function render(editedBrief, notes = "") {
       el("small", q.reason),
       label
     );
-    const impacts = (q.relatedRequirementIds ?? []).slice(1).map((id) => result.requirements.find((r) => r.id === id)?.title).filter(Boolean);
+    const impacts = downstreamTitles(result.requirements.find((r) => "q-" + r.id === q.id), result.requirements);
     li.append(el("small", impacts.length ? "Downstream decisions \xB7 " + impacts.join(" \xB7 ") : "No downstream decisions recorded.", "question-impact"));
     const answer = button("Answer this question", () => {
       if (ledger.pending) return notice("Review the pending clarification first.");
@@ -2006,6 +2044,7 @@ function showChanges(changes) {
   return changes.map((change) => {
     const article = el("article");
     article.append(el("small", displayName(change.kind)), el("h4", change.title), el("p", change.reason));
+    if (change.affected?.length) article.append(el("p", "Affected decisions \xB7 " + change.affected.join(" \xB7 ")));
     if (change.before) article.append(el("p", "Previous scope \xB7 " + change.before.title));
     for (const ev of change.after.evidence.filter((e) => e.verificationStatus === "VERIFIED"))
       article.append(button("\u201C" + ev.quote + "\u201D \u2197", () => highlight(ev, change.after.status)));
@@ -2057,6 +2096,10 @@ function renderImpact() {
     item.append(el("strong", label), el("span", text));
     changes.append(item);
   }
+  for (const change of selected) {
+    if (change.affected?.length) line("Affected decisions", change.affected.join(" \xB7 "));
+    if (change.after.deferredSubject) line("Later release", change.title);
+  }
   for (const task of result.checklist) {
     const replacement = next.checklist.find((item) => item.id === task.id);
     if (!replacement) line(task.completed ? "Remove completed work" : "Remove", task.title);
@@ -2086,6 +2129,7 @@ function renderImpact() {
     ...ledger.pending.changes.map((change) => {
       if (change.declined) return "- Deferred for discussion: " + change.title;
       if (change.after.status !== "CONFIRMED") return "- Still to clarify: " + change.title;
+      if (change.after.deferredSubject) return "- Outside this release: " + change.title;
       if (change.kind === "removal") return "- Outside scope: " + (change.before?.title || change.title);
       if (change.before?.status === "CONFIRMED") return "- Replace \u201C" + change.before.title + "\u201D with \u201C" + change.title + "\u201D.";
       return "- Include: " + change.title;

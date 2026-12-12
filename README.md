@@ -75,24 +75,33 @@ Run npm run build. It checks runtime syntax and copies only runtime assets and t
 
 To release via Git, create a repository for this folder, inspect staged files for private data, then push under the team's authorized account. Import it into a Node or Docker hosting service and apply the settings above. In a private browser window test /workspace with a fresh request, click source evidence, edit the draft and copy it. If AI is enabled, test once with consent and once without it. Public hosting and live Groq connectivity require separate verification.
 
-## Round 2 and Round 3
+## Reproduce the Round 3 checks
 
-The Round 1 plan's five-page website example is a usable sample. Its contact form and five-page site can enter the checklist, its optional payments and vague timing require clarification, and its user accounts are an exclusion. Try a completely different request to review coverage.
+Use Node 24.12 or newer and a full Git clone with the Round 2 commit available.
 
-English rules can miss unfamiliar wording, mixed modalities, contradictions and indirect requests. Readiness is a heuristic, and exact source matches alone cannot establish semantic entailment. The current build has no measured pilot outcomes or independently labelled precision/recall benchmark. Team and event details should be confirmed before submission because the two supplied documents differ.
+    git clone https://github.com/starlord2004/briefready.git
+    cd briefready
+    npm ci
+    node scripts/evaluate.mjs
+    npm run build:offline
+    npx playwright install chromium
+    node scripts/revision-test.mjs
+    npm run test:workflow
+    npm start
 
-The Round 3 roadmap covers broader semantic evidence checks with labelled precision/recall evaluation, a dependency graph with interactive reprioritization, and ScopeLedger revision proposals with preserved source provenance and reviewed before/after diffs. Local saves in Round 2 are individual snapshots.
+Try **Build a website. Include online payments.** then **Move payments to phase 2.** Approve and check the brief, both citations and the checklist. Answer the page-list question with **Home, About and Contact.** Check the affected navigation, acceptance and content decisions and the new question order.
 
-Contribution record template: team member | date | actual change | evidence or commit | reviewer.
+The comparison reads the Round 2 engine from commit b962ce7. The source ZIP runs the product but lacks Git history for this comparison. The 50 requests and 20 single-event replies in scripts/review-cases.json are developer-authored regression cases. We tuned rules after observing misses. See [the product report](SUBMISSION.md) for first-pass results, repeat results and independent evaluation gaps.
 
+For a fresh evaluation, run node scripts/evaluate.mjs path/to/labels.json using the same schema. Record provenance. Each request contains the original text, lower-case expected checklist titles and optionally a critical category. Precision and recall use exact title matching. Unsupported counts excess predictions. Span validity checks all citations on each confirmed record. The top-three metric checks categories, a proxy for independently identified blockers. Each event has an initial message, a reply and one expected operation. Missing or additional operations count as misses. Retention checks the serialized original and source offsets.
 
-## Release verification
+## Historical Round 2 checks
 
 The December 7 local release passed 36 automated engine/API tests, strict type checking, linting and the production build. Chromium tests passed at widths of 1440 and 390 pixels. A separate browser test opened the offline homepage with networking disabled, analyzed an unseen request, compared its brief to the server engine, protected question edits and reopened the saved review. It observed zero HTTP requests.
 
 On the unchanged 30-request developer-labelled benchmark, 21 of 22 predicted titles exactly matched 23 expected titles. All 23 confirmed records had valid evidence spans. The only row with a mismatch was “Include newsletter signup.” The engine preserves this as one scoped deliverable while the original annotation expects two labels. Run node scripts/benchmark.mjs to inspect every mismatch. These checks do not measure human reviewer agreement.
 
-The release uses ESLint 10.16.0 and TypeScript 7.0.2. Node types track the Node 24 server target. The dependency installation audit reported zero known advisories. Server-backed Groq tests use mocked responses. Public deployment and live Groq inference remain unverified.
+The release uses ESLint 10.16.0 and TypeScript 7.0.2. Node types track the Node 24 server target. The dependency installation audit reported zero known advisories. Server-backed Groq tests use mocked responses. The public edition runs in the browser. Live Groq inference remains unverified.
 
 ## Optional local sign-in and profiles
 Select **Sign in** on the homepage or workspace. Create a device-local username, password and display name. Profile saves encrypt the complete project list and profile details with AES-GCM and a password-derived PBKDF2-SHA256 key. The username and random salt are visible to the browser. The key lives in memory and reload or sign-out locks the profile. Guest saves continue to use separate, unencrypted browser storage. Clearing browser data removes local profiles. There is no cloud identity service, cross-device sync or password recovery. Run npm run test:profiles to exercise registration, rename, wrong-password handling, isolation and reopening in both editions.
