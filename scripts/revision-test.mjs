@@ -51,7 +51,15 @@ async function exercise(width, offline) {
     assert.match(originalChecklist, /payments/i);
 
 
-    await preview(page,'Move online payments to phase 2.');
+    const payment = checklist.locator('label').filter({hasText:/payments/i}).locator('input');
+    const customQuestion = 'What launch date works for the bakery?';
+    await page.locator('#questions textarea').first().fill(customQuestion);
+    assert.ok((await page.locator('#brief').inputValue()).includes(customQuestion));
+    await payment.check();
+    await preview(page,'Move payments to phase 2.');
+    const impactPanel = page.locator('#impact-preview');
+    assert.match(await impactPanel.innerText(),/Remove completed work[\s\S]*online payments/i);
+    assert.match(await impactPanel.locator('.confirmation-text').textContent(),/already completed online payments/i);
     assert.match(await changes.innerText(),/Phase conflict/i);
     assert.equal(await changes.getByRole('button').count(),2);
     assert.match(await checklist.innerText(),/payments/i);
@@ -60,6 +68,15 @@ async function exercise(width, offline) {
     await page.locator('#brief').waitFor();
     assert.doesNotMatch(await checklist.innerText(),/payments/i);
     assert.match(await page.locator('#brief').inputValue(),/phase 2/i);
+    assert.ok((await page.locator('#brief').inputValue()).includes(customQuestion));
+    assert.match(await history.locator('.decision-record').textContent(),/Remove completed work.*online payments/i);
+    await preview(page,'Include online payments.');
+    assert.match(await impactPanel.innerText(),/Previously completed.*verify before reuse/i);
+    assert.match(await impactPanel.locator('.confirmation-text').textContent(),/Bring back into scope: online payments/i);
+    await page.locator('#approve-reply').click();
+    assert.equal(await payment.isChecked(),false);
+    assert.equal(await history.locator('.decision-record').count(),2);
+    assert.match(await history.locator('.decision-record').last().textContent(),/Remove completed work/i);
     const pageQuestion = page.locator('#questions li').filter({has:page.locator('textarea[aria-label]')});
     const fields = await pageQuestion.locator('textarea').evaluateAll(nodes=>nodes.map(node=>node.value));
     const index = fields.findIndex(text=>text.includes('Which pages'));
@@ -74,7 +91,13 @@ async function exercise(width, offline) {
     await page.locator('#brief').waitFor();
     await preview(page,mixed);
     const choices = page.locator('#scope-choices input');
+    await page.getByLabel(/Payments already built/i).check();
+    assert.equal(await payment.isChecked(),true);
+    await impactPanel.locator('summary').click();
+    assert.match(await impactPanel.innerText(),/already completed online payments/i);
     await choices.first().uncheck();
+    assert.match(await impactPanel.innerText(),/Keep online payments in scope/i);
+    assert.doesNotMatch(await impactPanel.innerText(),/Remove completed work|already completed online payments/i);
     await choices.last().uncheck();
     assert.equal(await page.locator('#approve-reply').isDisabled(),true);
     await choices.last().check();
@@ -86,6 +109,21 @@ async function exercise(width, offline) {
     assert.match(await checklist.innerText(),/payments/i);
     assert.match(await checklist.innerText(),/newsletter/i);
     assert.match(await history.textContent(),/Deferred for discussion/);
+    assert.equal(await payment.isChecked(),true);
+    assert.match(await history.locator('.decision-record').innerText(),/Keep in scope/i);
+    await history.getByRole('button',{name:'Revisit this change'}).click();
+    await page.locator('#brief').fill('Handwritten brief for our client.');
+    assert.match(await page.locator('#reply').inputValue(),/drop online payments/i);
+    assert.doesNotMatch(await page.locator('#reply').inputValue(),/newsletter/i);
+    await page.locator('#preview-reply').click();
+    await page.locator('#approve-reply').waitFor();
+    assert.match(await impactPanel.innerText(),/Remove completed work/i);
+    assert.equal(await changes.locator('article').count(),1);
+    await page.locator('#approve-reply').click();
+    assert.equal(await page.locator('#brief').inputValue(),'Handwritten brief for our client.');
+    assert.match(await history.locator('.decision-record').first().innerText(),/Manual draft kept/);
+    assert.doesNotMatch(await checklist.innerText(),/payments/i);
+    assert.match(await checklist.innerText(),/newsletter/i);
     await page.goto(offline ? new URL('../Start.html',import.meta.url).href : origin);
     await page.getByRole('link',{name:'Try a client scope change'}).click();
     await page.locator('#brief').waitFor();

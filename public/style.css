@@ -24,9 +24,17 @@
   overflow-wrap: anywhere;
 }
 #impact-preview h4, #impact-preview p { margin: 0 0 8px; }
-#impact-preview ul { list-style: none; margin: 0; padding: 0; }
-#impact-preview li { display: grid; gap: 3px; border-top: 1px solid #c7ded2; padding-block: 9px; }
-#impact-preview strong { font-size: .84rem; color: #195f49; }
+.impact-list { list-style: none; margin: 0; padding: 0; }
+.impact-list li { display: grid; gap: 3px; border-top: 1px solid #c7ded2; padding-block: 9px; }
+.impact-list strong { font-size: .84rem; color: #195f49; }
+.impact-list .work-warning { background:#fff1da; padding-inline:10px; border-left:3px solid #ba5329 }
+.impact-list .work-warning strong { color:#923912 }
+.decision-record { padding:14px; margin:12px 0; background:#edf5ed; border-left:3px solid #23654c }
+.decision-record p { margin:7px 0 }
+.decision-record button { margin-top:10px }
+#revision-history details { scroll-margin-top:80px }
+.sample-work:not([hidden]) { padding:10px 0; border-block:1px dashed #b4c5b9; cursor:pointer }
+.sample-work[hidden] { display:none }
 #impact-preview .confirmation-text { white-space: pre-wrap; line-height: 1.6; margin: 12px 0; }
 #impact-preview summary { cursor: pointer; font-weight: 650; }
 #scope-options {min-width:0;margin:18px 0;padding:0;border:0}

@@ -62,10 +62,17 @@ function notice(message) {
 function count() {
   $('count').textContent = $('source').value.length.toLocaleString() + ' / ' + maxLength.toLocaleString();
 }
+function showStudioSection(section) {
+  const panel = section.closest('.panel > .pad');
+  if (panel && getComputedStyle(panel).overflowY === 'auto' && panel.scrollHeight > panel.clientHeight) {
+    panel.scrollTop += section.getBoundingClientRect().top - panel.getBoundingClientRect().top - 14;
+    panel.scrollIntoView({block:'nearest'});
+  } else section.scrollIntoView({block:'start'});
+}
 function revealReview() {
   const section = ledger?.pending ? $('revision-review') : $('clarifications');
   section.focus({preventScroll:true});
-  section.scrollIntoView({block:'start'});
+  showStudioSection(section);
 }
 $('review-shortcut').onclick = revealReview;
 $('mobile-changes').onclick = event => {
@@ -135,6 +142,15 @@ function questionsText() {
 function draftQuestions() {
   return 'Client questions\n' + result.questions.map(q=>'- '+q.question).join('\n');
 }
+function draftWithQuestions() {
+  const start = result.generatedBrief.lastIndexOf('\n\nClient questions\n');
+  return start >= 0 && result.questions.length
+    ? result.generatedBrief.slice(0,start+2)+draftQuestions()
+    : result.generatedBrief;
+}
+function hasCustomDraft() {
+  return $('brief').value !== result.generatedBrief && $('brief').value !== draftWithQuestions();
+}
 function refreshBrief() {
   const changed = $('brief').value !== result.generatedBrief;
   $('edit-state').textContent = changed ? 'Contains manual edits' : 'Generated draft';
@@ -144,10 +160,7 @@ function refreshBrief() {
 $('brief').oninput = refreshBrief;
 $('reset-brief').onclick = () => {
   if ($('brief').value === result.generatedBrief || confirm('Replace your edits with the generated brief?')) {
-    const start=result.generatedBrief.lastIndexOf('\n\nClient questions\n');
-    $('brief').value=start>=0 && result.questions.length
-      ? result.generatedBrief.slice(0,start+2)+draftQuestions()
-      : result.generatedBrief;
+    $('brief').value=draftWithQuestions();
     refreshBrief();
   }
 };
@@ -503,8 +516,75 @@ function projectedScope(approvedLedger) {
   return next;
 }
 
+function describeChange(change) {
+  if (change.kind === 'removal' && change.before?.modality === 'REQUIRED') return 'Remove ' + change.before.title;
+  if (change.before?.modality === 'NEGATED' && change.after.modality === 'REQUIRED') return 'Reinstate ' + change.title;
+  if (change.kind === 'addition' && change.after.status === 'CONFIRMED') return 'Add ' + change.title;
+  return change.title;
+}
+
+function calculateImpact(next, entry) {
+  const lines = [];
+  const removed = [];
+  const line = (label, text) => lines.push({label,text});
+  for (const change of entry.changes) {
+    if (change.affected?.length) line('Affected decisions',change.affected.join(' · '));
+    if (change.after.deferredSubject) line('Later release',change.title);
+  }
+  for (const task of result.checklist) {
+    const replacement = next.checklist.find(item => item.id === task.id);
+    if (!replacement) {
+      removed.push({id:task.id,title:task.title,completed:task.completed});
+      line(task.completed ? 'Remove completed work' : 'Remove', task.title);
+    } else if (task.title !== replacement.title) line('Revise', task.title + ' → ' + replacement.title);
+  }
+  for (const task of next.checklist) {
+    if (result.checklist.some(item => item.id === task.id)) continue;
+    const prior = ledger.history.findLast(row => row.receipt?.removed.some(old => old.id === task.id));
+    const completed = prior?.receipt.removed.find(old => old.id === task.id)?.completed;
+    line(completed ? 'Previously completed · verify before reuse' : 'Add', task.title);
+  }
+  for (const question of result.questions) {
+    if (!next.questions.some(item => item.id === question.id)) {
+      const stillOpen = next.requirements.some(r => 'q-' + r.id === question.id && r.status !== 'CONFIRMED');
+      line(stillOpen ? 'Outside the top five' : 'Close question', question.question);
+    }
+  }
+  next.questions.forEach((question, index) => {
+    const previous = result.questions.findIndex(item => item.id === question.id);
+    if (previous < 0) {
+      const alreadyOpen = result.requirements.some(r => 'q-' + r.id === question.id && r.status !== 'CONFIRMED');
+      line(alreadyOpen ? 'Now in the top five' : 'New question', question.question);
+    }
+    else if (index !== previous) line('Priority ' + (previous + 1) + ' → ' + (index + 1), question.question);
+  });
+  for (const change of entry.declined) {
+    if (change.kind === 'removal' && change.before?.modality === 'REQUIRED' &&
+        next.checklist.some(task => task.requirementId === change.before.id)) line('Keep in scope',change.before.title);
+  }
+  const count = (key,label) => {
+    const from = result[key].length, to = next[key].length;
+    return (from === to ? '' : from + ' → ') + to + ' ' + label + (to === 1 ? '' : 's');
+  };
+  const totals = count('checklist','deliverable') + ' in scope · ' + count('questions','priority question');
+  return {totals,lines,removed};
+}
+
+function impactList(receipt) {
+  if (!receipt.lines.length) return el('p','The checklist and question order stay the same.');
+  const list = el('ul',undefined,'impact-list');
+  for (const {label,text} of receipt.lines) {
+    const item = el('li');
+    if (label === 'Remove completed work') item.className = 'work-warning';
+    item.append(el('strong',label),el('span',text));
+    list.append(item);
+  }
+  return list;
+}
+
 function renderImpact() {
   const panel = $('impact-preview');
+  const expanded = panel.querySelector('details')?.open;
   panel.replaceChildren();
   if (!ledger?.pending) return;
   const stale = $('source').value !== result.originalRequest;
@@ -527,66 +607,81 @@ function renderImpact() {
     panel.append(el('p','Select a change to preview it, or reject the entire reply.'));
     return;
   }
-  const next = projectedScope(decide(ledger, true));
-  const changes = el('ul');
-  function line(label, text) {
-    const item = el('li');
-    item.append(el('strong', label), el('span', text));
-    changes.append(item);
-  }
-  for (const change of selected) {
-    if (change.affected?.length) line('Affected decisions',change.affected.join(' · '));
-    if (change.after.deferredSubject) line('Later release',change.title);
-  }
-  for (const task of result.checklist) {
-    const replacement = next.checklist.find(item => item.id === task.id);
-    if (!replacement) line(task.completed ? 'Remove completed work' : 'Remove', task.title);
-    else if (task.title !== replacement.title) line('Revise', task.title + ' → ' + replacement.title);
-  }
-  for (const task of next.checklist) {
-    if (!result.checklist.some(item => item.id === task.id)) line('Add', task.title);
-  }
-  for (const question of result.questions) {
-    if (!next.questions.some(item => item.id === question.id)) {
-      const stillOpen = next.requirements.some(r => 'q-' + r.id === question.id && r.status !== 'CONFIRMED');
-      line(stillOpen ? 'Outside the top five' : 'Close question', question.question);
-    }
-  }
-  next.questions.forEach((question, index) => {
-    const previous = result.questions.findIndex(item => item.id === question.id);
-    if (previous < 0) {
-      const alreadyOpen = result.requirements.some(r => 'q-' + r.id === question.id && r.status !== 'CONFIRMED');
-      line(alreadyOpen ? 'Now in the top five' : 'New question', question.question);
-    }
-    else if (index < previous) line('Priority ' + (previous + 1) + ' → ' + (index + 1), question.question);
-  });
-  panel.append(el('h4','If you approve'), el('p', 'Deliverables ' + result.checklist.length + ' → ' + next.checklist.length +
-    ' · Priority questions ' + result.questions.length + ' → ' + next.questions.length));
-  if (changes.childElementCount) panel.append(changes);
-  else panel.append(el('p','The checklist and question order stay the same.'));
+  const preview = decide(ledger, true);
+  const next = projectedScope(preview);
+  const receipt = calculateImpact(next,preview.history.at(-1));
+  panel.append(el('h4','If you approve'), el('p',receipt.totals),impactList(receipt));
   const message = [
     'Could you confirm the following proposed scope changes?',
     ...ledger.pending.changes.map(change => {
-      if (change.declined) return '- Deferred for discussion: ' + change.title;
+      if (change.declined) {
+        if (change.kind === 'removal' && next.checklist.some(task => task.requirementId === change.before?.id))
+          return '- Keep ' + change.before.title + ' in scope for now. Deferred for discussion: its removal.';
+        return '- Deferred for discussion: ' + describeChange(change);
+      }
       if (change.after.status !== 'CONFIRMED') return '- Still to clarify: ' + change.title;
       if (change.after.deferredSubject) return '- Outside this release: ' + change.title;
       if (change.kind === 'removal') return '- Outside scope: ' + (change.before?.title || change.title);
+      if (change.before?.modality === 'NEGATED') return '- Bring back into scope: ' + change.title;
       if (change.before?.status === 'CONFIRMED') return '- Replace “' + change.before.title + '” with “' + change.title + '”.';
       return '- Include: ' + change.title;
     })
   ];
-  const removed = result.checklist.filter(task => task.completed && !next.checklist.some(item => item.id === task.id));
+  const removed = receipt.removed.filter(task => task.completed);
   if (removed.length) message.push('', 'We have already completed ' + removed.map(task => task.title).join(', ') +
     '. How should we handle that work?');
   message.push('', 'Please confirm before we update the brief.');
   const draft = el('details');
+  draft.open = Boolean(expanded);
   const body = el('p', message.join('\n'), 'confirmation-text');
   draft.append(el('summary', 'Client confirmation draft'), body, button('Copy confirmation', () => copy(body.textContent)));
   panel.append(draft);
-  if ($('brief').value !== result.generatedBrief) panel.append(el('p','Your edited draft will be preserved. Review it against the approved scope before sharing.'));
+  if (hasCustomDraft()) panel.append(el('p','Your edited draft will be preserved. Review it against the approved scope before sharing.'));
 }
 
+function decisionRecord(entry, number) {
+  const record = el('section',undefined,'decision-record');
+  const {receipt} = entry;
+  const heading = 'Revision ' + number + ' · ' + displayName(entry.status);
+  const time = new Date(entry.decidedAt).toLocaleString();
+  const decisions = [
+    ...entry.changes.map(change => displayName(entry.status) + ' · ' + describeChange(change)),
+    ...(entry.declined ?? []).map(change => 'Deferred · ' + describeChange(change))
+  ];
+  const summary = [heading,time,...decisions];
+  record.append(el('small',time),...decisions.map(text => el('p',text)));
+  if (receipt) {
+    if (receipt.preservedDraft) record.append(el('p','Manual draft kept at approval. Check the wording before sharing.'));
+    record.append(el('p',receipt.totals),impactList(receipt));
+    summary.push(receipt.totals,...receipt.lines.map(row => row.label + ' · ' + row.text));
+  }
+  record.append(button('Copy decision summary',()=>copy(summary.join('\n'))));
+  return record;
+}
+
+// The sample operates on the real checklist. It never marks delivery on the user's behalf.
+const sampleWork = el('label',undefined,'check sample-work');
+const sampleBox = el('input');
+sampleBox.type = 'checkbox';
+sampleWork.append(sampleBox,'Sample scenario · Payments already built');
+$('scope-options').before(sampleWork);
+const paymentIndex = () => result.checklist.findIndex(task => /^online payments$/i.test(task.title));
+sampleBox.onchange = () => {
+  const box = $('checklist').querySelectorAll('input')[paymentIndex()];
+  if (box && box.checked !== sampleBox.checked) box.click();
+};
+function syncSampleWork() {
+  const index = paymentIndex();
+  sampleWork.hidden = !ledger.pending || result.originalRequest !== samples.bakery || index < 0 ||
+    !ledger.pending.changes.some(change => change.before?.id === result.checklist[index].requirementId && change.after.modality === 'NEGATED');
+  sampleBox.checked = Boolean(result.checklist[index]?.completed);
+}
+
+function updateExample() {
+  $('example-reply').hidden = result.originalRequest !== samples.bakery || Boolean(questionId || ledger.pending || ledger.history.length || revisionBusy || $('reply').value);
+}
 function renderRevision() {
+  syncSampleWork();
   renderImpact();
   const pending=ledger.pending;
   $('scope-options').hidden = !pending || pending.changes.length < 2;
@@ -600,10 +695,10 @@ function renderRevision() {
       renderImpact();
       persistDraft();
     };
-    label.append(box, el('span',displayName(change.kind) + ' · ' + change.title));
+    label.append(box, el('span',describeChange(change)));
     return label;
   }));
-  $('example-reply').hidden = result.originalRequest !== samples.bakery || Boolean(questionId || pending || ledger.history.length || revisionBusy || $('reply').value);
+  updateExample();
   $('revision-storage').textContent=intakeKey && !identity ? 'This draft stays in this tab. Save on this device to keep it after closing.' : identity?'Save the project to keep this revision in your encrypted profile.':'Starting a clarification saves this guest draft unencrypted in this browser. New request clears the draft.';
   $('revision-review').hidden=!pending;
   $('reply').disabled=Boolean(pending) || revisionBusy;
@@ -616,8 +711,27 @@ function renderRevision() {
   $('cancel-answer').hidden=!target || Boolean(pending);
   const entries=ledger.history.map((entry,i)=>{
     const item=el('details');
-    item.append(el('summary','Revision '+(i+1)+' · '+displayName(entry.status)),el('blockquote',entry.text),...showChanges(entry.changes));
-    if (entry.declined?.length) item.append(el('h4','Deferred for discussion'), ...showChanges(entry.declined));
+    item.append(el('summary','Revision '+(i+1)+' · '+displayName(entry.status)),decisionRecord(entry,i+1),
+      el('blockquote',entry.text),...showChanges(entry.changes));
+    if (entry.declined?.length) {
+      item.append(el('h4','Deferred for discussion'));
+      for (const change of entry.declined) {
+        item.append(...showChanges([change]));
+        const source = change.after.evidence.at(-1);
+        if (source?.verificationStatus === 'VERIFIED' && source.sourceText === entry.text && !pending) {
+          item.append(button('Revisit this change', () => {
+            if (revisionBusy || busy) return;
+            if ($('reply').value.trim() && !confirm('Replace the current clarification with this earlier quote?')) return;
+            questionId = null;
+            $('reply').value = source.quote;
+            renderRevision();
+            persistDraft();
+            $('reply').focus();
+            notice('Review the quoted wording, then preview it against today’s scope.');
+          }));
+        }
+      }
+    }
     return item;
   });
   $('revision-history').replaceChildren(...(entries.length?entries.reverse():[el('p','No decisions recorded yet.')]));
@@ -628,10 +742,10 @@ $('example-reply').onclick=()=>{
   $('reply').dispatchEvent(new Event('input',{bubbles:true}));
   $('preview-reply').focus();
 };
-$('reply').addEventListener('input',()=>{ if(ledger) renderRevision(); });
+$('reply').addEventListener('input',()=>{ if (ledger) updateExample(); });
 $('cancel-answer').onclick=()=>{questionId=null; renderRevision();persistDraft();};
 $('studio').addEventListener('input',persistDraft);
-$('checklist').addEventListener('change', () => { if (ledger?.pending) renderImpact(); });
+$('checklist').addEventListener('change', () => { if (ledger?.pending) { syncSampleWork(); renderImpact(); } });
 $('studio').addEventListener('change',persistDraft);
 $('preview-reply').onclick = async () => {
   if (busy) return;
@@ -654,8 +768,8 @@ async function previewReply() {
     const next=propose(ledger,data,questionId);
     if(!next.pending) return notice('No new evidence found. Use a specific requirement, budget, date or exclusion. Previously reviewed replies are already in history.');
     ledger=next;
+    notice('');
     persistDraft();
-    notice('Review the proposed scope changes before approving.');
   } catch(error) { notice(error.message || 'Unable to compare the reply. Try again.'); }
   finally {
     revisionBusy = false;
@@ -668,18 +782,28 @@ async function previewReply() {
 function reviewRevision(approve) {
   if(!ledger?.pending || busy) return;
   if (approve && $('source').value !== result.originalRequest) return notice('Reanalyze the changed source before approval.');
-  const previous=result, notes=$('notes').value;
-  const custom=$('brief').value!==previous.generatedBrief ? $('brief').value : undefined;
+  const notes=$('notes').value;
+  const custom=hasCustomDraft() || !approve ? $('brief').value : undefined;
   const reviewed = decide(ledger,approve);
   if (reviewed === ledger) return;
+  if (approve) {
+    const next = projectedScope(reviewed);
+    const entry = reviewed.history.at(-1);
+    entry.receipt = calculateImpact(next,entry);
+    entry.receipt.preservedDraft = custom !== undefined;
+    result = next;
+  }
   ledger=reviewed;
-  if (approve) result = projectedScope(ledger);
   questionId=null; $('reply').value='';
   const baseline=reviewBaseline;
-  render(custom,notes);
+  render(custom ?? draftWithQuestions(),notes);
   reviewBaseline=baseline;
+  notice('');
   persistDraft();
-  notice(approve ? (custom!==undefined?'Revision approved. Manual brief edits were preserved. Reset draft to use the updated scope.':'Revision approved. The brief and decision queue are updated.'):'Revision rejected. The decision is recorded in history.');
+  const latest = $('revision-history').firstElementChild;
+  $('revision-history').parentElement.open = latest.open = true;
+  latest.querySelector('summary').focus({preventScroll:true});
+  showStudioSection(latest);
 }
 $('approve-reply').onclick=()=>reviewRevision(true);
 $('reject-reply').onclick=()=>reviewRevision(false);

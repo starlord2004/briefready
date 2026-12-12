@@ -8,6 +8,8 @@ You can also paste a request into the homepage and choose **Build my brief**. Th
 
 ## Round 3 judge walkthrough
 
+[Open a pending bakery revision](https://starlord2004.github.io/briefready/BriefReady.html?sample=bakery&review=11). Check **Payments already built**, then open **Client confirmation draft**. The client wants to drop something you have finished. Uncheck **Remove online payments** and watch the warning and reply change together. Approve just the newsletter. The decision summary records what stayed in scope. **Revisit this change** brings the deferred source quote back for a fresh preview. Nothing changes until you approve it.
+
 Select **Workflow** on the homepage. Highlight the original request, choose which changes to accept, then preview the client confirmation. **Review in workspace** opens the actual pending revision with your choices selected. Approval is always manual. The homepage animation can be paused and starts paused when reduced motion is enabled.
 
 Open the workspace as a guest. Paste **Build a bakery website. Include online payments.** and analyze it. Enter **Exclude online payments.** as a clarification. Compare the two source quotations before approving. Check that payments moves outside scope, then refresh and inspect the revision history. Answer the deadline question with **2027-01-15** and inspect the remaining question order.
@@ -115,3 +117,5 @@ Choose **Try a client scope change**, then **Review a clarification** and **Use 
 Open **Client confirmation draft** in the preview to copy a proposed change for client review. Completed work is called out explicitly. Only the five highest-priority questions appear in the queue. A previously open question moving into the top five is labelled separately from a new question.
 
 For a mixed reply, uncheck any proposed changes to defer them. The confirmation draft updates immediately. Approve the selected items to retain the others in revision history as deferred. The guest workflow test covers recovering that selection after refresh in both editions.
+
+Open **Revision history** to copy a summary of an earlier decision. Each new approval records the impact at that moment, including completed items taken out of scope. Reintroducing the same deliverable flags its earlier completion and leaves it unchecked until you verify the work. Edited questions follow their matching decisions into the revised brief. If you rewrote the brief itself, your wording stays intact. Use **Reset draft** only if you want to replace that wording with the latest generated scope.
