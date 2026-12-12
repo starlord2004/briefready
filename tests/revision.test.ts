@@ -5,6 +5,32 @@ import { analyze } from '../lib/engine.ts'
 // @ts-expect-error The browser asset has no TypeScript declaration.
 import { createLedger, propose, decide, currentAnalysis } from '../public/revision.js'
 
+test('conversational swaps and short mixed-language replies retain original citations',()=>{
+  const initial=createLedger(analyze('Build a website. Include login.'))
+  for(const reply of ["Hey, let’s ditch login and go with search.", "Instead of login, use search.",
+    "Login hata do aur search add karo.", "Login ki jagah search add karo.", "Login की जगह search जोड़ दो.",
+    "Login beda. Search beku.", "Login नहीं चाहिए. Search चाहिए.", "We don’t need login anymore. Please include search."]){
+    const pending=propose(initial,analyze(reply))
+    assert.equal(pending.pending.changes.length,2,reply)
+    const view=currentAnalysis(decide(pending,true))
+    assert.deepEqual(view.checklist.map((t:{title:string})=>t.title.toLowerCase()),['website','search'],reply)
+    for(const c of pending.pending.changes){
+      const e=c.after.evidence.at(-1)
+      assert.equal(reply.slice(e.start,e.end),e.quote)
+    }
+  }
+})
+
+test('conditional and tentative requests never trigger the conversational shortcuts',()=>{
+  const original=createLedger(analyze('Build a website. Include login.'))
+  for(const text of ['Maybe ditch login.', 'Can we scrap login?', 'Agar budget hai toh login hata do.', 'Shayad login nahi chahiye.', 'Leave out login if we run out of time.', 'If possible, swap login for search.']){
+    assert.deepEqual(currentAnalysis(decide(propose(original,analyze(text)),true)).checklist,original.original.checklist,text)
+  }
+  for(const text of ['Hold off on login for now.', 'Login can wait until after launch.', 'Login baad mein.']){
+    assert.equal(currentAnalysis(decide(propose(original,analyze(text)),true)).checklist.length,1,text)
+  }
+})
+
 test('opposite directives cannot replace a commitment, even on approval and reload',()=>{
   const original=analyze('Build a website. Include login and online payments.')
   for(const reply of ['Remove login. Keep login.', 'Keep login. Drop login.', 'No online payments. Add online payments.',

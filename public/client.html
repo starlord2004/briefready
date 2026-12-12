@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
+<title>Review scope changes · BriefReady</title>
+<link rel="stylesheet" href="/brand.css"><link rel="stylesheet" href="/style.css"></head>
+<body><main class="client-sheet"><div class="brand">Brief<i>Ready</i></div>
+<h1>Review scope changes</h1><p id="client-status" role="status">Opening review…</p>
+<form id="client-form" hidden>
+<div id="client-project"></div><div id="client-items"></div>
+<label for="reviewer">Your name or initials</label><input id="reviewer" autocomplete="name" required maxlength="60">
+<label for="feedback">Comments or requested edits</label><textarea id="feedback" rows="3" maxlength="1000"></textarea>
+<p class="hint">Anyone with this link can read the proposed changes. Your answers stay in this tab until you close it. Your name and time are self-reported.</p>
+<label class="check"><input type="checkbox" id="confirm-decisions" required>I confirm the decisions above.</label>
+<button class="primary" id="finish-review">Prepare response</button></form>
+<section id="client-result" hidden><h2 tabindex="-1">Return your decisions</h2>
+<p>Send this response to the project owner by email or chat. Nothing has been sent automatically.</p>
+<div id="client-summary"></div><div class="actions"><button class="primary" id="copy-response">Copy response</button><button id="download-response">Download JSON</button><button id="edit-response">Edit answers</button></div>
+<details><summary>Response text</summary><textarea id="return-text" aria-label="Response text" readonly rows="5"></textarea></details></section>
+</main><script type="module" src="/client.js"></script></body></html>

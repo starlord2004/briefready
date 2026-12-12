@@ -8,6 +8,19 @@ You can also paste a request into the homepage and choose **Build my brief**. Th
 
 ## Round 3 judge walkthrough
 
+### Try a client decision in two tabs
+
+1. [Sign in](https://starlord2004.github.io/briefready/BriefReady.html#login), choose **Open demo workspace**, then **Review 2 changes**. Leave this tab open.
+2. Select **Get client approval**, **Create review link**, then **Preview as client**. For a second device, copy the complete public link including the fragment after #. Local server and file links are for local previews.
+3. Decline the payment removal and approve the newsletter. Enter initials, confirm, choose **Prepare response**, then **Copy response**. Alternatively, download the response file. A request for edits requires a comment.
+4. In the original tab, paste the response or load the file. Choose **Check response**, verify who sent it, then **Apply client approvals**. Payments stay on the checklist. Revision history records the decisions, comments and time. Use **Review client comments** to start another proposed revision.
+
+Only share with intended reviewers. The link is a readable snapshot with the project title, deliverable names, proposed items, prior values and completion flags. It includes unchecked items. Private notes, profile details and the full project ledger stay out. Anyone holding the link can read and respond. Replacing the link invalidates earlier responses for that project but cannot recall distributed copies. The return step is manual. A matching response binds choices to the proposal, but does not verify identity or constitute an electronic signature. No background sync or account is required. Use a saved personal project for longer reviews. Demo data resets on reload. On a fresh checkout run `npm ci`, `npm run build:offline`, `npx playwright install chromium`, then `node scripts/client-test.mjs` to exercise both sides in separate browser contexts.
+
+### Test the language rules
+
+After **Build a website. Include login.**, try **Hey, let's ditch login and go with search.** or **Login hata do aur search add karo.** Check that both actions are proposed and the evidence preserves the original words. BriefReady recognizes selected English, Hindi, Hinglish and romanized Kannada expressions with known English feature names. It does not translate arbitrary messages. Review unfamiliar wording manually.
+
 Try **Include login.** Then preview **Remove login. Keep login.** Save the clarification, refresh the guest workspace and check that login remains on the checklist. Answer the first priority question with **Remove login.** to settle it. A replacement such as **Replace online payments with a newsletter signup.** creates two choices. Verify these examples with `node scripts/scope-review-test.mjs` after building the offline edition. Unknown or qualified wording can still require human review.
 
 [Open the sign-in page](https://starlord2004.github.io/briefready/BriefReady.html#login) and choose **Open demo workspace** or enter username `demo.review` and password `Bakery2026`. Start at the bakery project overview. Choose **Review 2 changes** to see how dropping completed payments affects the project. Uncheck the removal to keep payments and accept the newsletter alone. Demo projects live in memory and disappear on sign-out or refresh. Run `node scripts/navigation-test.mjs` after the offline build to test six viewport sizes.

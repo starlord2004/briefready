@@ -5,7 +5,10 @@ Team QUANTIX | CodeCrafters India 2026
 A freelancer has already built checkout for a bakery website. The owner asks to drop payments and add a newsletter. Agreeing to both would undo finished work. BriefReady lets the freelancer accept the signup and flag the payment change for a conversation about work already done.
 
 ## Try it on the live site
-Choose Sign in, then Open demo workspace. Select Review 2 changes. The warning identifies finished work at risk. Open the confirmation draft and uncheck the payment removal. The wording changes immediately. Approve only the newsletter and inspect the decision summary. Refresh resets this demo.
+Select Sign in, Open demo workspace, then Review 2 changes. The preview flags completed payments. Open Get client approval, create a review link and choose Preview as client. Keep the demo tab open.
+
+## Return a client decision
+Decline removing payments and approve the newsletter. Enter initials, confirm and copy the prepared response. Paste it into the original tab, check the response and apply the approval. Both items stay in scope. The history records the choices and time. Refresh resets the demo.
 
 ## Try a message of your own
 Paste a request on the homepage and select Build my brief. The browser retrieves the text from tab storage using a random reference. The client message stays out of the URL. Save on this device to keep a copy after closing the tab.
@@ -19,13 +22,13 @@ Advanced ScopeGuard compares a clarification with accepted requirements and flag
 
 Interactive Decision Leverage shows the dependencies behind open questions. Answer a deadline or budget question, preview the answer and approve it. The queue recomputes its priorities. Tentative or unrelated answers can leave a question open.
 
-ScopeLedger separates additions, removals and modifications. Try "Replace online payments with a newsletter signup." Review each half separately. Guest drafts and saved projects preserve decisions across refreshes.
+ScopeLedger separates additions, removals and modifications. Try "Replace online payments with a newsletter signup." Review each half separately. Clients can request edits with a comment. The owner can preview the comment as a new revision.
 
 ## When the client contradicts themselves
 Start with "Include login." Preview "Remove login. Keep login." Both statements appear in one question. Save for clarification keeps login on the checklist. A later clear answer can resolve the dispute. Unrelated changes can proceed independently.
 
 ## Checking the impact before approval
-In the bakery sample, mark online payments complete before previewing the client reply. A warning shows which finished work the client wants to remove. The confirmation draft asks how to handle that work. Change the selection and the draft updates before you copy it.
+Mark a task complete and preview its removal. The client draft asks how to handle finished work. Change the selection and the draft updates. Try "Login hata do aur search add karo" on a project with login to check a mixed-language request.
 
 ## Try the exact commitments
 Analyze "Build a website. Include online payments." Preview "Move payments to phase 2." Compare both quotes and approve. The current checklist loses payments while the brief keeps the phase instruction. Answer the page-list question with "Home, About and Contact." Check the affected decisions before approval and in history afterward.
@@ -37,15 +40,15 @@ Paste a client request or load a sample. Inspect evidence, edit the brief and qu
 ## Architecture and implementation
 The public GitHub Pages site runs locally in the browser. Codex assisted with implementation, tests and documentation. The Node edition exposes an analysis API. The TypeScript rules engine extracts requirements with stable identifiers and exact quotation ranges. The browser edition bundles that engine with esbuild. Both editions use the same JavaScript interface and revision logic.
 
-The revision module starts with an original analysis and derives the current view from reviewer decisions. Preview keeps proposed changes separate from accepted scope. Duplicate actions are guarded, and each revision carries its source message. The browser persists the ledger alongside the workspace. A configured Node server can request optional Groq extraction with explicit user consent.
+The ledger derives current scope from approved revisions. Client links carry a readable snapshot in the URL fragment. Anyone with the link can respond. The owner imports text or a file and checks the sender before applying changes. Each response must match the original proposal. This does not authenticate the sender. The optional Node edition supports consent-based Groq extraction.
 
 ## Verified on December 12, 2026
-All 54 API and engine tests passed, including 17 revision tests. Chrome completed the revision workflow over HTTP and offline at 390px and 1440px. Twelve additional browser scenarios checked conflicts, replacements, tentative wording, invalid dates and recovery after refresh. The demo opened at the top across six viewport sizes.
+All 56 API and engine tests passed, including 19 revision tests. Separate browser sessions tested mixed votes, stale responses, private notes and review recovery. Twelve scenarios checked conflicts, replacements, tentative wording and invalid dates. The demo opened at the top across six viewport sizes.
 
 Homepage tests covered invalid input, recovery after refresh and choices carried from the walkthrough. Profile tests covered both demo sign-in paths, wrong passwords, isolated encrypted saves and reopening. The offline suite matched the server brief with zero HTTP requests. Type checking, linting and production builds passed.
 
 ## Limitations and roadmap
-Rules can miss unfamiliar paraphrases. Human review remains essential. Projects are device-local and clearing browser data can remove them. Independent reviewer accuracy and live Groq performance have not been measured for this release.
+Rules can miss unfamiliar paraphrases. Mixed-language support covers selected phrases with English feature names. Projects are device-local. Independent reviewer accuracy and live Groq performance remain unverified.
 
 Next, collect independently labelled conversations and measure contradiction accuracy, top-three blocker coverage and revision classification. Use the missed cases to improve extraction. Then pilot permission-based shared review and test recovery across devices before offering team sync.
 

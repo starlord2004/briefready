@@ -58,3 +58,8 @@ await writeFile(new URL('Start.html',root),homepage);
 
 await writeFile(new URL('docs/BriefReady.html',root),html.replaceAll('href="Start.html"','href="./"'));
 await writeFile(new URL('docs/index.html',root),homepage.replaceAll('href="Start.html"','href="./"'));
+const clientBundle=await build({entryPoints:['public/client.js'],bundle:true,platform:'browser',format:'iife',target:'es2022',write:false});
+const client=embedBrand(await read('public/client.html'))
+  .replace('<link rel="stylesheet" href="/style.css">',()=>'<style>'+css+'</style>')
+  .replace('<script type="module" src="/client.js"></script>',()=>'<script>'+clientBundle.outputFiles[0].text+'</script>');
+for (const name of ['client.html','docs/client.html']) await writeFile(new URL(name,root),client);

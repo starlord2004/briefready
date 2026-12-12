@@ -345,6 +345,26 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .impact-list .work-warning strong { color:#923912 }
 #impact-preview .conflict-warning {padding:12px;border-left:3px solid #ad4821;background:#fff1da;color:#783414;font-weight:600}
 #summary>button {margin-top:10px}
+#client-tools {background:#f6f3e9;border:1px solid #d7d0b9;border-radius:12px;padding:12px 14px;margin:16px 0}
+#client-tools summary {font-weight:700;cursor:pointer;color:#154839}
+#client-tools input {display:block;max-width:100%;margin:8px 0}
+#client-tools button {margin:5px 6px 5px 0}
+#client-tools a {color:#195441;text-underline-offset:3px}
+#client-tools [role=status] {color:#9b371e}
+.response-summary,#client-summary {white-space:pre-wrap;overflow-wrap:anywhere}
+main.client-sheet {max-width:690px;margin:0 auto;padding:clamp(18px,5vw,44px);overflow-wrap:anywhere}
+.client-sheet h1 {font:500 clamp(34px,6vw,52px)/1.05 Georgia,serif;letter-spacing:-.045em;margin:32px 0 16px}
+.client-sheet h2 {font:500 25px Georgia,serif;margin:20px 0 8px}
+.client-sheet fieldset {min-width:0;background:#fffefa;border:1px solid #bccfc2;border-radius:14px;padding:16px;margin:24px 0}
+.client-sheet legend {font-size:18px;font-weight:700;padding:0 6px;max-width:100%}
+.client-sheet fieldset strong {display:block;color:#923912;margin-bottom:10px}
+.client-sheet .actions {display:flex;gap:8px;flex-wrap:wrap}
+.client-sheet fieldset label {display:flex;gap:7px;align-items:center;padding:10px;cursor:pointer;border-radius:8px;border:1px solid #c7d7cb;margin:0}
+.client-sheet fieldset label:has(:checked) {background:#e0f1e4;border-color:#377558}
+.client-sheet input[type=radio] {accent-color:#174d40;margin:0}
+.client-sheet #reviewer {width:100%;border:1px solid #b6cabe;border-radius:8px;font:inherit;padding:12px}
+.client-sheet #client-summary {padding:16px;background:#e8f2e9;border-radius:10px;margin:18px 0}
+.client-sheet .primary {margin-block:12px}
 .decision-record { padding:14px; margin:12px 0; background:#edf5ed; border-left:3px solid #23654c }
 .decision-record p { margin:7px 0 }
 .decision-record button { margin-top:10px }
@@ -952,10 +972,12 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
   function* clauses(source) {
     for (const sentence of source.matchAll(/(?:[^.!?;\r\n]|\.(?=\d))+[?]?/g)) {
       const text = sentence[0];
-      const canSplit = /^\s*(?:please\s+)?(?:build|create|add|include|exclude|no|do not|keep|retain|remove|drop|skip|replace|swap)\b/i.test(text) && !/[?"“”<>]/.test(text) && !conditional.test(text) && !optional.test(text) && !preference.test(text);
-      const breaks = canSplit ? [...text.matchAll(/(?:,\s*(?:(?:but|and)\s+)?|\s+(?:but|and)\s+|:\s+)(?=(?:add|include|exclude|no|do not|keep|retain|remove|drop|skip|replace|swap)\s+)/gi)] : [];
+      const canSplit = /^\s*(?:(?:please|let['’]s|actually,|hey,)\s+)*(?:build|create|add|include|exclude|no|do not|keep|retain|remove|drop|skip|replace|swap|ditch|scrap|take out|hold off on|we don['’]t need)\b/i.test(text) && !/[?"“”<>]/.test(text) && !conditional.test(text) && !optional.test(text) && !preference.test(text);
+      const mixedLanguage = /\b(?:hata do|add karo|rakho|chahiye|beku|beda)\s+aur\s+/i.test(text) && !/[?"“”<>]/.test(text) && !/\b(?:agar|if|maybe|shayad)\b/i.test(text);
+      const breaks = canSplit ? [...text.matchAll(/(?:,\s*(?:(?:but|and)\s+)?|\s+(?:but|and)\s+|:\s+)(?=(?:please\s+|let['’]s\s+)?(?:add|include|exclude|no|do not|keep|retain|remove|drop|skip|replace|swap|ditch|scrap|go with|take out|hold off on)\s+)/gi)] : mixedLanguage ? [...text.matchAll(/\s+aur\s+/gi)] : [];
       let offset = 0;
       for (const boundary of [...breaks, { index: text.length, 0: "" }]) {
+        if (boundary.index < text.length && /^\s*(?:actually|hey|hi)\s*$/i.test(text.slice(0, boundary.index))) continue;
         const raw = text.slice(offset, boundary.index);
         const clause = raw.trim();
         if (clause) yield { clause, base: sentence.index + offset + raw.indexOf(clause) };
@@ -1043,11 +1065,14 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
     return false;
   }
   function directChanges(clause, evidence) {
-    const command = clause.replace(/^(?:actually,\s*|please\s+)+/i, "");
-    const swap = /^(?:replace|swap|switch(?: from)?)\s+(.+?)\s+(?:with|for|to)\s+(.+)$/i.exec(command);
+    let command = clause.replace(/^(?:(?:actually|hey|hi),\s*|please\s+|let['’]s\s+)+/i, "");
+    if (/[?"“”<>]/.test(command) || /\b(?:if|maybe|unless|provided|depending|possibly|shayad|agar)\b/i.test(command)) return;
+    command = command.replace(/^(.+?) (?:ki jagah|की जगह) (.+?) (?:add karo|chahiye|जोड़ दो)$/i, "replace $1 with $2").replace(/^(.+?) (?:hata do|nahi chahiye|nahin chahiye|beda|हटा दो|नहीं चाहिए)$/i, "remove $1").replace(/^(.+?) (?:add karo|chahiye|beku|जोड़ दो|चाहिए)$/i, "add $1").replace(/^(.+?) (?:rakho|रखो)$/i, "keep $1").replace(/^(.+?) (?:is|are) no longer (?:needed|required)$/i, "remove $1").replace(/^(?:ditch|scrap|take out|we (?:don['’]t|do not) need)\s+(.+?)(?: anymore)?$/i, "remove $1").replace(/^instead of (.+?),\s*(?:please |let['’]s )?(?:use|add|include|go with) (.+)$/i, "replace $1 with $2").replace(/^(?:hold off on|pause|postpone|put off) (.+?) (?:for now|until after launch|until after the launch)$/i, "skip $1 for now").replace(/^(.+?) (?:can wait until after launch|is on hold for now|baad mein)$/i, "skip $1 for now");
+    const swap = /^(?:replace|swap(?: out)?|switch(?: from)?|trade)\s+(.+?)\s+(?:with|for|to)\s+(.+)$/i.exec(command);
     const instead = /^(?:add|use|include)\s+(.+?)\s+instead of\s+(.+)$/i.exec(command);
     const skip = /^(?:skip|leave out|drop|remove|exclude)\s+(.+?)\s+(?:for|at|from)\s+(?:the |this )?(?:launch|first release|release|mvp|now)$/i.exec(command);
-    const single = /^(keep|retain|(?:do not|don['’]t) (?:drop|remove)|remove|drop|skip|we no longer need)\s+(.+)$/i.exec(command);
+    const single = /^(keep|retain|(?:do not|don['’]t) (?:drop|remove)|remove|drop|skip|we no longer need|go with|add|include|bring back|put back)\s+(.+)$/i.exec(command);
+    if (single && !instead && /^(add|include)$/i.test(single[1]) && command === clause) return;
     if (!swap && !instead && !single && !skip) return;
     const targets = swap ? [swap[1], swap[2]] : instead ? [instead[2], instead[1]] : [skip?.[1] ?? single[2]];
     const results = [];
@@ -1055,7 +1080,7 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
       const name = target.replace(/^(?:the|an?)\s+/i, "").trim();
       const rule = features.find((f) => new RegExp("^(?:" + f.pattern.source + ")$", "i").test(name));
       if (!rule) return;
-      const keep = index === 1 || Boolean(single && /^(keep|retain|do)/i.test(single[1]));
+      const keep = index === 1 || Boolean(!instead && single && /^(keep|retain|do|go with|add|include|bring back|put back)/i.test(single[1]));
       const item = requirement(
         keep ? name : skip ? clause : "No " + name,
         rule.category,
@@ -1595,6 +1620,38 @@ function currentAnalysis(ledger2) {
   };
 }
 
+// public/handoff.js
+function validText(value, limit = 12e3) {
+  return typeof value === "string" && value.trim().length > 0 && value.length <= limit;
+}
+function reviewLink(offer) {
+  const url = new URL("client.html", location.href);
+  const data = new TextEncoder().encode(JSON.stringify(offer));
+  if (data.length > 12e3) throw Error("This review is too large for a link. Split the reply into smaller requests.");
+  url.hash = "review=" + btoa(String.fromCharCode(...data)).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+  return url.href;
+}
+function readResponse(text, offer) {
+  if (!offer || text.length > 5e4) throw Error("Open the original pending review and check the response size.");
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw Error("Paste the complete response or choose the downloaded JSON file.");
+  }
+  if (JSON.stringify(data?.offer) !== JSON.stringify(offer)) throw Error("This response belongs to a different or outdated review.");
+  const { name, at, comment, votes } = data;
+  if (!validText(name, 60) || !validText(at, 30) || !Number.isFinite(Date.parse(at)) || typeof comment !== "string" || comment.length > 1e3 || !Array.isArray(votes) || votes.length !== offer.items.length || !votes.every((v, i) => ["Approve", "Decline", "Request edits"].includes(v) && !(offer.items[i].open && v === "Approve")) || votes.includes("Request edits") && !comment.trim()) throw Error("Incomplete client response. Ask the reviewer to prepare it again.");
+  return { name: name.trim(), at, comment: comment.trim(), votes };
+}
+function summaryText(offer, response) {
+  return [
+    response.name + " \xB7 " + new Date(response.at).toLocaleString(),
+    ...offer.items.map((item, i) => response.votes[i] + " \xB7 " + item.label),
+    response.comment
+  ].filter(Boolean).join("\n");
+}
+
 // public/app.js
 var launch = new URLSearchParams(location.search);
 var launchSample = !history.state?.blankRequest && ["bakery", "web"].includes(launch.get("sample")) ? launch.get("sample") : null;
@@ -1636,6 +1693,8 @@ function reviewState() {
     $("notes").value,
     ledger?.history.length,
     ledger?.pending?.text,
+    ledger?.pending?.offer?.id,
+    ledger?.pending?.response,
     ledger?.pending?.changes.map((change) => !!change.declined),
     $("reply").value,
     result.questions.map((q) => [q.question, q.status]),
@@ -1699,7 +1758,7 @@ function updateSource() {
   $("review-shortcut").hidden = $("mobile-changes").hidden = !result;
   const bakeryDemo = ledger?.pending && identity?.demo && result.analysisId === identity.sampleId && !ledger.history.length;
   document.querySelector(".intro h1").textContent = bakeryDemo ? "Bakery website" : "Scope desk";
-  document.querySelector(".intro .sub").textContent = bakeryDemo ? "Payments are built. The client wants to drop them and add a newsletter. Decide what stays in scope." : "Check the evidence, refine the brief and review client changes.";
+  document.querySelector(".intro .sub").textContent = bakeryDemo ? "Payments are built. The client wants a newsletter instead. Review the changes or use Get client approval to share them." : "Check the evidence, refine the brief and review client changes.";
   $("review-shortcut").textContent = bakeryDemo ? "Review 2 changes \u2192" : ledger?.pending ? "Resume review" : "Review client changes";
   count();
   const changed = result && $("source").value !== result.originalRequest;
@@ -1707,7 +1766,7 @@ function updateSource() {
   $("analyze").disabled = busy;
   if (changed) $("evidence-wrap").hidden = true;
   $("stale-note").hidden = !changed;
-  if (ledger?.pending && $("scope-options").disabled !== Boolean(changed)) renderImpact();
+  if (ledger?.pending && $("client-tools").hidden !== Boolean(changed)) renderImpact();
   $("mode").textContent = changed ? "Showing previous analysis" : result?.analysisMode === "AI_ASSISTED" ? "Method \xB7 AI-assisted extraction" : "Method \xB7 Rules";
 }
 $("source").addEventListener("input", updateSource);
@@ -2373,7 +2432,8 @@ function renderImpact() {
   panel.replaceChildren();
   if (!ledger?.pending) return;
   const stale = $("source").value !== result.originalRequest;
-  $("scope-options").disabled = stale;
+  $("scope-options").disabled = stale || Boolean(ledger.pending.response);
+  $("client-tools").hidden = stale;
   if (stale) {
     $("approve-reply").disabled = true;
     const restore = button("Restore analyzed message", () => {
@@ -2388,9 +2448,10 @@ function renderImpact() {
   const skipped = ledger.pending.changes.length - selected.length;
   $("approve-reply").disabled = !selected.length;
   const questionsOnly = selected.length > 0 && selected.every((change) => change.after.status !== "CONFIRMED");
-  $("approve-reply").textContent = questionsOnly ? "Save for clarification" : skipped ? "Approve selected (" + selected.length + ")" : "Approve revision";
+  $("approve-reply").textContent = ledger.pending.response ? "Apply client approvals (" + selected.length + ")" : questionsOnly ? "Save for clarification" : skipped ? "Approve selected (" + selected.length + ")" : "Approve revision";
+  $("reject-reply").textContent = ledger.pending.response ? "Record without changing scope" : "Reject revision";
   if (!selected.length) {
-    panel.append(el("p", "Select a change to preview it, or reject the entire reply."));
+    panel.append(el("p", ledger.pending.response ? "No approvals. Record the response below to keep the current scope." : "Select a change to preview it, or reject the entire reply."));
     return;
   }
   const preview = decide(ledger, true);
@@ -2445,6 +2506,20 @@ function decisionRecord(entry, number) {
     record.append(el("p", receipt.totals), impactList(receipt));
     summary.push(receipt.totals, ...receipt.lines.map((row) => row.label + " \xB7 " + row.text));
   }
+  if (entry.response) {
+    const note = summaryText(entry.offer, entry.response);
+    record.append(el("h4", "Client response"), el("p", note, "response-summary"));
+    summary.push("Client response", note);
+    if (entry.response.comment && !ledger.pending) record.append(button("Review client comments", () => {
+      if (busy || revisionBusy || ledger.pending) return;
+      if ($("reply").value.trim() && !confirm("Replace the current clarification with the client comments?")) return;
+      questionId = null;
+      $("reply").value = entry.response.comment;
+      renderRevision();
+      persistDraft();
+      $("reply").focus();
+    }));
+  }
   record.append(button("Copy decision summary", () => copy2(summary.join("\n"))));
   return record;
 }
@@ -2466,8 +2541,124 @@ function syncSampleWork() {
 function updateExample() {
   $("example-reply").hidden = result.originalRequest !== samples.bakery || Boolean(questionId || ledger.pending || ledger.history.length || revisionBusy || $("reply").value);
 }
+var toolsPanel = el("details");
+toolsPanel.id = "client-tools";
+$("scope-options").before(toolsPanel);
+function offerContents() {
+  return {
+    title: result.projectTitle,
+    scope: result.checklist.map((t) => t.title),
+    items: ledger.pending.changes.map((change) => ({
+      label: describeChange(change),
+      before: change.before?.status === "CONFIRMED" ? change.before.title : "",
+      open: change.after.status !== "CONFIRMED",
+      completed: result.checklist.some((t) => t.requirementId === change.before?.id && t.completed)
+    }))
+  };
+}
+function showClientTools() {
+  const pending = ledger?.pending;
+  toolsPanel.replaceChildren();
+  if (!pending) {
+    toolsPanel.open = false;
+    return;
+  }
+  toolsPanel.append(el("summary", pending.response ? "Client decisions received" : pending.offer ? "Review link & client response" : "Get client approval"));
+  const error = el("p");
+  error.setAttribute("role", "status");
+  if (pending.response) {
+    toolsPanel.open = true;
+    toolsPanel.append(
+      el("p", summaryText(pending.offer, pending.response), "response-summary"),
+      el("small", "Self-reported name and time. Verify with your client before applying. Declined items and requested edits stay out of the update.")
+    );
+    return;
+  }
+  const local = location.protocol === "file:" || ["localhost", "127.0.0.1"].includes(location.hostname);
+  toolsPanel.append(el("p", "The link includes all proposed changes and current deliverables, even unchecked items. Anyone with the link can read them. Check the preview before sharing."));
+  if (!pending.offer) {
+    toolsPanel.append(button("Create review link", () => {
+      const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) => n.toString(16).padStart(2, "0")).join("");
+      const offer = { version: 1, id, ...offerContents() };
+      try {
+        reviewLink(offer);
+      } catch (e) {
+        error.textContent = e.message;
+        return;
+      }
+      pending.offer = offer;
+      persistDraft();
+      showClientTools();
+    }), error);
+    return;
+  }
+  const link = reviewLink(pending.offer);
+  const preview = el("a", "Preview as client \u2197");
+  preview.href = link;
+  preview.target = "_blank";
+  preview.rel = "noopener noreferrer";
+  const actions = el("div", void 0, "actions");
+  actions.append(button("Copy review link", () => copy2(link)), preview);
+  const input = el("textarea");
+  input.rows = 3;
+  input.maxLength = 5e4;
+  input.placeholder = "Paste the client\u2019s response here";
+  input.setAttribute("aria-label", "Client response");
+  const file = el("input");
+  file.type = "file";
+  file.accept = ".json,application/json";
+  file.setAttribute("aria-label", "Load client response file");
+  file.onchange = async () => {
+    const selected = file.files[0];
+    if (!selected) return;
+    input.value = "";
+    if (selected.size > 1e5) {
+      error.textContent = "Response file too large.";
+      return;
+    }
+    try {
+      input.value = await selected.text();
+      error.textContent = "File loaded. Check the response below.";
+    } catch {
+      error.textContent = "Cannot read this file. Try pasting the response.";
+    }
+  };
+  const apply = button("Check response", () => {
+    if (ledger.pending !== pending || $("source").value !== result.originalRequest) return;
+    try {
+      const response = readResponse(input.value, pending.offer);
+      if (JSON.stringify(pending.offer) !== JSON.stringify({ version: 1, id: pending.offer.id, ...offerContents() })) throw Error("The checklist changed. Restore it or create a new link.");
+      pending.response = response;
+      pending.changes.forEach((change, i) => {
+        change.declined = response.votes[i] !== "Approve";
+      });
+      renderRevision();
+      persistDraft();
+      toolsPanel.querySelector("summary").focus();
+    } catch (e) {
+      error.textContent = e.message;
+    }
+  });
+  const reset = button("Replace link", () => {
+    if (!confirm("Earlier links remain readable, but their responses will no longer match. Continue?")) return;
+    delete pending.offer;
+    persistDraft();
+    showClientTools();
+  });
+  toolsPanel.append(
+    actions,
+    el("small", local ? "Local preview only. Use the public site to share across devices." : identity?.demo ? "Keep this demo tab open until the response returns." : "Save the project now so you can reopen the same review."),
+    el("p", "Ask the client to return their response by chat or email. Paste it or load their file."),
+    input,
+    file,
+    apply,
+    reset,
+    error
+  );
+}
 function renderRevision() {
   syncSampleWork();
+  showClientTools();
   renderImpact();
   const pending = ledger.pending;
   $("scope-options").hidden = !pending || pending.changes.length < 2;
@@ -2504,7 +2695,7 @@ function renderRevision() {
       ...showChanges(entry.changes)
     );
     if (entry.declined?.length) {
-      item.append(el("h4", "Deferred for discussion"));
+      item.append(el("h4", entry.response ? "Declined or awaiting edits" : "Deferred for discussion"));
       for (const change of entry.declined) {
         item.append(...showChanges([change]));
         const source = change.after.evidence.at(-1);
@@ -2583,6 +2774,8 @@ async function previewReply() {
 }
 function reviewRevision(approve) {
   if (!ledger?.pending || busy) return;
+  if (approve && ledger.pending.response && JSON.stringify(ledger.pending.offer) !== JSON.stringify({ version: 1, id: ledger.pending.offer.id, ...offerContents() }))
+    return notice("The checklist changed. Restore its completion status or record the response without changing scope.");
   if (approve && $("source").value !== result.originalRequest) return notice("Reanalyze the changed source before approval.");
   const notes = $("notes").value;
   const custom = hasCustomDraft() || !approve ? $("brief").value : void 0;

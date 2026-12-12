@@ -1,0 +1,78 @@
+import {decodeOffer,summaryText,readResponse} from './handoff.js';
+const $=id=>document.getElementById(id);
+const node=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;return el;};
+const status=text=>{$('client-status').textContent=text;};
+function open(offer){
+  $('client-form').hidden=false;
+  status('Choose a response for each change. The project owner will review your decisions before updating the brief.');
+  const project=$('client-project');
+  project.append(node('h2',offer.title));
+  if(offer.scope.length)project.append(node('p','Current deliverables · '+offer.scope.join(', ')));
+  const fields=offer.items.map((item,index)=>{
+    const row=node('fieldset','');
+    row.append(node('legend',(index+1)+'. '+item.label));
+    if(item.before)row.append(node('p','Previously agreed · '+item.before));
+    if(item.completed)row.append(node('strong','This work is already complete.'));
+    if(item.open)row.append(node('p','This point needs clarification. Describe your decision below or decline it.'));
+    const options=item.open?['Request edits','Decline']:['Approve','Decline','Request edits'];
+    const list=node('div','');list.className='actions';
+    for(const option of options){
+      const label=node('label',''),box=node('input','');
+      box.type='radio';box.name='vote'+index;box.value=option;box.required=true;
+      label.append(box,option);list.append(label);
+    }
+    row.append(list);$('client-items').append(row);
+    return row;
+  });
+  const form=$('client-form');
+  const storageKey='briefready.client.v1.'+offer.id;
+  function remember(data){
+    try{sessionStorage.setItem(storageKey,JSON.stringify({offer,...data}));}
+    catch{status('Tab storage unavailable. Keep this page open until you return the response.');}
+  }
+  const votes=()=>fields.map(row=>row.querySelector(':checked')?.value||'');
+  function present(response){
+    $('return-text').value=JSON.stringify({offer,...response});
+    $('client-summary').textContent=summaryText(offer,response);
+    form.hidden=true;$('client-result').hidden=false;status('');
+    $('client-result').querySelector('h2').focus();
+  }
+  form.oninput=()=>{
+    $('reviewer').setCustomValidity('');$('feedback').setCustomValidity('');
+    $('feedback').required=fields.some(row=>row.querySelector(':checked')?.value==='Request edits');
+    remember({name:$('reviewer').value,comment:$('feedback').value,votes:votes()});
+  };
+  try{
+    const saved=sessionStorage.getItem(storageKey);
+    const draft=JSON.parse(saved);
+    if(draft && JSON.stringify(draft.offer)===JSON.stringify(offer)){
+      $('reviewer').value=draft.name;$('feedback').value=draft.comment;
+      fields.forEach((row,i)=>{
+        for(const input of row.querySelectorAll('input'))input.checked=input.value===draft.votes[i];
+      });
+      $('feedback').required=draft.votes.includes('Request edits');
+      if(draft.at)present(readResponse(saved,offer));
+    }
+  }catch{status('Could not restore the response. Please check all choices.');}
+  form.onsubmit=event=>{
+    event.preventDefault();
+    const name=$('reviewer').value.trim(),comment=$('feedback').value.trim();
+    if(!name || ($('feedback').required&&!comment)){
+      const field=$(name?'feedback':'reviewer');
+      field.setCustomValidity(name?'Describe the edits you want.':'Enter your name or initials.');field.reportValidity();return;
+    }
+    const response={name,at:new Date().toISOString(),comment,votes:votes()};
+    present(response);remember(response);
+  };
+  $('edit-response').onclick=()=>{form.hidden=false;$('client-result').hidden=true;$('confirm-decisions').checked=false;status('Review your choices and confirm again.');form.oninput();window.scrollTo(0,0);};
+  $('copy-response').onclick=async()=>{
+    try{await navigator.clipboard.writeText($('return-text').value);status('Copied. Send the response back to the project owner.');}
+    catch{$('return-text').closest('details').open=true;$('return-text').select();status('Copy the selected text or download the file.');}
+  };
+  $('download-response').onclick=()=>{
+    const a=node('a','');a.href=URL.createObjectURL(new Blob([$('return-text').value],{type:'application/json'}));
+    a.download='BriefReady-response-'+offer.id.slice(0,8)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+  };
+}
+try{open(decodeOffer(location.hash));}catch{status('This review link is incomplete. Ask the project owner for the entire link, including the part after #.');}
+window.addEventListener('hashchange',()=>location.reload());
