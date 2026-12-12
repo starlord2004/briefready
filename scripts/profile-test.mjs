@@ -30,7 +30,8 @@ try {
   await page.getByText('Project saved on this device.',{exact:true}).waitFor();
   assert.ok(!await page.evaluate(()=>JSON.stringify(localStorage).includes('Acorn')));
   await page.locator('#account-open').click();
-  assert.equal(await page.locator('#profile-count').innerText(),'1 saved projects');
+  await page.locator('#profile-count').waitFor();
+  assert.equal(await page.locator('#profile-count').innerText(),'1 saved project');
   await page.locator('#sign-out').click();
   await enter('judge_a',false,'incorrect-password');
   await page.getByText('Check your username and password.',{exact:true}).waitFor();

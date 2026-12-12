@@ -60,6 +60,9 @@ async function exercise(width, offline) {
     await preview(page, reversal);
     const forecast = page.locator('#impact-preview');
     assert.match(await forecast.innerText(), /Remove[\s\S]*payments/i);
+    assert.doesNotMatch(await forecast.innerText(), /New question/);
+    await forecast.locator('summary').click();
+    assert.match(await forecast.locator('.confirmation-text').innerText(), /Outside scope: online payments/i);
     const review = await changes.innerText();
     assert.match(review, /conflict|contradict/i);
     assert.match(review, /Exclude online payments/i);

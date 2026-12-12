@@ -28,6 +28,8 @@
 #impact-preview ul { list-style: none; margin: 0; padding: 0; }
 #impact-preview li { display: grid; gap: 3px; border-top: 1px solid #c7ded2; padding-block: 9px; }
 #impact-preview strong { font-size: .84rem; color: #195f49; }
+#impact-preview .confirmation-text { white-space: pre-wrap; line-height: 1.6; margin: 12px 0; }
+#impact-preview summary { cursor: pointer; font-weight: 650; }
 </style></head>
 <body><header><a href="Start.html" class="brand">Brief<i>Ready</i></a><span class="divider"></span><span class="workspace-label">Workspace</span><button id="account-open">Sign in</button><nav id="workspace-nav"><button id="history">Local history</button><button id="new">New request</button></nav></header>
 <main id="account-page" hidden><section class="account-card"><p class="eyebrow">PRIVATE WORKSPACE</p><h1 id="auth-title" tabindex="-1">Sign in</h1><p class="sub">Your profile and encrypted project history stay in this browser. Reloading locks your profile.</p>
@@ -854,7 +856,7 @@ function applied(ledger2) {
 }
 function contextualReply(text, target, current) {
   const phrase = text.trim().replace(/[.!]$/, "").trim();
-  const removed = /^remove (?:the )?([\w -]+)$/i.exec(phrase);
+  const removed = /^(?:(?:please |let['’]s )?(?:remove|drop)|we no longer need) (?:the )?([\w -]+)$/i.exec(phrase);
   const removedItem = removed && current.find((r) => r.status === "CONFIRMED" && r.modality === "REQUIRED" && normalize(r.title) === normalize(removed[1]) && ["Functional requirements", "Deliverables"].includes(r.category));
   const budgetAnswer = target?.category === "Budget" && /^(?:[$£€₹]|(?:USD|EUR|GBP|INR)\s+)\s*\d[\d,]*(?:\.\d{1,2})?(?:\s+(?:total|maximum))?$/i.test(phrase);
   const dateAnswer = target?.category === "Timeline" && /^\d{4}-\d{2}-\d{2}$/.test(phrase) && !Number.isNaN(Date.parse(phrase)) && new Date(phrase).toISOString().startsWith(phrase);
@@ -879,14 +881,20 @@ function contextualReply(text, target, current) {
 }
 function propose(ledger2, replyAnalysis, questionId2 = null) {
   const text = replyAnalysis?.originalRequest;
-  if (!text?.trim() || ledger2.pending || ledger2.history.some((row) => normalize(row.text) === normalize(text))) return ledger2;
+  const lastAccepted = ledger2.history.findLast((row) => row.status === "approved");
+  if (!text?.trim() || ledger2.pending || lastAccepted && normalize(lastAccepted.text) === normalize(text)) return ledger2;
   const current = applied(ledger2);
   const target = current.find((r) => "q-" + r.id === questionId2 && r.status !== "CONFIRMED");
   const changes = [];
   const contextual = contextualReply(text, target, current);
   const sourceRows = contextual ? [contextual] : replyAnalysis.requirements.filter((r) => r.origin === "SOURCE");
   for (const row of sourceRows) {
-    const after = copy(row);
+    let after = copy(row);
+    const span = row.evidence[0];
+    if (!contextual && row.status === "UNCLEAR" && row.evidence.length === 1 && span.verificationStatus === "VERIFIED") {
+      const removal = contextualReply(span.quote, null, current);
+      if (removal) after = { ...removal, evidence: [copy(span)] };
+    }
     after.evidence = after.evidence.map((e) => ({ ...e, sourceText: text, sourceId: "reply-" + (ledger2.history.length + 1) }));
     if (!after.evidence.length || after.evidence.some((e) => e.verificationStatus !== "VERIFIED" || e.quote !== text.slice(e.start, e.end))) {
       after.status = "UNCLEAR";
@@ -938,7 +946,7 @@ function currentAnalysis(ledger2) {
       dependencyImpact: impact,
       status: "OPEN"
     };
-  }).sort((a, b) => b.priority - a.priority);
+  }).sort((a, b) => b.priority - a.priority).filter((q, index, all) => all.findIndex((other) => other.question === q.question) === index).slice(0, 5);
   const checklist = confirmed.filter((r) => ["Functional requirements", "Deliverables"].includes(r.category)).map((r) => ({ id: "task-" + r.id, requirementId: r.id, title: r.title, description: r.description, completed: false, origin: r.origin }));
   const categories = [...new Set(requirements.map((r) => r.category))];
   const categoryScores = Object.fromEntries(categories.map((c) => {
@@ -1415,7 +1423,7 @@ function accountScreen() {
   if (identity) {
     $("profile-name").value = identity.value.name;
     $("profile-handle").textContent = identity.handle;
-    $("profile-count").textContent = identity.value.projects.length + " saved projects";
+    $("profile-count").textContent = identity.value.projects.length + (identity.value.projects.length === 1 ? " saved project" : " saved projects");
   }
   $("auth-title").focus();
 }
@@ -1543,16 +1551,37 @@ function renderImpact() {
     if (!result.checklist.some((item) => item.id === task.id)) line("Add", task.title);
   }
   for (const question of result.questions) {
-    if (!next.questions.some((item) => item.id === question.id)) line("Close question", question.question);
+    if (!next.questions.some((item) => item.id === question.id)) {
+      const stillOpen = next.requirements.some((r) => "q-" + r.id === question.id && r.status !== "CONFIRMED");
+      line(stillOpen ? "Outside the top five" : "Close question", question.question);
+    }
   }
   next.questions.forEach((question, index) => {
     const previous = result.questions.findIndex((item) => item.id === question.id);
-    if (previous < 0) line("New question", question.question);
-    else if (index < previous) line("Priority " + (previous + 1) + " \u2192 " + (index + 1), question.question);
+    if (previous < 0) {
+      const alreadyOpen = result.requirements.some((r) => "q-" + r.id === question.id && r.status !== "CONFIRMED");
+      line(alreadyOpen ? "Now in the top five" : "New question", question.question);
+    } else if (index < previous) line("Priority " + (previous + 1) + " \u2192 " + (index + 1), question.question);
   });
-  panel.append(el("h4", "If you approve"), el("p", "Deliverables " + result.checklist.length + " \u2192 " + next.checklist.length + " \xB7 Open questions " + result.questions.length + " \u2192 " + next.questions.length));
+  panel.append(el("h4", "If you approve"), el("p", "Deliverables " + result.checklist.length + " \u2192 " + next.checklist.length + " \xB7 Priority questions " + result.questions.length + " \u2192 " + next.questions.length));
   if (changes.childElementCount) panel.append(changes);
   else panel.append(el("p", "The checklist and question order stay the same."));
+  const message = [
+    "Could you confirm the following proposed scope changes?",
+    ...ledger.pending.changes.map((change) => {
+      if (change.after.status !== "CONFIRMED") return "- Still to clarify: " + change.title;
+      if (change.kind === "removal") return "- Outside scope: " + (change.before?.title || change.title);
+      if (change.before?.status === "CONFIRMED") return "- Replace \u201C" + change.before.title + "\u201D with \u201C" + change.title + "\u201D.";
+      return "- Include: " + change.title;
+    })
+  ];
+  const removed = result.checklist.filter((task) => task.completed && !next.checklist.some((item) => item.id === task.id));
+  if (removed.length) message.push("", "We have already completed " + removed.map((task) => task.title).join(", ") + ". How should we handle that work?");
+  message.push("", "Please confirm before we update the brief.");
+  const draft = el("details");
+  const body = el("p", message.join("\n"), "confirmation-text");
+  draft.append(el("summary", "Client confirmation draft"), body, button("Copy confirmation", () => copy2(body.textContent)));
+  panel.append(draft);
   if ($("brief").value !== result.generatedBrief) panel.append(el("p", "Your edited draft will be preserved. Review it against the approved scope before sharing."));
 }
 function renderRevision() {
@@ -1591,7 +1620,7 @@ $("cancel-answer").onclick = () => {
   persistDraft();
 };
 $("studio").addEventListener("input", persistDraft);
-$("studio").addEventListener("change", () => {
+$("checklist").addEventListener("change", () => {
   if (ledger?.pending) renderImpact();
 });
 $("studio").addEventListener("change", persistDraft);

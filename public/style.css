@@ -27,3 +27,5 @@
 #impact-preview ul { list-style: none; margin: 0; padding: 0; }
 #impact-preview li { display: grid; gap: 3px; border-top: 1px solid #c7ded2; padding-block: 9px; }
 #impact-preview strong { font-size: .84rem; color: #195f49; }
+#impact-preview .confirmation-text { white-space: pre-wrap; line-height: 1.6; margin: 12px 0; }
+#impact-preview summary { cursor: pointer; font-weight: 650; }

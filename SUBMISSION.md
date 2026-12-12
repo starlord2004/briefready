@@ -28,7 +28,7 @@ The Node edition exposes an analysis API. The TypeScript rules engine extracts r
 The revision module starts with an original analysis and derives the current view from reviewer decisions. Preview keeps proposed changes separate from accepted scope. Duplicate actions are guarded, and each revision carries its source message. The browser persists the ledger alongside the workspace. A configured Node server can request optional Groq extraction with explicit user consent.
 
 ## Verified on December 12, 2026
-All 43 API and engine tests passed, including seven dedicated revision regressions. Chrome completed the revision workflow over HTTP and from an offline file at 390px and 1440px. Checks covered rejection, approval, duplicate actions, question reprioritization, saved reload and mobile overflow.
+All 45 API and engine tests passed, including nine dedicated revision regressions. Chrome completed the revision workflow over HTTP and from an offline file at 390px and 1440px. Checks covered rejection, approval, duplicate actions, question reprioritization, saved reload and mobile overflow.
 
 The original browser journey passed at both widths. Profile tests covered registration, incorrect passwords, isolated encrypted saves and reopening on HTTP and file URLs. The offline suite matched the server brief and observed zero HTTP requests. Type checking, linting and production builds also passed.
 

@@ -343,7 +343,7 @@ function accountScreen(){
   if(identity){
     $('profile-name').value=identity.value.name;
     $('profile-handle').textContent=identity.handle;
-    $('profile-count').textContent=identity.value.projects.length+' saved projects';
+    $('profile-count').textContent=identity.value.projects.length + (identity.value.projects.length === 1 ? ' saved project' : ' saved projects');
   }
   $('auth-title').focus();
 }
@@ -454,17 +454,40 @@ function renderImpact() {
     if (!result.checklist.some(item => item.id === task.id)) line('Add', task.title);
   }
   for (const question of result.questions) {
-    if (!next.questions.some(item => item.id === question.id)) line('Close question', question.question);
+    if (!next.questions.some(item => item.id === question.id)) {
+      const stillOpen = next.requirements.some(r => 'q-' + r.id === question.id && r.status !== 'CONFIRMED');
+      line(stillOpen ? 'Outside the top five' : 'Close question', question.question);
+    }
   }
   next.questions.forEach((question, index) => {
     const previous = result.questions.findIndex(item => item.id === question.id);
-    if (previous < 0) line('New question', question.question);
+    if (previous < 0) {
+      const alreadyOpen = result.requirements.some(r => 'q-' + r.id === question.id && r.status !== 'CONFIRMED');
+      line(alreadyOpen ? 'Now in the top five' : 'New question', question.question);
+    }
     else if (index < previous) line('Priority ' + (previous + 1) + ' → ' + (index + 1), question.question);
   });
   panel.append(el('h4','If you approve'), el('p', 'Deliverables ' + result.checklist.length + ' → ' + next.checklist.length +
-    ' · Open questions ' + result.questions.length + ' → ' + next.questions.length));
+    ' · Priority questions ' + result.questions.length + ' → ' + next.questions.length));
   if (changes.childElementCount) panel.append(changes);
   else panel.append(el('p','The checklist and question order stay the same.'));
+  const message = [
+    'Could you confirm the following proposed scope changes?',
+    ...ledger.pending.changes.map(change => {
+      if (change.after.status !== 'CONFIRMED') return '- Still to clarify: ' + change.title;
+      if (change.kind === 'removal') return '- Outside scope: ' + (change.before?.title || change.title);
+      if (change.before?.status === 'CONFIRMED') return '- Replace “' + change.before.title + '” with “' + change.title + '”.';
+      return '- Include: ' + change.title;
+    })
+  ];
+  const removed = result.checklist.filter(task => task.completed && !next.checklist.some(item => item.id === task.id));
+  if (removed.length) message.push('', 'We have already completed ' + removed.map(task => task.title).join(', ') +
+    '. How should we handle that work?');
+  message.push('', 'Please confirm before we update the brief.');
+  const draft = el('details');
+  const body = el('p', message.join('\n'), 'confirmation-text');
+  draft.append(el('summary', 'Client confirmation draft'), body, button('Copy confirmation', () => copy(body.textContent)));
+  panel.append(draft);
   if ($('brief').value !== result.generatedBrief) panel.append(el('p','Your edited draft will be preserved. Review it against the approved scope before sharing.'));
 }
 
@@ -498,7 +521,7 @@ $('example-reply').onclick=()=>{
 $('reply').addEventListener('input',()=>{ if(ledger) renderRevision(); });
 $('cancel-answer').onclick=()=>{questionId=null; renderRevision();persistDraft();};
 $('studio').addEventListener('input',persistDraft);
-$('studio').addEventListener('change', () => { if (ledger?.pending) renderImpact(); });
+$('checklist').addEventListener('change', () => { if (ledger?.pending) renderImpact(); });
 $('studio').addEventListener('change',persistDraft);
 $('preview-reply').onclick=async()=>{
   if(!ledger || revisionBusy || ledger.pending || busy) return;

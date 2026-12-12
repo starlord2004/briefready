@@ -98,3 +98,28 @@ test('confirmation of a tentative payment decision closes it; equivalent budgets
   assert.ok(proposal.pending.changes.every((c:{conflict:boolean})=>!c.conflict))
   assert.equal(currentAnalysis(decide(proposal,true)).questions.some((q:{id:string})=>q.id===payment.id),false)
 })
+
+test('a reviewer can reconsider a rejection and reverse a later approval',()=>{
+  const start = createLedger(analyze('Build a website. Include online payments.'))
+  const removal = analyze('Exclude online payments.')
+  const rejected = decide(propose(start,removal),false)
+  const accepted = decide(propose(rejected,removal),true)
+  assert.equal(accepted.history.length,2)
+  assert.equal(currentAnalysis(accepted).questions.length,start.original.questions.length)
+  const restored = decide(propose(accepted,analyze('Include online payments.')),true)
+  assert.ok(propose(restored,removal).pending)
+})
+
+test('explicit removal in a mixed reply keeps its own source and conditional requests stay open',()=>{
+  const ledger = createLedger(analyze('Build a website. Include online payments.'))
+  for (const reply of ['Please remove online payments.', 'We no longer need online payments.', 'Please drop online payments. Add a newsletter signup.']) {
+    const proposal = propose(ledger,analyze(reply))
+    const removal = proposal.pending.changes[0]
+    assert.equal(removal.kind,'removal')
+    const span = removal.after.evidence.at(-1)
+    assert.equal(reply.slice(span.start,span.end),span.quote)
+    if (reply.includes('newsletter')) assert.equal(proposal.pending.changes[1].kind,'addition')
+  }
+  const tentative = propose(ledger,analyze('Maybe remove online payments.'))
+  assert.equal(currentAnalysis(decide(tentative,true)).checklist.length,2)
+})

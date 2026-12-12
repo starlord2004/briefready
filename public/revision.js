@@ -46,7 +46,7 @@ function applied(ledger) {
 
 function contextualReply(text, target, current) {
   const phrase = text.trim().replace(/[.!]$/, '').trim()
-  const removed = /^remove (?:the )?([\w -]+)$/i.exec(phrase)
+  const removed = /^(?:(?:please |let['’]s )?(?:remove|drop)|we no longer need) (?:the )?([\w -]+)$/i.exec(phrase)
   const removedItem = removed && current.find(r => r.status === 'CONFIRMED' && r.modality === 'REQUIRED' &&
     normalize(r.title) === normalize(removed[1]) && ['Functional requirements','Deliverables'].includes(r.category))
   const budgetAnswer = target?.category === 'Budget' && /^(?:[$£€₹]|(?:USD|EUR|GBP|INR)\s+)\s*\d[\d,]*(?:\.\d{1,2})?(?:\s+(?:total|maximum))?$/i.test(phrase)
@@ -63,14 +63,20 @@ function contextualReply(text, target, current) {
 }
 export function propose(ledger, replyAnalysis, questionId = null) {
   const text = replyAnalysis?.originalRequest
-  if (!text?.trim() || ledger.pending || ledger.history.some(row => normalize(row.text) === normalize(text))) return ledger
+  const lastAccepted = ledger.history.findLast(row => row.status === 'approved')
+  if (!text?.trim() || ledger.pending || (lastAccepted && normalize(lastAccepted.text) === normalize(text))) return ledger
   const current = applied(ledger)
   const target = current.find(r => 'q-'+r.id === questionId && r.status !== 'CONFIRMED')
   const changes = []
   const contextual = contextualReply(text,target,current)
   const sourceRows = contextual ? [contextual] : replyAnalysis.requirements.filter(r => r.origin === 'SOURCE')
   for (const row of sourceRows) {
-    const after = copy(row)
+    let after = copy(row)
+    const span = row.evidence[0]
+    if (!contextual && row.status === 'UNCLEAR' && row.evidence.length === 1 && span.verificationStatus === 'VERIFIED') {
+      const removal = contextualReply(span.quote, null, current)
+      if (removal) after = {...removal, evidence:[copy(span)]}
+    }
     after.evidence = after.evidence.map(e => ({...e, sourceText:text, sourceId:'reply-'+(ledger.history.length+1)}))
     if (!after.evidence.length || after.evidence.some(e => e.verificationStatus !== 'VERIFIED' || e.quote !== text.slice(e.start,e.end))) {
       after.status = 'UNCLEAR'
@@ -125,6 +131,7 @@ export function currentAnalysis(ledger) {
       priority:(r.impact==='CRITICAL'?18:0)+(['HIGH','CRITICAL'].includes(r.impact)?9:6)+2*impact+(r.impact==='CRITICAL'?3:r.status==='MISSING'?2:1),
       relatedRequirementIds:[r.id,...r.dependencies],dependencyImpact:impact,status:'OPEN'}
   }).sort((a,b)=>b.priority-a.priority)
+    .filter((q,index,all)=>all.findIndex(other=>other.question===q.question)===index).slice(0,5)
   const checklist = confirmed.filter(r=>['Functional requirements','Deliverables'].includes(r.category))
     .map(r=>({id:'task-'+r.id,requirementId:r.id,title:r.title,description:r.description,completed:false,origin:r.origin}))
   const categories = [...new Set(requirements.map(r=>r.category))]
