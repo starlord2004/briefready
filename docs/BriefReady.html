@@ -1002,6 +1002,26 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
     const rule = features.find((feature) => new RegExp("^(?:" + feature.pattern.source + ")$", "i").test(subject));
     if (rule) return { subject, category: rule.category };
   }
+  function invalidCalendarDate(text) {
+    for (const [date] of text.matchAll(/\b\d{4}-\d{2}-\d{2}\b/g)) {
+      const parsed = new Date(date);
+      if (!Number.isFinite(parsed.getTime()) || !parsed.toISOString().startsWith(date)) return true;
+    }
+    const months = "january february march april may june july august september october november december".split(" ");
+    const monthIndex = (name) => months.findIndex((full) => full === name || full.slice(0, 3) === name || name === "sept" && full === "september");
+    const normalized = text.replace(
+      /\b(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]{3,9})\b/gi,
+      (phrase, day, name) => monthIndex(name.toLowerCase()) < 0 ? phrase : name + " " + day
+    );
+    for (const match of normalized.matchAll(/\b([a-z]{3,9})\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?\b/gi)) {
+      const name = match[1].toLowerCase();
+      const month = monthIndex(name);
+      if (month < 0) continue;
+      const day = Number(match[2]);
+      if (day < 1 || day > new Date(Date.UTC(Number(match[3] || 2e3), month + 1, 0)).getUTCDate()) return true;
+    }
+    return false;
+  }
   function extract(source) {
     const items = [];
     for (const { clause, base } of clauses(source)) {
@@ -1052,6 +1072,12 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
         const namedPages = category === "Project scope" && imperative.test(clause) && websitePageList.test(clause);
         if (!re.test(clause) && !datedDelivery && !namedPages) continue;
         found = true;
+        if (category === "Timeline" && invalidCalendarDate(clause)) {
+          add2(clause, 0, category, "UNCLEAR", "UNSPECIFIED", "The date does not exist on the calendar. Confirm the intended deadline.");
+          items[items.length - 1].impact = "CRITICAL";
+          items[items.length - 1].question = "What valid calendar date should we use for delivery?";
+          continue;
+        }
         if (datedDelivery && new Set(dates).size > 1) {
           add2(clause, 0, category, "UNCLEAR", "UNSPECIFIED", "Several dates appear in one delivery statement. Confirm each milestone and its deadline.");
           items[items.length - 1].impact = "CRITICAL";
@@ -1339,15 +1365,39 @@ function downstreamTitles(requirement, requirements) {
   if (requirement.title === "Page list") titles.unshift("Navigation structure");
   return [...new Set(titles)];
 }
+function groupedRemoval(row, current) {
+  const span = row.evidence[0];
+  if (row.evidence.length !== 1 || span.verificationStatus !== "VERIFIED") return [row];
+  const text = span.quote.trim();
+  const list = /^(?:please )?(?:remove|drop|exclude|we no longer need) (.+)$/i.exec(text)?.[1] ?? /^no (.+?) (?:is|are) (?:required|needed)$/i.exec(text)?.[1];
+  if (!list) return [row];
+  const terms = list.split(/^no /i.test(text) ? /,\s*(?:and |or )?|\s+(?:and|or)\s+/i : /,\s*(?:and )?|\s+and\s+/i);
+  if (terms.length < 2 || terms.length > current.length) return [row];
+  const matches = terms.map((term) => contextualReply("Remove " + term.trim(), null, current));
+  if (matches.some((item) => !item) || new Set(matches.map((item) => item.id)).size !== terms.length) return [row];
+  return matches.map((item) => ({ ...item, evidence: [copy(span)] }));
+}
 function propose(ledger2, replyAnalysis, questionId2 = null) {
   const text = replyAnalysis?.originalRequest;
   const lastAccepted = ledger2.history.findLast((row) => row.status === "approved");
-  if (!text?.trim() || ledger2.pending || lastAccepted && normalize(lastAccepted.text) === normalize(text)) return ledger2;
+  if (!text?.trim() || ledger2.pending) return ledger2;
   const current = applied(ledger2);
+  if (lastAccepted) {
+    const sameReply = normalize(lastAccepted.text) === normalize(text);
+    const deferred = (lastAccepted.declined ?? []).filter((change) => {
+      const quote = change.after.evidence.at(-1)?.quote;
+      return (sameReply || quote && normalize(quote) === normalize(text)) && (!change.before || current.some((item) => item.id === change.before.id)) && !current.some((item) => item.id === change.after.id);
+    });
+    if (deferred.length) {
+      const changes2 = deferred.map((change) => ({ ...copy(change), declined: false }));
+      return { ...ledger2, pending: { text: lastAccepted.text, questionId: null, resolvedQuestionId: null, changes: changes2 } };
+    }
+    if (sameReply) return ledger2;
+  }
   const target = current.find((r) => "q-" + r.id === questionId2 && r.status !== "CONFIRMED");
   const changes = [];
   const contextual = contextualReply(text, target, current);
-  const sourceRows = contextual ? [contextual] : replyAnalysis.requirements.filter((r) => r.origin === "SOURCE");
+  const sourceRows = contextual ? [contextual] : replyAnalysis.requirements.filter((r) => r.origin === "SOURCE").flatMap((row) => groupedRemoval(row, current));
   for (const row of sourceRows) {
     let after = copy(row);
     const span = row.evidence[0];
@@ -1372,7 +1422,7 @@ function propose(ledger2, replyAnalysis, questionId2 = null) {
     const superseded = targeted && confirmed ? candidates.filter((r) => r.id !== previous?.id && r.impact === "CRITICAL" && r.status === "UNCLEAR") : [];
     const conflict = superseded.length > 0 || Boolean(previous && previous.status === "CONFIRMED" && differentCommitment(previous, after)) || row.impact === "CRITICAL";
     const kind = after.deferredSubject && previous ? "modification" : after.modality === "NEGATED" && confirmed ? "removal" : previous ? "modification" : "addition";
-    const reason = after.deferredSubject && conflict ? "Phase conflict. Move this work out of the current release and preserve the later commitment." : conflict ? "The reply conflicts with earlier scope. Compare both source statements before approving." : after.status !== "CONFIRMED" ? "Retain the wording as an open decision." : previous?.status === "MISSING" ? "The reply supplies a previously missing decision." : existing ? "The reply supplies additional evidence for this decision." : kind === "removal" ? "Record an explicit scope exclusion." : "The reply adds a source-backed requirement.";
+    const reason = after.status === "UNCLEAR" && after.question ? after.explanation : after.deferredSubject && conflict ? "Phase conflict. Move this work out of the current release and preserve the later commitment." : conflict ? "The reply conflicts with earlier scope. Compare both source statements before approving." : after.status !== "CONFIRMED" ? "Retain the wording as an open decision." : previous?.status === "MISSING" ? "The reply supplies a previously missing decision." : existing ? "The reply supplies additional evidence for this decision." : kind === "removal" ? "Record an explicit scope exclusion." : "The reply adds a source-backed requirement.";
     if (previous) after.evidence.unshift(...copy(previous.evidence));
     for (const prior of superseded) after.evidence.unshift(...copy(prior.evidence));
     const affected = previous && previous.status !== "CONFIRMED" && after.status === "CONFIRMED" ? downstreamTitles(previous, current) : [];

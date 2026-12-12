@@ -1,0 +1,148 @@
+{
+  "requests": [
+    "We need a three-page website for the library. Launch by 15 January 2027.",
+    "Please add a contact form. A chatbot might come later.",
+    "Build a mobile app for couriers. Include login and push notifications.",
+    "We have a logo already. Create a landing page for ticket sales.",
+    "Design a website for the climbing club. We will provide the images.",
+    "Build an online store. Add checkout. Budget is GBP 4200.",
+    "Create a dashboard for dispatch. Include CSV export if feasible.",
+    "Could we add a booking calendar?",
+    "Develop an API for the warehouse. Delivery by Friday.",
+    "Add a shopping cart. Do not add online payments.",
+    "Create a report for the board. Make it professional.",
+    "Include search. Search is out of scope.",
+    "We need a logo and brand guidelines. Budget is USD 900.",
+    "Build a portfolio website for my studio. Add a newsletter signup.",
+    "Build a website for my clinic. Move payments to phase 2.",
+    "Maybe include a reservation form. Launch by 2027-02-30.",
+    "Please build an online store. We will host it.",
+    "Create a web application for members. Exclude login.",
+    "Design a bilingual site for tourists. We will supply all text.",
+    "We want a dashboard. Budget is INR 12000. Budget is INR 18000.",
+    "Create a landing page. Include a booking form. Delivery by March 10.",
+    "Build an automation script to archive invoices.",
+    "Our old site had online payments. We need a fresh website.",
+    "Build a website with search. Pages: Home, Shop and Contact.",
+    "Include a reservation calendar. No user accounts.",
+    "Design a five-page website. Launch by May 11. Launch by May 18.",
+    "A client asked about checkout. Please build a mobile app.",
+    "Create an online store. Include product catalog and shopping cart.",
+    "Build a website. Include login. No login.",
+    "Create a report. Include a dashboard in the next release.",
+    "We require a backend service. Add authentication.",
+    "Build a two-page website for a local event. We will provide the copy.",
+    "Design a logo for the bakery. The budget is EUR 500.",
+    "Include search and CSV export. We need it soon.",
+    "Build a mobile application. Add SMS notifications. Launch by Tuesday.",
+    "Our existing dashboard is slow. We need a report.",
+    "Build a website with a contact form. Please add online payments if the budget allows.",
+    "We need a marketing website. No checkout. We will deploy it.",
+    "Develop an API. Deliver a data dictionary.",
+    "I need a booking system for my music school. Include email notifications.",
+    "Should we build a dashboard or a mobile app?",
+    "Create a web app. Add user accounts in a future release.",
+    "Build a four-page website. Build a six-page website.",
+    "Please include a newsletter signup. We will write the content.",
+    "Design a professional portfolio website. Launch by 2027-04-10.",
+    "Create a dashboard. Include search. Exclude CSV export.",
+    "We need a website for a dental office. Budget is USD 3200. Launch by June 8.",
+    "Build a reservation system. Authentication is not required.",
+    "Create a landing page. Include a contact form and newsletter signup.",
+    "Build a website. We will manage hosting. Acceptance criteria: all links work."
+  ],
+  "events": [
+    [
+      "Create a website for a school.",
+      "Add a booking form."
+    ],
+    [
+      "Include login and search.",
+      "Please drop search."
+    ],
+    [
+      "Launch by April 10.",
+      "Launch by April 24."
+    ],
+    [
+      "Build a website with online payments.",
+      "Move payments to the next release."
+    ],
+    [
+      "Design a dashboard for sales.",
+      "Include CSV export."
+    ],
+    [
+      "Build a mobile app. Include push notifications.",
+      "Remove push notifications."
+    ],
+    [
+      "Budget is INR 24000.",
+      "Budget is INR 29000."
+    ],
+    [
+      "Create a web application.",
+      "Implement authentication."
+    ],
+    [
+      "Build a six-page website.",
+      "Build a four-page website."
+    ],
+    [
+      "Include a newsletter signup.",
+      "We no longer need newsletter signup."
+    ],
+    [
+      "Create an online store with checkout.",
+      "Take checkout off the list."
+    ],
+    [
+      "Create a website for a café.",
+      "Add a reservation calendar."
+    ],
+    [
+      "Build a dashboard with search.",
+      "Search is for a future phase only."
+    ],
+    [
+      "Build a landing page. Add a contact form.",
+      "Exclude contact form."
+    ],
+    [
+      "Design a portfolio website for a painter.",
+      "Include a newsletter signup."
+    ],
+    [
+      "Include online payments and login.",
+      "No login."
+    ],
+    [
+      "Deliver by 2027-03-01.",
+      "Deliver by 2027-03-10."
+    ],
+    [
+      "Build a mobile app for staff.",
+      "Include SMS notifications."
+    ],
+    [
+      "Build a website. Pages: Home, Team and Contact.",
+      "Pages: Home, Gallery and Contact."
+    ],
+    [
+      "Create a web app. Include CSV export.",
+      "Please remove CSV export."
+    ]
+  ],
+  "blockers": [
+    "None",
+    "Delivery deadline",
+    "Budget limit",
+    "Page list",
+    "Acceptance criteria",
+    "Content owner",
+    "Hosting responsibility",
+    "Payment provider decision",
+    "Deliverable definition",
+    "Other"
+  ]
+}

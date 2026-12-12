@@ -128,6 +128,25 @@ function deferredFeature(clause:string) {
   if (rule) return {subject, category:rule.category}
 }
 
+function invalidCalendarDate(text:string) {
+  for (const [date] of text.matchAll(/\b\d{4}-\d{2}-\d{2}\b/g)) {
+    const parsed = new Date(date)
+    if (!Number.isFinite(parsed.getTime()) || !parsed.toISOString().startsWith(date)) return true
+  }
+  const months = 'january february march april may june july august september october november december'.split(' ')
+  const monthIndex = (name:string) => months.findIndex(full=>full===name || full.slice(0,3)===name || (name==='sept' && full==='september'))
+  const normalized = text.replace(/\b(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]{3,9})\b/gi,
+    (phrase,day,name)=>monthIndex(name.toLowerCase())<0 ? phrase : name+' '+day)
+  for (const match of normalized.matchAll(/\b([a-z]{3,9})\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?\b/gi)) {
+    const name = match[1]!.toLowerCase()
+    const month = monthIndex(name)
+    if (month < 0) continue
+    const day = Number(match[2])
+    if (day < 1 || day > new Date(Date.UTC(Number(match[3] || 2000),month+1,0)).getUTCDate()) return true
+  }
+  return false
+}
+
 function extract(source:string):Requirement[] {
   const items:Requirement[]=[]
   // Avoid breaking decimal values, dates or fragments within a clause at conjunctions.
@@ -176,6 +195,12 @@ function extract(source:string):Requirement[] {
       const namedPages=category==='Project scope' && imperative.test(clause) && websitePageList.test(clause)
       if(!re.test(clause) && !datedDelivery && !namedPages) continue
       found=true
+      if(category==='Timeline' && invalidCalendarDate(clause)) {
+        add(clause,0,category,'UNCLEAR','UNSPECIFIED','The date does not exist on the calendar. Confirm the intended deadline.')
+        items[items.length-1]!.impact='CRITICAL'
+        items[items.length-1]!.question='What valid calendar date should we use for delivery?'
+        continue
+      }
       if(datedDelivery && new Set(dates).size>1) {
         add(clause,0,category,'UNCLEAR','UNSPECIFIED','Several dates appear in one delivery statement. Confirm each milestone and its deadline.')
         items[items.length-1]!.impact='CRITICAL'

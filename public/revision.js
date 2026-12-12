@@ -81,15 +81,44 @@ export function downstreamTitles(requirement, requirements) {
   return [...new Set(titles)]
 }
 
+function groupedRemoval(row,current) {
+  const span = row.evidence[0]
+  if (row.evidence.length !== 1 || span.verificationStatus !== 'VERIFIED') return [row]
+  const text = span.quote.trim()
+  const list = /^(?:please )?(?:remove|drop|exclude|we no longer need) (.+)$/i.exec(text)?.[1]
+    ?? /^no (.+?) (?:is|are) (?:required|needed)$/i.exec(text)?.[1]
+  if (!list) return [row]
+  const terms = list.split(/^no /i.test(text) ? /,\s*(?:and |or )?|\s+(?:and|or)\s+/i : /,\s*(?:and )?|\s+and\s+/i)
+  if (terms.length < 2 || terms.length > current.length) return [row]
+  const matches = terms.map(term=>contextualReply('Remove '+term.trim(),null,current))
+  if (matches.some(item=>!item) || new Set(matches.map(item=>item.id)).size !== terms.length) return [row]
+  return matches.map(item=>({...item,evidence:[copy(span)]}))
+}
+
 export function propose(ledger, replyAnalysis, questionId = null) {
   const text = replyAnalysis?.originalRequest
   const lastAccepted = ledger.history.findLast(row => row.status === 'approved')
-  if (!text?.trim() || ledger.pending || (lastAccepted && normalize(lastAccepted.text) === normalize(text))) return ledger
+  if (!text?.trim() || ledger.pending) return ledger
   const current = applied(ledger)
+  if (lastAccepted) {
+    const sameReply = normalize(lastAccepted.text) === normalize(text)
+    const deferred = (lastAccepted.declined ?? []).filter(change=>{
+      const quote = change.after.evidence.at(-1)?.quote
+      return (sameReply || (quote && normalize(quote) === normalize(text))) &&
+        (!change.before || current.some(item=>item.id===change.before.id)) &&
+        !current.some(item=>item.id===change.after.id)
+    })
+    if (deferred.length) {
+      const changes = deferred.map(change=>({...copy(change),declined:false}))
+      return {...ledger,pending:{text:lastAccepted.text,questionId:null,resolvedQuestionId:null,changes}}
+    }
+    if (sameReply) return ledger
+  }
   const target = current.find(r => 'q-'+r.id === questionId && r.status !== 'CONFIRMED')
   const changes = []
   const contextual = contextualReply(text,target,current)
   const sourceRows = contextual ? [contextual] : replyAnalysis.requirements.filter(r => r.origin === 'SOURCE')
+    .flatMap(row=>groupedRemoval(row,current))
   for (const row of sourceRows) {
     let after = copy(row)
     const span = row.evidence[0]
@@ -116,7 +145,8 @@ export function propose(ledger, replyAnalysis, questionId = null) {
     const superseded = targeted && confirmed ? candidates.filter(r => r.id !== previous?.id && r.impact === 'CRITICAL' && r.status === 'UNCLEAR') : []
     const conflict = superseded.length > 0 || Boolean(previous && previous.status === 'CONFIRMED' && differentCommitment(previous,after)) || row.impact === 'CRITICAL'
     const kind = after.deferredSubject && previous ? 'modification' : after.modality === 'NEGATED' && confirmed ? 'removal' : previous ? 'modification' : 'addition'
-    const reason = after.deferredSubject && conflict ? 'Phase conflict. Move this work out of the current release and preserve the later commitment.' :
+    const reason = after.status === 'UNCLEAR' && after.question ? after.explanation :
+      after.deferredSubject && conflict ? 'Phase conflict. Move this work out of the current release and preserve the later commitment.' :
       conflict ? 'The reply conflicts with earlier scope. Compare both source statements before approving.' :
       after.status !== 'CONFIRMED' ? 'Retain the wording as an open decision.' :
       previous?.status === 'MISSING' ? 'The reply supplies a previously missing decision.' :

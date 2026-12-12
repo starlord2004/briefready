@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blind review · BriefReady</title>
+<style>
+*{box-sizing:border-box}body{max-width:660px;margin:auto;padding:24px 18px 64px;color:#173d35;background:#faf8ef;font:16px/1.5 system-ui}h1,blockquote{font:normal 1.75rem/1.25 Georgia,serif;margin:16px 0}blockquote{font-size:1.35rem;padding:18px;background:white;border-left:4px solid #bc4a27}
+input:not([type=checkbox]),select,button{max-width:100%;font:inherit;border-radius:6px;padding:10px;border:1px solid #85968b;background:white;color:inherit}input:not([type=checkbox]),select,progress{width:100%}input,progress{accent-color:#16513d}label{display:block;margin:14px 0}button{cursor:pointer}button:disabled{opacity:.45}button.primary{background:#174637;color:white}nav{display:flex;gap:10px;flex-wrap:wrap}small{display:block}#status{color:#963d1d}summary{cursor:pointer}header{border-bottom:1px solid #aabcb4;padding-bottom:12px}#count{margin-top:18px;font-weight:650}
+</style>
+<header>BriefReady &nbsp; / &nbsp; Blind review 01</header>
+<h1>Read this as the person delivering the work.</h1>
+<p id="status" role="status">Opening cases…</p>
+<section id="start" hidden>
+<p id="size"></p>
+<p>Work alone, without running the product or consulting its answers. These are fictional client messages. Pick what the client actually committed to and the single most important unresolved decision, if any.</p>
+<p>Your responses stay in this browser. Use a reviewer code, not your name. Download your completed file and return it privately to the organizer. Do not send client data.</p>
+<form id="intro"><label>Reviewer code (3–24 letters, digits or hyphens, avoid the reserved QA- prefix)<input required pattern="[a-zA-Z0-9\-]{3,24}" id="code" autocomplete="off"></label>
+<label><input type="checkbox" required> I did not build or tune BriefReady and have not seen predictions for these cases. I will label them independently.</label>
+<button class="primary" id="begin">Begin review</button></form></section>
+<main hidden id="review"><div tabindex="-1" id="count"></div><progress id="progress"></progress>
+<blockquote id="prompt"></blockquote><blockquote hidden id="reply"></blockquote>
+<form id="entry"><div id="request">
+<label>Confirmed work for this release
+<small>Copy the shortest specific noun phrases exactly, separated by commas. Keep size and feature qualifiers. For “Build a two-page website with search” enter “two-page website, search”. Exclude deadlines, budgets, optional, future, conflicting and excluded work.</small>
+<input id="titles" autocomplete="off"></label>
+<label><input type="checkbox" id="empty"> No confirmed deliverable or feature</label>
+<label>Which unresolved decision would most block delivery?
+<select id="blocker"><option value="">Choose a decision</option></select></label>
+<label hidden id="otherWrap">Describe the other blocker<input id="other" maxlength="180"></label></div>
+<label id="event" hidden>How does the reply change scope?
+<select id="operation"><option value="">Choose an operation</option><option>addition</option><option>removal</option><option>modification</option><option>unclear</option></select>
+<small>Classify a change to an existing commitment, including timing, as a modification. Choose unclear if there is no single operation.</small></label>
+<nav><button type="button" id="back">Back</button><button class="primary" id="next">Save and continue</button></nav></form></main>
+<section id="done" hidden><h2>Review completed</h2><p>Return the JSON file privately to the organizer. No responses were uploaded.</p><button id="download" class="primary">Download responses</button> <button id="edit">Check answers</button></section>
+<script type="module" src="review.js"></script></html>

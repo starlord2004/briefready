@@ -97,6 +97,21 @@ The comparison reads the Round 2 engine from commit b962ce7. The source ZIP runs
 
 For a fresh evaluation, run node scripts/evaluate.mjs path/to/labels.json using the same schema. Record provenance. Each request contains the original text, lower-case expected checklist titles and optionally a critical category. Precision and recall use exact title matching. Unsupported counts excess predictions. Span validity checks all citations on each confirmed record. The top-three metric checks categories, a proxy for independently identified blockers. Each event has an initial message, a reply and one expected operation. Missing or additional operations count as misses. Retention checks the serialized original and source offsets.
 
+## Independent review protocol
+
+Freeze the release commit before collecting responses. Give one outside reviewer the [full set](https://starlord2004.github.io/briefready/review.html), or give two different reviewers [group A](https://starlord2004.github.io/briefready/review.html?part=A) and [group B](https://starlord2004.github.io/briefready/review.html?part=B). Choose the arrangement before starting. Send only their assigned URL. Each case receives one label. This design does not measure agreement between reviewers.
+
+The team prepared 50 fictional requests and 20 single-reply cases. Reviewers must have no involvement in development or tuning and work without predictions or the other reviewer's answers. Record their relevant experience, independence and delivery time privately. Codes and a checkbox alone cannot establish independence. Keep the original returned files unchanged outside the repository. The page saves answers locally and requires a manual download. No results have been collected through the site itself.
+
+Run one command on the frozen release in a full Git clone with Node 24.12 or newer.
+
+    node scripts/evaluate.mjs --blind full.json
+    node scripts/evaluate.mjs --blind group-A.json group-B.json
+
+The report includes input hashes, commit, denominators and misses. Score exact lower-case checklist nouns with micro precision and recall. Extra predictions count as unsupported. A confirmed record passes the source check only when every span reproduces its quote. This tests offsets, not semantic correctness. A top-three hit requires the primary decision title, with timeline and budget questions also matching deadline and budget respectively. “None” is excluded from the denominator. “Other” is a conservative miss. Report any judgment calls separately. An unclear proposal counts as unclear, and extra or missing operations count as misses. Report source retention separately. Compare raw fractions to the 90% targets before rounding. Publish the first run including misses. Further changes require a fresh holdout for new accuracy claims.
+
+Run `node scripts/review-test.mjs` for synthetic interface checks only. The automated checks do not establish human accuracy.
+
 ## Historical Round 2 checks
 
 The December 7 local release passed 36 automated engine/API tests, strict type checking, linting and the production build. Chromium tests passed at widths of 1440 and 390 pixels. A separate browser test opened the offline homepage with networking disabled, analyzed an unseen request, compared its brief to the server engine, protected question edits and reopened the saved review. It observed zero HTTP requests.

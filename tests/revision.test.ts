@@ -5,6 +5,40 @@ import { analyze } from '../lib/engine.ts'
 // @ts-expect-error The browser asset has no TypeScript declaration.
 import { createLedger, propose, decide, currentAnalysis } from '../public/revision.js'
 
+test('combined removals allow individual decisions and retain the exact joint clause',()=>{
+  const ledger=createLedger(analyze('Build a website. Include login and online payments.'))
+  for (const reply of ['Remove login and payments.', 'No login or payments are required.', 'Please drop login and online payments.']) {
+    const pending=propose(ledger,analyze(reply))
+    assert.equal(pending.pending.changes.length,2)
+    for (const change of pending.pending.changes) {
+      assert.equal(change.kind,'removal')
+      assert.equal(change.after.evidence.at(-1).quote,reply.slice(0,-1))
+      assert.equal(change.after.evidence.length,2)
+    }
+    assert.equal(currentAnalysis(decide(pending,true)).checklist.length,1)
+    pending.pending.changes[0].declined=true
+    const partial=decide(pending,true)
+    assert.deepEqual(currentAnalysis(partial).checklist.map((x:{title:string})=>x.title),['website','login'])
+    const revisited=propose(partial,analyze(reply))
+    assert.equal(revisited.pending.changes.length,1)
+    assert.equal(currentAnalysis(decide(revisited,true)).checklist.length,1)
+  }
+  for (const text of ['Remove login or payments.', 'Maybe drop login and payments.', 'Remove login and payments if costs rise.']) {
+    assert.equal(currentAnalysis(decide(propose(ledger,analyze(text)),true)).checklist.length,3)
+  }
+})
+
+test('impossible deadlines stay open and do not replace a valid commitment',()=>{
+  for (const text of ['Launch by 2027-02-29.', 'Deliver by February 30, 2028.', 'Deadline 31 April 2027.']) {
+    const result=analyze(text)
+    assert.match(result.questions[0]!.question,/valid calendar date/)
+    const proposal=propose(createLedger(analyze('Launch by 2028-02-29.')),result)
+    const approved=currentAnalysis(decide(proposal,true))
+    assert.match(approved.generatedBrief,/2028-02-29/)
+  }
+  assert.equal(analyze('Launch by 2028-02-29.').requirements.find(r=>r.category==='Timeline')!.status,'CONFIRMED')
+})
+
 test('cross-message exclusion requires approval and preserves both source offsets',()=>{
   const original = analyze('Build a website. Include checkout.')
   const ledger = createLedger(original)
