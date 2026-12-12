@@ -6,6 +6,14 @@
 .studio-jump{display:flex;flex-wrap:wrap;gap:6px 12px;margin:0 0 14px;padding-bottom:10px;border-bottom:1px solid var(--line)}.studio-jump a{font-size:13px;font-weight:650;text-underline-offset:3px;color:#285693}.stale{padding:10px 12px;margin:0 0 12px;background:#fff5de;color:#624a13;border-radius:6px;font-size:14px}.impact,.question-score{display:block;margin:5px 0;font-weight:600}.impact{font-size:11px;text-transform:uppercase;letter-spacing:.06em}.question-score{color:#35577e}#studio :is(h3,textarea){scroll-margin-top:72px}@media(min-width:1001px) and (min-height:680px){.panel>.pad{max-height:calc(100dvh - 205px);overflow:auto;scrollbar-width:thin;scrollbar-color:#b7c7d8 transparent}.panel:focus-within{border-color:#799abd}#controls{position:sticky;top:-1px;z-index:1;background:var(--panel);padding-top:5px}.panel>.pad:focus-visible{outline:2px solid #346ec2;outline-offset:-3px}}@media(max-width:1000px){.jump a[aria-current="location"]{background:#e1edfd;border-color:#81a2cc}}
 .account-card{max-width:460px;margin:clamp(25px,6vh,80px) auto;padding:clamp(20px,3vw,38px);border:1px solid var(--line);border-radius:16px;background:white;box-shadow:0 6px 28px #214c8110}.account-card h1{font-size:36px}.account-card form{margin:22px 0 12px}.account-card label{margin:14px 0 5px}.account-card input{box-sizing:border-box;width:100%;padding:10px;border:1px solid #9dadc0;border-radius:6px;font:inherit}.account-card button{margin:7px 0}.account-card #auth-error{color:#664027}.account-card #guest-return{border:0;color:#2458b7}#account-open{margin-left:auto}#workspace-nav{margin-left:0}@media(max-width:540px){body>header{flex-wrap:wrap}#workspace-nav button,#account-open{padding:5px 8px}}
 :root{--bg:#f8f9f5;--panel:#fffefb;--line:#c4cfc6;--ink:#193e39;--muted:#4e635b;--accent:#225a4d;--field:#fffffd}body>header{background:var(--bg)}.brand{font:700 2rem/1 Georgia,serif;letter-spacing:-.085em;gap:0}.brand i{color:#bb4227;font-weight:400}.intro{padding:clamp(25px,3vw,50px) 0 25px}.intro h1,.account-card h1{font:500 clamp(2.7rem,4.4vw,4.6rem)/1 Georgia,serif;letter-spacing:-.07em;color:var(--ink)}.eyebrow{font-size:.78rem;color:#53685b}.grid{gap:0;border-block:1px solid #9eafa3;background:#fffefb}.panel{border:0;border-radius:0;box-shadow:none;background:transparent}.panel+.panel{border-left:1px solid var(--line)}.panel-title{background:#e9eee5;border-bottom:1px solid #c4cfc6;padding-block:14px}.panel-title h2{font:500 clamp(1.35rem,1.8vw,1.95rem)/1.2 Georgia,serif;letter-spacing:-.045em}.pad{padding-top:20px}#studio-empty{border:0;border-left:2px solid #bd7957;background:#f7f3e9;border-radius:0}#summary{border:0;border-left:3px solid #62806e;background:#edf2ea;border-radius:0}#summary strong{color:#204c40}.example p,article p{color:var(--muted)}select,textarea,button{border-radius:3px}textarea{border-color:#adbcaf}button:hover{background:#edf2e9}.primary,.primary:hover{background:#235344;color:white}.primary:disabled{background:repeating-linear-gradient(110deg,#235344 0 16px,#345f50 16px 32px);background-size:70px 100%}.confirmed,.unclear,.missing{border-radius:0}.jump a,.studio-jump a{color:#244e40}.account-card{border-radius:2px;box-shadow:7px 7px 0 #d9e3d7;border:1px solid #a9b9aa}.account-card input{border-radius:3px}footer #mode{color:var(--muted);font:.82rem/1.5 monospace}#evidence{border-left:3px solid #b86943;background:#f6f4eb}#evidence mark{background:#f1d2ac;color:#2f423b}.jump{background:var(--bg)}@media(max-width:1000px){.grid{background:transparent}.panel+.panel{border-left:0;border-top:1px solid #a9bbac}.panel{background:var(--panel)}}@media(prefers-reduced-motion:no-preference){.intro,.account-card{animation:desk-rise .36s ease-out}#summary:not([hidden]),#requirements article{animation:desk-rise .28s ease-out}#evidence mark{animation:ink .48s ease-out}.primary:disabled{animation:processing 1s linear infinite}@keyframes desk-rise{from{opacity:.3;transform:translateY(5px)}to{opacity:1;transform:none}}@keyframes ink{from{background:#fffdf3;box-shadow:0 3px #a45d32}to{background:#f1d2ac;box-shadow:0 0 transparent}}@keyframes processing{to{background-position:70px 0}}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+.ledger {border-block:1px solid #b8c8c1;margin:1.5rem 0;padding:1rem 0}
+.ledger article {padding:.7rem 0;border-top:1px solid #d6dfd9}
+.ledger article h4 {margin:.25rem 0}
+.ledger blockquote {margin:.7rem 0;padding-left:.8rem;border-left:3px solid #47705d;white-space:pre-wrap}
+.ledger article button {display:block;max-width:100%;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.ledger,.question-impact {overflow-wrap:anywhere}
+.question-impact {display:block;margin:.5rem 0}
 </style></head>
 <body><header><a href="./" class="brand">Brief<i>Ready</i></a><span class="divider"></span><span class="workspace-label">Workspace</span><button id="account-open">Sign in</button><nav id="workspace-nav"><button id="history">Local history</button><button id="new">New request</button></nav></header>
 <main id="account-page" hidden><section class="account-card"><p class="eyebrow">PRIVATE WORKSPACE</p><h1 id="auth-title" tabindex="-1">Sign in</h1><p class="sub">Your profile and encrypted project history stay in this browser. Reloading locks your profile.</p>
@@ -14,11 +22,11 @@
 <form id="profile-form" hidden><p>Signed in as <strong id="profile-handle"></strong></p><p id="profile-count"></p><label for="profile-name">Display name</label><input id="profile-name" maxlength="60" required><button class="primary">Save profile</button><button type="button" id="sign-out">Sign out</button></form><p id="auth-error" role="status"></p><button id="guest-return">Continue to workspace</button></section></main>
 <main id="workspace-main"><div class="intro"><div><p class="eyebrow">PROJECT REVIEW</p><h1>Scope desk</h1><p class="sub">Read the source, review the evidence and edit the draft side by side.</p></div></div>
 <nav class="jump" aria-label="Workspace sections"><a href="#request-panel">Request</a><a href="#review-panel">Evidence</a><a href="#brief-panel">Brief</a></nav><div class="grid"><section id="request-panel" class="panel"><div class="panel-title"><h2>Source message</h2></div><div class="pad">
-<form id="input-form"><label for="sample">Start with a sample</label><select id="sample"><option value="">Choose a request…</option><option value="web">Website redesign</option><option value="vague">Vague website</option><option value="store">Online store</option><option value="specific">Five-page website</option><option value="conditional">Conditional scope</option><option value="conflict">Conflicting requirements</option><option value="app">Appointment app</option></select><div class="row"><label for="source">Client message</label><small id="count"></small></div><textarea id="source" rows="10" placeholder="Paste the client's original message here…" required></textarea><p class="hint" id="privacy-notice">This edition processes the request on your device. Browser saves are optional.</p><label id="provider" hidden><input type="checkbox" id="consent"> Send this request to Groq for AI-assisted extraction. <a href="https://console.groq.com/docs/your-data" target="_blank" rel="noreferrer">Provider data handling</a></label><button class="primary" id="analyze">Analyze request <span aria-hidden="true">→</span></button></form>
+<form id="input-form"><label for="sample">Start with a sample</label><select id="sample"><option value="">Choose a request…</option><option value="web">Website redesign</option><option value="vague">Vague website</option><option value="store">Online store</option><option value="specific">Five-page website</option><option value="conditional">Conditional scope</option><option value="conflict">Conflicting requirements</option><option value="app">Appointment app</option></select><div class="row"><label for="source">Client message</label><small id="count"></small></div><textarea id="source" rows="10" placeholder="Paste the client's original message here…" required></textarea><p class="hint" id="privacy-notice">This edition processes the request on your device. Guest clarification drafts stay in this browser until you start a new request.</p><label id="provider" hidden><input type="checkbox" id="consent"> Send this request to Groq for AI-assisted extraction. <a href="https://console.groq.com/docs/your-data" target="_blank" rel="noreferrer">Provider data handling</a></label><button class="primary" id="analyze">Analyze request <span aria-hidden="true">→</span></button></form>
 <div id="evidence-wrap" hidden><h3 id="evidence-caption">Source evidence</h3><div id="evidence" tabindex="-1"></div></div>
 </div></section>
 <section id="review-panel" class="panel"><div class="panel-title"><h2>Evidence review</h2></div><div class="pad"><p id="stale-note" class="stale" hidden>The request has changed. Reanalyze to update the evidence and brief.</p><div id="summary" hidden></div><div id="controls" hidden><div class="row filters"><label>Status<select id="filter"><option>All statuses</option><option>Confirmed</option><option>Unclear</option><option>Missing</option></select></label><label>Category<select id="category"></select></label></div></div><div id="requirements"><h3>How evidence is classified</h3><div class="example"><b class="confirmed">Confirmed</b><p>“Include a contact form” specifies a deliverable.</p></div><div class="example"><b class="unclear">Unclear</b><p>“Maybe add payments” needs a client decision.</p></div><div class="example"><b class="missing">Missing</b><p>An unstated deadline stays open for clarification.</p></div></div></div></section>
-<section id="brief-panel" class="panel"><div class="panel-title"><h2>Draft brief</h2></div><div class="pad"><div id="studio-empty"><h3>Your draft brief</h3><p class="hint">Analyze a request to review commitments, edit the brief, and copy it for your client.</p></div><div id="studio" hidden><nav class="studio-jump" aria-label="Brief studio sections"><a href="#brief">Draft</a><a href="#deliverables">Checklist</a><a href="#client-questions">Questions</a><a href="#notes">Notes</a></nav><label for="brief">Editable project brief</label><small id="edit-state"></small><textarea id="brief" rows="14"></textarea><div class="actions"><button id="copy-brief">Copy brief</button><button id="reset-brief">Reset draft</button><button id="export">Export .md</button></div><details><summary>Copy a section</summary><div id="sections"></div></details><h3 id="deliverables" tabindex="-1">Deliverables checklist</h3><div id="checklist"></div><button id="copy-checklist">Copy checklist</button><h3 id="client-questions" tabindex="-1">Client questions</h3><ol id="questions"></ol><button id="copy-questions">Copy questions</button><h3><label for="notes">Personal notes</label></h3><textarea id="notes" rows="2"></textarea><p class="hint">This brief is a draft based on the supplied request and requires human review before being treated as an agreed project scope.</p><hr><button id="save">Save on this device</button></div></div></section></div>
+<section id="brief-panel" class="panel"><div class="panel-title"><h2>Draft brief</h2></div><div class="pad"><div id="studio-empty"><h3>Your draft brief</h3><p class="hint">Analyze a request to review commitments, edit the brief, and copy it for your client.</p></div><div id="studio" hidden><nav class="studio-jump" aria-label="Brief studio sections"><a href="#brief">Draft</a><a href="#deliverables">Checklist</a><a href="#client-questions">Questions</a><a href="#notes">Notes</a></nav><label for="brief">Editable project brief</label><small id="edit-state"></small><textarea id="brief" rows="14"></textarea><div class="actions"><button id="copy-brief">Copy brief</button><button id="reset-brief">Reset draft</button><button id="export">Export .md</button></div><details><summary>Copy a section</summary><div id="sections"></div></details><h3 id="deliverables" tabindex="-1">Deliverables checklist</h3><div id="checklist"></div><button id="copy-checklist">Copy checklist</button><h3 id="client-questions" tabindex="-1">Client questions</h3><ol id="questions"></ol><button id="copy-questions">Copy questions</button><section class="ledger"><h3>ScopeLedger</h3><p>Compare a client clarification with your current scope. Approving it updates the brief and open decisions.</p><p id="revision-storage" class="hint"></p><p id="answer-target"></p><label for="reply">Client clarification</label><textarea id="reply" rows="4" maxlength="12000"></textarea><div class="actions"><button id="preview-reply">Preview changes</button><button id="cancel-answer" hidden>Clear question selection</button></div><div id="revision-review" hidden><h4>Proposed revision</h4><blockquote id="revision-text"></blockquote><div id="revision-changes"></div><div class="actions"><button id="approve-reply" class="primary">Approve revision</button><button id="reject-reply">Reject revision</button></div></div><details><summary>Revision history</summary><div id="revision-history"></div></details></section><h3><label for="notes">Personal notes</label></h3><textarea id="notes" rows="2"></textarea><p class="hint">This brief is a draft based on the supplied request and requires human review before being treated as an agreed project scope.</p><hr><button id="save">Save on this device</button></div></div></section></div>
 <footer><span id="mode">Method · Rules</span> BriefReady <span>Team QUANTIX</span><span>Review all findings before sharing a brief.</span></footer></main>
 <dialog id="history-dialog"><div class="row"><h2>Local history</h2><button id="close">Close</button></div><p id="history-notice" class="hint">Saved projects stay in this browser on this device. Browser storage is unencrypted.</p><div id="saved-list"></div><button id="clear-history">Clear saved history</button></dialog><div role="status" aria-live="polite" id="status"></div><script type="module">
 (() => {
@@ -793,394 +801,794 @@
   };
 })();
 
-const $ = id => document.getElementById(id);
-const requestService = window.briefReadyRequest ?? window.fetch.bind(window);
-const samples = {
-  web: 'Build a modern five-page website with a contact form. Maybe add online payments. Need it ASAP. No user accounts.',
-  vague: 'Build a modern website for my business. Keep it simple and deliver it ASAP.',
-  store: 'We need an online store with customer login and online payments. It should look modern and work on mobile. We have not decided which payment provider to use.',
-  specific: 'Build a five-page website containing Home, About, Services, Portfolio and Contact. We will provide all text and images. The website must be mobile responsive and delivered by 20 December 2026.',
-  conditional: 'Build a portfolio website. Maybe include a chatbot if the budget allows. We do not need user registration.',
-  conflict: 'We need the complete application by 15 January, but final delivery should be on 28 February. The website should include online payments, although payments are also listed as outside the scope.',
-  app: 'Create a simple mobile app for managing appointments. Staff should be able to view bookings and customers should be able to request an appointment. We have not finalized notifications or the delivery schedule.'
+// public/revision.js
+var copy = (value) => JSON.parse(JSON.stringify(value));
+var normalize = (value) => value.trim().toLowerCase().replace(/\s+/g, " ").replace(/[.!]+$/, "");
+var sameSubject = (left, right) => {
+  if (left.category !== right.category) return false;
+  if (["Budget", "Timeline"].includes(left.category)) return true;
+  const subject = (title) => normalize(title).replace(/^(?:maybe |possibly |optionally |consider )(?:add(?:ing)? |includ(?:e|ing) |enable |implement )?/, "").replace(/^(?:no |exclude |do not (?:include|add|implement|build|enable) )/, "").replace(/ (?:is|are) (?:excluded|out of scope|not required|not needed)$/, "").replace(/^(?:log[ -]?in|authentication|user accounts?)$/, "login").replace(/^(?:online |card )?payments?$/, "payment").replace(/^(?:\w+[ -]page )(?=.*website)/, "");
+  return subject(left.title) === subject(right.title);
 };
-const historyKey = 'briefready.projects.v1';
-let result, savedId, timer, busy = false, maxLength = 12000;
-let reviewBaseline = '';
+function differentCommitment(before, after) {
+  if (before.modality !== after.modality) return true;
+  if (before.id === after.id) return false;
+  const constraint = (r) => {
+    const title = normalize(r.title);
+    if (r.category === "Budget") {
+      const amount = /^(?:the )?budget\s*(?:is|of|:)?\s*([$£€₹]|usd|eur|gbp|inr)\s*([\d,]+(?:\.\d+)?)$/.exec(title);
+      if (amount) return amount[1] + amount[2].replaceAll(",", "");
+    }
+    if (r.category === "Timeline") return title.replace(/^(?:launch|delivery|deadline|deliver) (by|on) /, "$1 ");
+    return title;
+  };
+  return constraint(before) !== constraint(after);
+}
+function createLedger(analysis) {
+  return { version: 1, original: copy(analysis), history: [], pending: null };
+}
+function applied(ledger2) {
+  const items = new Map(copy(ledger2.original.requirements).map((r) => [r.id, r]));
+  for (const entry of ledger2.history.filter((row) => row.status === "approved")) {
+    for (const change of entry.changes) {
+      if (change.before) items.delete(change.before.id);
+      for (const prior of change.superseded || []) items.delete(prior.id);
+      items.set(change.after.id, copy(change.after));
+    }
+  }
+  return [...items.values()];
+}
+function contextualReply(text, target, current) {
+  const phrase = text.trim().replace(/[.!]$/, "").trim();
+  const removed = /^remove (?:the )?([\w -]+)$/i.exec(phrase);
+  const removedItem = removed && current.find((r) => r.status === "CONFIRMED" && r.modality === "REQUIRED" && normalize(r.title) === normalize(removed[1]) && ["Functional requirements", "Deliverables"].includes(r.category));
+  const budgetAnswer = target?.category === "Budget" && /^(?:[$£€₹]|(?:USD|EUR|GBP|INR)\s+)\s*\d[\d,]*(?:\.\d{1,2})?(?:\s+(?:total|maximum))?$/i.test(phrase);
+  const dateAnswer = target?.category === "Timeline" && /^\d{4}-\d{2}-\d{2}$/.test(phrase) && !Number.isNaN(Date.parse(phrase)) && new Date(phrase).toISOString().startsWith(phrase);
+  if (!removedItem && !budgetAnswer && !dateAnswer) return null;
+  const base = removedItem || target;
+  const title = removedItem ? "No " + removedItem.title : (budgetAnswer ? "Budget: " : "Delivery deadline: ") + phrase;
+  const explanation = removedItem ? "The client explicitly requested removal of an existing item." : "Explicit answer to the selected decision.";
+  const start = text.indexOf(phrase);
+  return {
+    ...base,
+    id: removedItem ? "exclusion-" + base.id : "answer-" + base.id,
+    title,
+    description: title,
+    origin: "SOURCE",
+    modality: removedItem ? "NEGATED" : "REQUIRED",
+    status: "CONFIRMED",
+    question: void 0,
+    explanation,
+    verificationNotes: [explanation],
+    evidence: [{ quote: phrase, start, end: start + phrase.length, verificationStatus: "VERIFIED", verificationReason: "Exact reply span." }]
+  };
+}
+function propose(ledger2, replyAnalysis, questionId2 = null) {
+  const text = replyAnalysis?.originalRequest;
+  if (!text?.trim() || ledger2.pending || ledger2.history.some((row) => normalize(row.text) === normalize(text))) return ledger2;
+  const current = applied(ledger2);
+  const target = current.find((r) => "q-" + r.id === questionId2 && r.status !== "CONFIRMED");
+  const changes = [];
+  const contextual = contextualReply(text, target, current);
+  const sourceRows = contextual ? [contextual] : replyAnalysis.requirements.filter((r) => r.origin === "SOURCE");
+  for (const row of sourceRows) {
+    const after = copy(row);
+    after.evidence = after.evidence.map((e) => ({ ...e, sourceText: text, sourceId: "reply-" + (ledger2.history.length + 1) }));
+    if (!after.evidence.length || after.evidence.some((e) => e.verificationStatus !== "VERIFIED" || e.quote !== text.slice(e.start, e.end))) {
+      after.status = "UNCLEAR";
+      after.explanation = "The reply does not supply a verified source span.";
+    }
+    const confirmed = after.status === "CONFIRMED";
+    const candidates = current.filter((r) => sameSubject(r, after) && r.status !== "MISSING");
+    const existing = current.find((r) => r.id === after.id);
+    const missing = current.find((r) => r.status === "MISSING" && r.category === after.category && (r.title !== "Page list" || /\bpages?\b/i.test(after.title)));
+    const targeted = target?.category === after.category && (target.status === "MISSING" ? target === missing : sameSubject(target, after));
+    const previous = existing || confirmed && (candidates.length === 1 ? candidates[0] : targeted ? target : missing) || null;
+    if (previous && changes.some((change) => change.before?.id === previous.id)) {
+      after.status = "UNCLEAR";
+    }
+    const superseded = targeted && confirmed ? candidates.filter((r) => r.id !== previous?.id && r.impact === "CRITICAL" && r.status === "UNCLEAR") : [];
+    const conflict = superseded.length > 0 || Boolean(previous && previous.status === "CONFIRMED" && differentCommitment(previous, after)) || row.impact === "CRITICAL";
+    const kind = after.modality === "NEGATED" && confirmed ? "removal" : previous ? "modification" : "addition";
+    const reason = conflict ? "The reply conflicts with earlier scope. Compare both source statements before approving." : after.status !== "CONFIRMED" ? "Retain the wording as an open decision." : previous?.status === "MISSING" ? "The reply supplies a previously missing decision." : existing ? "The reply supplies additional evidence for this decision." : kind === "removal" ? "Record an explicit scope exclusion." : "The reply adds a source-backed requirement.";
+    if (previous) after.evidence.unshift(...copy(previous.evidence));
+    for (const prior of superseded) after.evidence.unshift(...copy(prior.evidence));
+    changes.push({ kind, title: after.title, before: previous, after, reason, conflict, superseded });
+  }
+  if (!changes.length) return ledger2;
+  const resolvedQuestionId = target && changes.some((c) => (c.before?.id === target.id || c.superseded.some((r) => r.id === target.id)) && c.after.status === "CONFIRMED") ? questionId2 : null;
+  return { ...ledger2, pending: { text, questionId: questionId2, resolvedQuestionId, changes } };
+}
+function decide(ledger2, approve) {
+  if (!ledger2.pending || typeof approve !== "boolean") return ledger2;
+  return { ...ledger2, pending: null, history: [...ledger2.history, { ...ledger2.pending, status: approve ? "approved" : "rejected", decidedAt: (/* @__PURE__ */ new Date()).toISOString() }] };
+}
+function currentAnalysis(ledger2) {
+  const result2 = copy(ledger2.original);
+  const requirements = applied(ledger2);
+  const unresolved = requirements.filter((r) => r.status !== "CONFIRMED");
+  const confirmed = requirements.filter((r) => r.status === "CONFIRMED" && r.modality === "REQUIRED");
+  const exclusions = requirements.filter((r) => r.status === "CONFIRMED" && r.modality === "NEGATED");
+  const questions = unresolved.map((r) => {
+    const dependents = unresolved.filter((other) => other.id !== r.id && r.downstream?.includes(other.category));
+    r.dependencies = dependents.map((other) => other.id);
+    const impact = Math.min(3, dependents.length);
+    const original = result2.questions.find((q) => q.id === "q-" + r.id);
+    return {
+      id: "q-" + r.id,
+      category: r.category,
+      question: r.question || original?.question || "What should the team agree about \u201C" + r.title + "\u201D?",
+      reason: dependents.length ? "Informs " + [...new Set(dependents.map((x) => x.category.toLowerCase()))].join(", ") + "." : r.explanation,
+      priority: (r.impact === "CRITICAL" ? 18 : 0) + (["HIGH", "CRITICAL"].includes(r.impact) ? 9 : 6) + 2 * impact + (r.impact === "CRITICAL" ? 3 : r.status === "MISSING" ? 2 : 1),
+      relatedRequirementIds: [r.id, ...r.dependencies],
+      dependencyImpact: impact,
+      status: "OPEN"
+    };
+  }).sort((a, b) => b.priority - a.priority);
+  const checklist = confirmed.filter((r) => ["Functional requirements", "Deliverables"].includes(r.category)).map((r) => ({ id: "task-" + r.id, requirementId: r.id, title: r.title, description: r.description, completed: false, origin: r.origin }));
+  const categories = [...new Set(requirements.map((r) => r.category))];
+  const categoryScores = Object.fromEntries(categories.map((c) => {
+    const group = requirements.filter((r) => r.category === c);
+    return [c, Math.round(100 * group.filter((r) => r.status === "CONFIRMED").length / group.length)];
+  }));
+  const section = (label, lines) => [label, ...lines.length ? lines.map((line) => "- " + line) : ["To be confirmed."]].join("\n");
+  const generatedBrief = [
+    result2.projectTitle,
+    "Draft for client review",
+    section("Confirmed deliverables", checklist.map((r) => r.title)),
+    ...categories.filter((c) => !["Functional requirements", "Deliverables"].includes(c)).map((c) => section(c, confirmed.filter((r) => r.category === c).map((r) => r.title))),
+    section("Explicit exclusions", exclusions.map((r) => r.title)),
+    section("Unresolved decisions", unresolved.map((r) => r.title)),
+    section("Client questions", questions.slice(0, 5).map((q) => q.question))
+  ].join("\n\n");
+  return {
+    ...result2,
+    requirements,
+    exclusions,
+    questions,
+    checklist,
+    generatedBrief,
+    missingDecisions: unresolved.filter((r) => r.status === "MISSING"),
+    risks: unresolved.map((r) => ({ title: r.title, reason: r.explanation, description: r.explanation, requirementId: r.id, relatedRequirementIds: [r.id], severity: r.impact, evidence: r.evidence })),
+    updatedAt: ledger2.history.at(-1)?.decidedAt || result2.updatedAt,
+    readiness: {
+      ...result2.readiness,
+      categoryScores,
+      applicableCategories: categories,
+      score: Math.round(Object.values(categoryScores).reduce((a, b) => a + b, 0) / Math.max(1, categories.length)),
+      criticalBlockers: unresolved.filter((r) => ["CRITICAL", "HIGH"].includes(r.impact)).map((r) => r.title)
+    }
+  };
+}
+
+// public/app.js
+var draftKey = "briefready.guest-revision.v1";
+var ledger;
+var questionId;
+var revisionBusy = false;
+var $ = (id) => document.getElementById(id);
+var requestService = window.briefReadyRequest ?? window.fetch.bind(window);
+var samples = {
+  web: "Build a modern five-page website with a contact form. Maybe add online payments. Need it ASAP. No user accounts.",
+  vague: "Build a modern website for my business. Keep it simple and deliver it ASAP.",
+  store: "We need an online store with customer login and online payments. It should look modern and work on mobile. We have not decided which payment provider to use.",
+  specific: "Build a five-page website containing Home, About, Services, Portfolio and Contact. We will provide all text and images. The website must be mobile responsive and delivered by 20 December 2026.",
+  conditional: "Build a portfolio website. Maybe include a chatbot if the budget allows. We do not need user registration.",
+  conflict: "We need the complete application by 15 January, but final delivery should be on 28 February. The website should include online payments, although payments are also listed as outside the scope.",
+  app: "Create a simple mobile app for managing appointments. Staff should be able to view bookings and customers should be able to request an appointment. We have not finalized notifications or the delivery schedule."
+};
+var historyKey = "briefready.projects.v1";
+var result;
+var savedId;
+var timer;
+var busy = false;
+var maxLength = 12e3;
+var reviewBaseline = "";
 function reviewState() {
-  if (!result) return '';
-  return JSON.stringify([$('brief').value, $('notes').value,
-    result.questions.map(q => [q.question, q.status]),result.checklist.map(c => c.completed)]);
+  if (!result) return "";
+  return JSON.stringify([
+    $("brief").value,
+    $("notes").value,
+    ledger?.history.length,
+    ledger?.pending?.text,
+    $("reply").value,
+    result.questions.map((q) => [q.question, q.status]),
+    result.checklist.map((c) => c.completed)
+  ]);
 }
 function confirmReplace() {
-  return reviewState() === reviewBaseline || confirm('Discard unsaved changes to the brief, questions, checklist or notes?');
+  return reviewState() === reviewBaseline || confirm("Discard unsaved changes to the brief, questions, checklist or notes?");
 }
 function confirmOpenProject() {
   if (!confirmReplace()) return false;
-  if ($('source').value && $('source').value !== result?.originalRequest)
-    return confirm('Replace your unanalyzed request with the saved project?');
+  if ($("source").value && $("source").value !== result?.originalRequest)
+    return confirm("Replace your unanalyzed request with the saved project?");
   return true;
 }
 function el(tag, text, className) {
   const node = document.createElement(tag);
-  if (text !== undefined) node.textContent = text;
+  if (text !== void 0) node.textContent = text;
   if (className) node.className = className;
   return node;
 }
 function button(text, action) {
-  const node = el('button', text);
-  node.type = 'button';
-  node.addEventListener('click', action);
+  const node = el("button", text);
+  node.type = "button";
+  node.addEventListener("click", action);
   return node;
 }
 function notice(message) {
   clearTimeout(timer);
-  $('status').textContent = message;
-  timer = setTimeout(() => $('status').textContent = '', 6500);
+  $("status").textContent = message;
+  timer = setTimeout(() => $("status").textContent = "", 6500);
 }
 function count() {
-  $('count').textContent = $('source').value.length.toLocaleString() + ' / ' + maxLength.toLocaleString();
+  $("count").textContent = $("source").value.length.toLocaleString() + " / " + maxLength.toLocaleString();
 }
 function updateSource() {
   count();
-  const changed = result && $('source').value !== result.originalRequest;
-  $('analyze').textContent = result ? 'Reanalyze request →' : 'Analyze request →';
-  $('analyze').disabled = busy;
-  if (changed) $('evidence-wrap').hidden = true;
-  $('stale-note').hidden = !changed;
-  $('mode').textContent = changed ? 'Showing previous analysis' : result?.analysisMode === 'AI_ASSISTED' ? 'Method · AI-assisted extraction' : 'Method · Rules';
+  const changed = result && $("source").value !== result.originalRequest;
+  $("analyze").textContent = result ? "Reanalyze request \u2192" : "Analyze request \u2192";
+  $("analyze").disabled = busy;
+  if (changed) $("evidence-wrap").hidden = true;
+  $("stale-note").hidden = !changed;
+  $("mode").textContent = changed ? "Showing previous analysis" : result?.analysisMode === "AI_ASSISTED" ? "Method \xB7 AI-assisted extraction" : "Method \xB7 Rules";
 }
-$('source').addEventListener('input', updateSource);
-$('sample').addEventListener('change', () => {
-  if (!samples[$('sample').value]) return;
-  $('source').value = samples[$('sample').value];
+$("source").addEventListener("input", updateSource);
+$("sample").addEventListener("change", () => {
+  if (!samples[$("sample").value]) return;
+  $("source").value = samples[$("sample").value];
   updateSource();
 });
-requestService('/api/config').then(r => r.json()).then(config => {
+requestService("/api/config").then((r) => r.json()).then((config) => {
   if (Number.isInteger(config.maxLength)) maxLength = config.maxLength;
-  $('provider').hidden = !config.providerAvailable;
+  $("provider").hidden = !config.providerAvailable;
   count();
-}).catch(() => notice('Configuration unavailable. Try analyzing your request again.'));
+}).catch(() => notice("Configuration unavailable. Try analyzing your request again."));
 function highlight(ev, status) {
-  const source = result.originalRequest;
-  $('evidence-caption').textContent = source !== $('source').value
-    ? 'Evidence from the last analyzed request' : 'Source evidence';
-  const mark = el('mark', source.slice(ev.start, ev.end));
-  mark.className = status?.toLowerCase() ?? 'confirmed';
-  $('evidence').replaceChildren(source.slice(0, ev.start), mark, source.slice(ev.end));
-  $('evidence-wrap').hidden = false;
-  $('evidence').focus({preventScroll:true});
-  mark.scrollIntoView({block:'nearest'});
+  const source = ev.sourceText ?? result.originalRequest;
+  $("evidence-caption").textContent = source !== $("source").value ? source === result.originalRequest ? "Evidence from the last analyzed request" : "Evidence from client clarification" : "Source evidence";
+  const mark = el("mark", source.slice(ev.start, ev.end));
+  mark.className = status?.toLowerCase() ?? "confirmed";
+  $("evidence").replaceChildren(source.slice(0, ev.start), mark, source.slice(ev.end));
+  $("evidence-wrap").hidden = false;
+  $("evidence").focus({ preventScroll: true });
+  mark.scrollIntoView({ block: "nearest" });
 }
 function displayName(name) {
-  return String(name).replaceAll('_',' ').toLowerCase().replace(/^./, c => c.toUpperCase());
+  return String(name).replaceAll("_", " ").toLowerCase().replace(/^./, (c) => c.toUpperCase());
 }
 function renderRequirements() {
-  const filtered = result.requirements.filter(r =>
-    ($('filter').selectedIndex === 0 || r.status === $('filter').value.toUpperCase()) &&
-    (!$('category').value || $('category').value === r.category));
-  const cards = filtered.map(r => {
-    const article = el('article');
-    article.append(el('b', displayName(r.status), r.status.toLowerCase()), el('small', '  ' + displayName(r.category)),
-      el('h3', (r.modality === 'NEGATED' ? 'Exclusion · ' : '') + r.title), el('p', r.explanation));
+  const filtered = result.requirements.filter((r) => ($("filter").selectedIndex === 0 || r.status === $("filter").value.toUpperCase()) && (!$("category").value || $("category").value === r.category));
+  const cards = filtered.map((r) => {
+    const article = el("article");
+    article.append(
+      el("b", displayName(r.status), r.status.toLowerCase()),
+      el("small", "  " + displayName(r.category)),
+      el("h3", (r.modality === "NEGATED" ? "Exclusion \xB7 " : "") + r.title),
+      el("p", r.explanation)
+    );
     for (const ev of r.evidence) {
-      if (ev.verificationStatus === 'VERIFIED') article.append(button('“' + ev.quote + '” ↗', () => highlight(ev,r.status)));
+      if (ev.verificationStatus === "VERIFIED") article.append(button("\u201C" + ev.quote + "\u201D \u2197", () => highlight(ev, r.status)));
     }
-    if (r.status === 'MISSING') article.append(el('small','Not specified in the original request.'));
-    if (r.status !== 'CONFIRMED' && r.impact) article.append(el('small',displayName(r.impact) + ' impact','impact'));
+    if (r.status === "MISSING") article.append(el("small", "Not specified in the original request."));
+    if (r.status !== "CONFIRMED" && r.impact) article.append(el("small", displayName(r.impact) + " impact", "impact"));
     return article;
   });
-  $('requirements').replaceChildren(...(cards.length ? cards : [el('p','No matching requirements.','hint')]));
+  $("requirements").replaceChildren(...cards.length ? cards : [el("p", "No matching requirements.", "hint")]);
 }
 function checklistText() {
-  return result.checklist.map(x => (x.completed ? '[x] ' : '[ ] ') + x.title).join('\n');
+  return result.checklist.map((x) => (x.completed ? "[x] " : "[ ] ") + x.title).join("\n");
 }
 function questionsText() {
-  return result.questions.map((x,i) => (i+1) + '. ' + x.question).join('\n');
+  return result.questions.map((x, i) => i + 1 + ". " + x.question).join("\n");
 }
 function draftQuestions() {
-  return 'Client questions\n' + result.questions.map(q=>'- '+q.question).join('\n');
+  return "Client questions\n" + result.questions.map((q) => "- " + q.question).join("\n");
 }
 function refreshBrief() {
-  const changed = $('brief').value !== result.generatedBrief;
-  $('edit-state').textContent = changed ? 'Contains manual edits' : 'Generated draft';
-  const sections = $('brief').value.split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean);
-  $('sections').replaceChildren(...sections.map(s=>button(s.split('\n')[0].slice(0,65),()=>copy(s))));
+  const changed = $("brief").value !== result.generatedBrief;
+  $("edit-state").textContent = changed ? "Contains manual edits" : "Generated draft";
+  const sections = $("brief").value.split(/\n\s*\n/).map((s) => s.trim()).filter(Boolean);
+  $("sections").replaceChildren(...sections.map((s) => button(s.split("\n")[0].slice(0, 65), () => copy2(s))));
 }
-$('brief').oninput = refreshBrief;
-$('reset-brief').onclick = () => {
-  if ($('brief').value === result.generatedBrief || confirm('Replace your edits with the generated brief?')) {
-    const start=result.generatedBrief.lastIndexOf('\n\nClient questions\n');
-    $('brief').value=start>=0 && result.questions.length
-      ? result.generatedBrief.slice(0,start+2)+draftQuestions()
-      : result.generatedBrief;
+$("brief").oninput = refreshBrief;
+$("reset-brief").onclick = () => {
+  if ($("brief").value === result.generatedBrief || confirm("Replace your edits with the generated brief?")) {
+    const start = result.generatedBrief.lastIndexOf("\n\nClient questions\n");
+    $("brief").value = start >= 0 && result.questions.length ? result.generatedBrief.slice(0, start + 2) + draftQuestions() : result.generatedBrief;
     refreshBrief();
   }
 };
-function render(editedBrief,notes='') {
-  for (const id of ['studio','controls','summary']) $(id).hidden = false;
-  $('studio-empty').hidden = true;
-  $('evidence-wrap').hidden = true;
-  $('category').replaceChildren(new Option('All categories',''), ...Array.from(new Set(result.requirements.map(r=>r.category)), c=>new Option(displayName(c),c)));
-  $('filter').selectedIndex = 0;
-  const breakdown = el('details');
-  breakdown.append(el('summary','Scoring details and limitations'));
-  for (const [category,score] of Object.entries(result.readiness.categoryScores)) breakdown.append(el('p',displayName(category) + ' · ' + score + '/100'));
-  for (const limitation of result.limitations) breakdown.append(el('p',limitation));
-  if (result.modeReason) breakdown.append(el('p',result.modeReason));
-  const counts = ['CONFIRMED','UNCLEAR','MISSING'].map(s => result.requirements.filter(r=>r.status===s).length + ' ' + s.toLowerCase()).join(' · ');
-  $('summary').replaceChildren(el('strong',result.readiness.score + '% decision coverage'),el('p',result.readiness.explanation),el('p',counts),breakdown);
+function render(editedBrief, notes = "") {
+  for (const id of ["studio", "controls", "summary"]) $(id).hidden = false;
+  $("studio-empty").hidden = true;
+  $("evidence-wrap").hidden = true;
+  $("category").replaceChildren(new Option("All categories", ""), ...Array.from(new Set(result.requirements.map((r) => r.category)), (c) => new Option(displayName(c), c)));
+  $("filter").selectedIndex = 0;
+  const breakdown = el("details");
+  breakdown.append(el("summary", "Scoring details and limitations"));
+  for (const [category, score] of Object.entries(result.readiness.categoryScores)) breakdown.append(el("p", displayName(category) + " \xB7 " + score + "/100"));
+  for (const limitation of result.limitations) breakdown.append(el("p", limitation));
+  if (result.modeReason) breakdown.append(el("p", result.modeReason));
+  const counts = ["CONFIRMED", "UNCLEAR", "MISSING"].map((s) => result.requirements.filter((r) => r.status === s).length + " " + s.toLowerCase()).join(" \xB7 ");
+  $("summary").replaceChildren(el("strong", result.readiness.score + "% decision coverage"), el("p", result.readiness.explanation), el("p", counts), breakdown);
   renderRequirements();
-  $('brief').value = editedBrief ?? result.generatedBrief;
-  $('notes').value = notes;
+  $("brief").value = editedBrief ?? result.generatedBrief;
+  $("notes").value = notes;
   refreshBrief();
-  $('checklist').replaceChildren(...result.checklist.map(item => {
-    const label = el('label',undefined,'check');
-    const box = el('input'); box.type = 'checkbox'; box.checked = item.completed;
-    box.addEventListener('change', () => item.completed = box.checked);
-    label.append(box,item.title);
-    const wrap = el('div');
+  $("checklist").replaceChildren(...result.checklist.map((item) => {
+    const label = el("label", void 0, "check");
+    const box = el("input");
+    box.type = "checkbox";
+    box.checked = item.completed;
+    box.addEventListener("change", () => item.completed = box.checked);
+    label.append(box, item.title);
+    const wrap = el("div");
     wrap.append(label);
-    const req = result.requirements.find(r=>r.id === item.requirementId);
-    const ev = req?.evidence.find(e=>e.verificationStatus === 'VERIFIED');
-    if(ev) wrap.append(button('View source',()=>highlight(ev,req.status)));
+    const req = result.requirements.find((r) => r.id === item.requirementId);
+    const ev = req?.evidence.find((e) => e.verificationStatus === "VERIFIED");
+    if (ev) wrap.append(button("View source", () => highlight(ev, req.status)));
     return wrap;
   }));
-  if (!result.checklist.length) $('checklist').append(el('p','No confirmed deliverables yet.','hint'));
-  $('questions').replaceChildren(...result.questions.map(q => {
-    const li = el('li');
-    const field = el('textarea');
+  if (!result.checklist.length) $("checklist").append(el("p", "No confirmed deliverables yet.", "hint"));
+  $("questions").replaceChildren(...result.questions.map((q) => {
+    const li = el("li");
+    const field = el("textarea");
     field.rows = 2;
-    field.setAttribute('aria-label','Client question ' + (result.questions.indexOf(q)+1));
+    field.setAttribute("aria-label", "Client question " + (result.questions.indexOf(q) + 1));
     field.value = q.question;
     field.oninput = () => {
-      const previous=draftQuestions();
-      q.question=field.value;
-      const draft=$('brief');
-      if(draft.value.endsWith('\n\n'+previous)) {
-        draft.value=draft.value.slice(0,-previous.length)+draftQuestions();
+      const previous = draftQuestions();
+      q.question = field.value;
+      const draft = $("brief");
+      if (draft.value.endsWith("\n\n" + previous)) {
+        draft.value = draft.value.slice(0, -previous.length) + draftQuestions();
         refreshBrief();
       } else {
-        notice('Question list updated. Your custom draft was preserved. Use Copy questions to include the edits.');
+        notice("Question list updated. Your custom draft was preserved. Use Copy questions to include the edits.");
       }
     };
-    const label = el('label',undefined,'check');
-    const check = el('input'); check.type = 'checkbox'; check.checked = q.status === 'REVIEWED';
-    check.onchange = () => q.status = check.checked ? 'REVIEWED' : 'OPEN';
-    label.append(check,'Reviewed');
-    li.append(el('small',displayName(q.category) + ' · Priority score ' + q.priority,'question-score'),
-      field,el('small',q.reason),label); return li;
+    const label = el("label", void 0, "check");
+    const check = el("input");
+    check.type = "checkbox";
+    check.checked = q.status === "REVIEWED";
+    check.onchange = () => q.status = check.checked ? "REVIEWED" : "OPEN";
+    label.append(check, "Reviewed");
+    li.append(
+      el("small", displayName(q.category) + " \xB7 Priority score " + q.priority, "question-score"),
+      field,
+      el("small", q.reason),
+      label
+    );
+    const impacts = (q.relatedRequirementIds ?? []).slice(1).map((id) => result.requirements.find((r) => r.id === id)?.title).filter(Boolean);
+    li.append(el("small", impacts.length ? "Downstream decisions \xB7 " + impacts.join(" \xB7 ") : "No downstream decisions recorded.", "question-impact"));
+    const answer = button("Answer this question", () => {
+      if (ledger.pending) return notice("Review the pending clarification first.");
+      questionId = q.id;
+      renderRevision();
+      persistDraft();
+      $("reply").focus();
+    });
+    answer.className = "answer-question";
+    li.append(answer);
+    return li;
   }));
-  $('copy-checklist').disabled = !result.checklist.length;
-  $('copy-questions').disabled = !result.questions.length;
+  $("copy-checklist").disabled = !result.checklist.length;
+  $("copy-questions").disabled = !result.questions.length;
   updateSource();
+  renderRevision();
   reviewBaseline = reviewState();
 }
-$('filter').onchange = $('category').onchange = renderRequirements;
-$('input-form').onsubmit = async event => {
+$("filter").onchange = $("category").onchange = renderRequirements;
+$("input-form").onsubmit = async (event) => {
   event.preventDefault();
   if (busy) return;
-  const originalRequest = $('source').value;
-  if (!originalRequest.trim() || originalRequest.length > maxLength) return notice('Enter a request between 1 and ' + maxLength + ' characters.');
+  const originalRequest = $("source").value;
+  if (!originalRequest.trim() || originalRequest.length > maxLength) return notice("Enter a request between 1 and " + maxLength + " characters.");
   if (!confirmReplace()) return;
   busy = true;
-  for (const id of ['analyze','source','sample','history','new']) $(id).disabled = true;
-  $('studio').inert = true;
-  $('analyze').textContent = 'Analyzing…';
+  for (const id of ["analyze", "source", "sample", "history", "new"]) $(id).disabled = true;
+  $("studio").inert = true;
+  $("analyze").textContent = "Analyzing\u2026";
   try {
-    const res = await requestService('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({originalRequest,consent:$('consent').checked})});
+    const res = await requestService("/api/analyze", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ originalRequest, consent: $("consent").checked }) });
     const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Analysis failed. Please retry.');
-    result = data; savedId = null; render(); notice('Analysis ready for review.');
-  } catch (err) { notice(err.message || 'Analysis failed. Please retry.'); }
-  finally {
+    if (!res.ok) throw new Error(data.error || "Analysis failed. Please retry.");
+    ledger = createLedger(data);
+    result = data;
+    savedId = null;
+    questionId = null;
+    $("reply").value = "";
+    clearDraft();
+    render();
+    notice("Analysis ready for review.");
+  } catch (err) {
+    notice(err.message || "Analysis failed. Please retry.");
+  } finally {
     busy = false;
-    $('studio').inert = false;
-    for (const id of ['analyze','source','sample','history','new']) $(id).disabled = false;
+    $("studio").inert = false;
+    for (const id of ["analyze", "source", "sample", "history", "new"]) $(id).disabled = false;
     updateSource();
   }
 };
-async function copy(value) {
-  try { await navigator.clipboard.writeText(value); notice('Copied to clipboard.'); }
-  catch {
-    const field = el('textarea'); field.value = value; document.body.append(field); field.select();
+async function copy2(value) {
+  try {
+    await navigator.clipboard.writeText(value);
+    notice("Copied to clipboard.");
+  } catch {
+    const field = el("textarea");
+    field.value = value;
+    document.body.append(field);
+    field.select();
     let ok = false;
-    try { ok = document.execCommand('copy'); } catch { /* Manual selection below. */ }
+    try {
+      ok = document.execCommand("copy");
+    } catch {
+    }
     field.remove();
-    if (ok) return notice('Copied to clipboard.');
-    const dialog = el('dialog');
-    field.setAttribute('aria-label','Text to copy manually');
-    dialog.append(el('h2','Copy manually'),el('p','Use your browser’s Copy command on the selected text.'),field,button('Close',()=>dialog.close()));
-    dialog.addEventListener('close',()=>dialog.remove());
+    if (ok) return notice("Copied to clipboard.");
+    const dialog = el("dialog");
+    field.setAttribute("aria-label", "Text to copy manually");
+    dialog.append(el("h2", "Copy manually"), el("p", "Use your browser\u2019s Copy command on the selected text."), field, button("Close", () => dialog.close()));
+    dialog.addEventListener("close", () => dialog.remove());
     document.body.append(dialog);
-    dialog.showModal(); field.focus(); field.select();
+    dialog.showModal();
+    field.focus();
+    field.select();
   }
 }
-$('copy-brief').onclick = () => copy($('brief').value);
-$('copy-checklist').onclick = () => copy(checklistText());
-$('copy-questions').onclick = () => copy(questionsText());
-$('export').onclick = () => {
-  const url = URL.createObjectURL(new Blob([$('brief').value],{type:'text/markdown;charset=utf-8'}));
-  const a = el('a'); a.href = url; a.download = 'BriefReady-draft.md'; a.click();
-  setTimeout(()=>URL.revokeObjectURL(url),2000);
+$("copy-brief").onclick = () => copy2($("brief").value);
+$("copy-checklist").onclick = () => copy2(checklistText());
+$("copy-questions").onclick = () => copy2(questionsText());
+$("export").onclick = () => {
+  const url = URL.createObjectURL(new Blob([$("brief").value], { type: "text/markdown;charset=utf-8" }));
+  const a = el("a");
+  a.href = url;
+  a.download = "BriefReady-draft.md";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 2e3);
 };
-function readHistory() { return identity ? structuredClone(identity.value.projects) : JSON.parse(localStorage.getItem(historyKey) || '[]'); }
-async function historyAction(fn) {
-  try { await fn(readHistory()); } catch (e) { notice(e.message || 'Local storage is unavailable. Export your brief to keep a copy.'); }
+function readHistory() {
+  return identity ? structuredClone(identity.value.projects) : JSON.parse(localStorage.getItem(historyKey) || "[]");
 }
-async function saveList(list) { if(identity) return storeProfile(identity,{...identity.value,projects:list}); localStorage.setItem(historyKey,JSON.stringify(list)); }
-$('save').onclick = () => historyAction(async list => {
+async function historyAction(fn) {
+  try {
+    await fn(readHistory());
+  } catch (e) {
+    notice(e.message || "Local storage is unavailable. Export your brief to keep a copy.");
+  }
+}
+async function saveList(list) {
+  if (identity) return storeProfile(identity, { ...identity.value, projects: list });
+  localStorage.setItem(historyKey, JSON.stringify(list));
+}
+$("save").onclick = () => historyAction(async (list) => {
   const id = savedId || result.analysisId;
-  const project = list.find(p => p.id === id);
-  await saveList([{id,title:project?.title || result.projectTitle,result,editedBrief:$('brief').value,notes:$('notes').value,savedAt:new Date().toISOString()},...list.filter(p=>p.id!==id)]);
-  savedId = id; reviewBaseline = reviewState(); notice('Project saved on this device.');
+  const project = list.find((p) => p.id === id);
+  await saveList([{ id, title: project?.title || result.projectTitle, result, ledger, questionId, reply: $("reply").value, editedBrief: $("brief").value, notes: $("notes").value, savedAt: (/* @__PURE__ */ new Date()).toISOString() }, ...list.filter((p) => p.id !== id)]);
+  savedId = id;
+  reviewBaseline = reviewState();
+  notice("Project saved on this device.");
 });
 function showHistory() {
-  historyAction(list => {
-    const rows = list.map(p => {
-      const row = el('div',undefined,'saved-row');
-      const actions = el('div',undefined,'actions');
-      actions.append(button('Open',()=>{
-        if (!confirmOpenProject()) return;
-        result=p.result; savedId=p.id; $('source').value=result.originalRequest; $('sample').value='';
-        render(p.editedBrief,p.notes); $('history-dialog').close();
-      }),
-        button('Rename',async ()=>{const title=prompt('Project name',p.title)?.trim(); if(title){p.title=title;try{await saveList(list);showHistory();}catch(e){notice(e.message);}}}),
-        button('Delete',async ()=>{if(confirm('Delete this saved project from this device?')){try{await saveList(list.filter(x=>x.id!==p.id));}catch(e){notice(e.message);return;}if(savedId===p.id)savedId=null;showHistory();}}));
-      row.append(el('strong',p.title),actions); return row;
+  historyAction((list) => {
+    const rows = list.map((p) => {
+      const row = el("div", void 0, "saved-row");
+      const actions = el("div", void 0, "actions");
+      actions.append(
+        button("Open", () => {
+          if (!confirmOpenProject()) return;
+          result = p.result;
+          ledger = p.ledger ?? createLedger(result);
+          questionId = p.questionId;
+          $("reply").value = p.reply ?? "";
+          savedId = p.id;
+          $("source").value = result.originalRequest;
+          $("sample").value = "";
+          render(p.editedBrief, p.notes);
+          clearDraft();
+          persistDraft();
+          $("history-dialog").close();
+        }),
+        button("Rename", async () => {
+          const title = prompt("Project name", p.title)?.trim();
+          if (title) {
+            p.title = title;
+            try {
+              await saveList(list);
+              showHistory();
+            } catch (e) {
+              notice(e.message);
+            }
+          }
+        }),
+        button("Delete", async () => {
+          if (confirm("Delete this saved project from this device?")) {
+            try {
+              await saveList(list.filter((x) => x.id !== p.id));
+            } catch (e) {
+              notice(e.message);
+              return;
+            }
+            if (savedId === p.id) savedId = null;
+            showHistory();
+          }
+        })
+      );
+      row.append(el("strong", p.title), actions);
+      return row;
     });
-    $('saved-list').replaceChildren(...(rows.length?rows:[el('p','No saved projects yet.','hint')]));
-    if (!$('history-dialog').open) $('history-dialog').showModal();
+    $("saved-list").replaceChildren(...rows.length ? rows : [el("p", "No saved projects yet.", "hint")]);
+    if (!$("history-dialog").open) $("history-dialog").showModal();
   });
 }
-$('history').onclick = showHistory;
-$('clear-history').onclick = async () => {
-  if (!confirm('Permanently delete all BriefReady projects saved in this browser?')) return;
-  try { if(identity) await saveList([]); else localStorage.removeItem(historyKey); savedId = null; showHistory(); }
-  catch { notice('Browser storage is unavailable.'); }
+$("history").onclick = showHistory;
+$("clear-history").onclick = async () => {
+  if (!confirm("Permanently delete all BriefReady projects saved in this browser?")) return;
+  try {
+    if (identity) await saveList([]);
+    else localStorage.removeItem(historyKey);
+    savedId = null;
+    showHistory();
+  } catch {
+    notice("Browser storage is unavailable.");
+  }
 };
-$('close').onclick = () => $('history-dialog').close();
-const reviewExample = $('requirements').cloneNode(true);
-$('new').onclick = () => {
-  if ($('source').value && !confirm('Start a new request? Unsaved edits will be cleared.')) return;
-  result=null; savedId=null; reviewBaseline='';
-  $('input-form').reset();
-  for(const id of ['brief','notes']) $(id).value='';
-  for(const id of ['summary','controls','studio','evidence-wrap','stale-note']) $(id).hidden=true;
-  $('studio-empty').hidden=false;
-  $('requirements').replaceChildren(...reviewExample.cloneNode(true).childNodes);
-  for(const id of ['checklist','questions','sections','evidence']) $(id).replaceChildren();
-  if(location.protocol!=='file:') history.replaceState(null,'',location.pathname);
+$("close").onclick = () => $("history-dialog").close();
+var reviewExample = $("requirements").cloneNode(true);
+$("new").onclick = () => {
+  if ($("source").value && !confirm("Start a new request? Unsaved edits will be cleared.")) return;
+  clearDraft();
+  ledger = null;
+  questionId = null;
+  $("reply").value = "";
+  result = null;
+  savedId = null;
+  reviewBaseline = "";
+  $("input-form").reset();
+  for (const id of ["brief", "notes"]) $(id).value = "";
+  for (const id of ["summary", "controls", "studio", "evidence-wrap", "stale-note"]) $(id).hidden = true;
+  $("studio-empty").hidden = false;
+  $("requirements").replaceChildren(...reviewExample.cloneNode(true).childNodes);
+  for (const id of ["checklist", "questions", "sections", "evidence"]) $(id).replaceChildren();
+  if (location.protocol !== "file:") history.replaceState(null, "", location.pathname);
   updateSource();
-  $('source').focus();
+  $("source").focus();
 };
 updateSource();
-
-if (new URLSearchParams(location.search).get('sample') === 'web') {
-  $('sample').value = 'web';
-  $('sample').dispatchEvent(new Event('change'));
-  $('input-form').requestSubmit();
+if (new URLSearchParams(location.search).get("sample") === "web") {
+  $("sample").value = "web";
+  $("sample").dispatchEvent(new Event("change"));
+  $("input-form").requestSubmit();
 }
-
-
-
-const accountPrefix='briefready.profile.v1.';
-let identity=null;
-function b64(bytes){
-  let text='';
-  for(let i=0;i<bytes.length;i+=8192)text+=String.fromCharCode(...bytes.subarray(i,i+8192));
+var accountPrefix = "briefready.profile.v1.";
+var identity = null;
+function b64(bytes2) {
+  let text = "";
+  for (let i = 0; i < bytes2.length; i += 8192) text += String.fromCharCode(...bytes2.subarray(i, i + 8192));
   return btoa(text);
 }
-const bytes=text=>Uint8Array.from(atob(text),c=>c.charCodeAt(0));
-async function derive(password,salt){
-  const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey']);
-  return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',iterations:600000,salt},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+var bytes = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+async function derive(password, salt) {
+  const material = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", iterations: 6e5, salt }, material, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
 }
-async function storeProfile(active,value){
-  const iv=crypto.getRandomValues(new Uint8Array(12));
-  const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},active.key,new TextEncoder().encode(JSON.stringify(value)));
-  const record=JSON.stringify({salt:active.salt,iv:b64(iv),data:b64(new Uint8Array(cipher))});
-  if(localStorage.getItem(active.slot)!==active.version)throw Error('Profile changed in another tab. Sign in again before saving.');
-  localStorage.setItem(active.slot,record);
-  active.version=record;
-  active.value=value;
+async function storeProfile(active, value) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, active.key, new TextEncoder().encode(JSON.stringify(value)));
+  const record = JSON.stringify({ salt: active.salt, iv: b64(iv), data: b64(new Uint8Array(cipher)) });
+  if (localStorage.getItem(active.slot) !== active.version) throw Error("Profile changed in another tab. Sign in again before saving.");
+  localStorage.setItem(active.slot, record);
+  active.version = record;
+  active.value = value;
 }
-function accountScreen(){
-  const mode=location.hash.slice(1);
-  const visible=['login','register','profile'].includes(mode);
-  $('account-page').hidden=!visible;
-  $('workspace-main').hidden=visible;
-  $('workspace-nav').hidden=visible;
-  if(!visible)return;
-  const create=mode==='register' && !identity;
-  $('auth-form').hidden=Boolean(identity);
-  $('profile-form').hidden=!identity;
-  $('name-wrap').hidden=!create;
-  $('auth-name').required=create;
-  $('auth-password').minLength=create?12:1;
-  $('auth-password').autocomplete=create?'new-password':'current-password';
-  $('auth-title').textContent=identity?'Your profile':create?'Create your profile':'Sign in';
-  $('auth-submit').textContent=create?'Create profile':'Sign in';
-  $('auth-switch').textContent=create?'Already registered? Sign in':'Create a local profile';
-  $('auth-error').textContent='';
-  if(identity){
-    $('profile-name').value=identity.value.name;
-    $('profile-handle').textContent=identity.handle;
-    $('profile-count').textContent=identity.value.projects.length+' saved projects';
+function accountScreen() {
+  const mode = location.hash.slice(1);
+  const visible = ["login", "register", "profile"].includes(mode);
+  $("account-page").hidden = !visible;
+  $("workspace-main").hidden = visible;
+  $("workspace-nav").hidden = visible;
+  if (!visible) return;
+  const create = mode === "register" && !identity;
+  $("auth-form").hidden = Boolean(identity);
+  $("profile-form").hidden = !identity;
+  $("name-wrap").hidden = !create;
+  $("auth-name").required = create;
+  $("auth-password").minLength = create ? 12 : 1;
+  $("auth-password").autocomplete = create ? "new-password" : "current-password";
+  $("auth-title").textContent = identity ? "Your profile" : create ? "Create your profile" : "Sign in";
+  $("auth-submit").textContent = create ? "Create profile" : "Sign in";
+  $("auth-switch").textContent = create ? "Already registered? Sign in" : "Create a local profile";
+  $("auth-error").textContent = "";
+  if (identity) {
+    $("profile-name").value = identity.value.name;
+    $("profile-handle").textContent = identity.handle;
+    $("profile-count").textContent = identity.value.projects.length + " saved projects";
   }
-  $('auth-title').focus();
+  $("auth-title").focus();
 }
-$('account-open').onclick=()=>{location.hash=identity?'profile':'login';};
-$('auth-switch').onclick=()=>{location.hash=location.hash==='#register'?'login':'register';};
-$('guest-return').onclick=()=>{location.hash='workspace';};
-$('auth-form').onsubmit=async event=>{
+$("account-open").onclick = () => {
+  location.hash = identity ? "profile" : "login";
+};
+$("auth-switch").onclick = () => {
+  location.hash = location.hash === "#register" ? "login" : "register";
+};
+$("guest-return").onclick = () => {
+  location.hash = "workspace";
+};
+$("auth-form").onsubmit = async (event) => {
   event.preventDefault();
-  const create=location.hash==='#register';
-  const handle=$('auth-handle').value.trim().toLowerCase();
-  const slot=accountPrefix+handle;
-  $('auth-submit').disabled=true;
-  try{
-    const version=localStorage.getItem(slot);
-    if(create && version)throw Error('Username already exists on this device.');
-    if(!create && !version)throw Error('Check your username and password.');
-    const record=version?JSON.parse(version):null;
-    const salt=record?bytes(record.salt):crypto.getRandomValues(new Uint8Array(16));
-    const key=await derive($('auth-password').value,salt);
-    const active={key,salt:b64(salt),handle,slot,version,value:null};
-    if(create){
-      const name=$('auth-name').value.trim();
-      if(!name)throw Error('Enter a display name.');
-      await storeProfile(active,{name,projects:[]});
-    }else{
-      const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(record.iv)},key,bytes(record.data));
-      active.value=JSON.parse(new TextDecoder().decode(data));
+  const create = location.hash === "#register";
+  const handle = $("auth-handle").value.trim().toLowerCase();
+  const slot = accountPrefix + handle;
+  $("auth-submit").disabled = true;
+  try {
+    const version = localStorage.getItem(slot);
+    if (create && version) throw Error("Username already exists on this device.");
+    if (!create && !version) throw Error("Check your username and password.");
+    const record = version ? JSON.parse(version) : null;
+    const salt = record ? bytes(record.salt) : crypto.getRandomValues(new Uint8Array(16));
+    const key = await derive($("auth-password").value, salt);
+    const active = { key, salt: b64(salt), handle, slot, version, value: null };
+    if (create) {
+      const name = $("auth-name").value.trim();
+      if (!name) throw Error("Enter a display name.");
+      await storeProfile(active, { name, projects: [] });
+    } else {
+      const data = await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes(record.iv) }, key, bytes(record.data));
+      active.value = JSON.parse(new TextDecoder().decode(data));
     }
-    identity=active;
-    savedId=null;
-    $('auth-password').value='';
-    $('account-open').textContent='Profile';
-    $('history-notice').textContent='Your saved projects are encrypted in this browser profile.';
-    location.hash='profile';accountScreen();
-  }catch(e){$('auth-error').textContent=e.name==='OperationError'?'Check your username and password.':e.message;}
-  finally{$('auth-submit').disabled=false;}
+    identity = active;
+    if (result) renderRevision();
+    savedId = null;
+    $("auth-password").value = "";
+    $("account-open").textContent = "Profile";
+    $("history-notice").textContent = "Your saved projects are encrypted in this browser profile.";
+    location.hash = "profile";
+    accountScreen();
+  } catch (e) {
+    $("auth-error").textContent = e.name === "OperationError" ? "Check your username and password." : e.message;
+  } finally {
+    $("auth-submit").disabled = false;
+  }
 };
-$('profile-form').onsubmit=async event=>{
+$("profile-form").onsubmit = async (event) => {
   event.preventDefault();
-  const name=$('profile-name').value.trim();
-  if(!name)return;
-  try{await storeProfile(identity,{...identity.value,name});$('auth-error').textContent='Profile updated.';}
-  catch(e){$('auth-error').textContent=e.message;}
+  const name = $("profile-name").value.trim();
+  if (!name) return;
+  try {
+    await storeProfile(identity, { ...identity.value, name });
+    $("auth-error").textContent = "Profile updated.";
+  } catch (e) {
+    $("auth-error").textContent = e.message;
+  }
 };
-$('sign-out').onclick=()=>{
-  if(!confirmReplace())return;
-  identity=null;
-  location.replace(location.pathname+'#login');
+$("sign-out").onclick = () => {
+  if (!confirmReplace()) return;
+  identity = null;
+  location.replace(location.pathname + "#login");
   location.reload();
 };
-window.addEventListener('hashchange',accountScreen);
+window.addEventListener("hashchange", accountScreen);
 accountScreen();
-
-
+function clearDraft() {
+  if (!identity) try {
+    localStorage.removeItem(draftKey);
+  } catch {
+    notice("Browser storage unavailable.");
+  }
+}
+function persistDraft() {
+  if (identity || !ledger) return;
+  if (!(ledger.pending || ledger.history.length || $("reply").value || questionId)) return clearDraft();
+  try {
+    localStorage.setItem(draftKey, JSON.stringify({ ledger, result, savedId, questionId, reply: $("reply").value, brief: $("brief").value, notes: $("notes").value }));
+  } catch {
+    notice("Browser storage is full or unavailable. Keep this tab open and export the brief.");
+  }
+}
+function showChanges(changes) {
+  return changes.map((change) => {
+    const article = el("article");
+    article.append(el("small", displayName(change.kind)), el("h4", change.title), el("p", change.reason));
+    if (change.before) article.append(el("p", "Previous scope \xB7 " + change.before.title));
+    for (const ev of change.after.evidence.filter((e) => e.verificationStatus === "VERIFIED"))
+      article.append(button("\u201C" + ev.quote + "\u201D \u2197", () => highlight(ev, change.after.status)));
+    return article;
+  });
+}
+function renderRevision() {
+  const pending = ledger.pending;
+  $("revision-storage").textContent = identity ? "Save the project to keep this revision in your encrypted profile." : "Starting a clarification saves this guest draft unencrypted in this browser. New request clears the draft.";
+  $("revision-review").hidden = !pending;
+  $("reply").disabled = Boolean(pending) || revisionBusy;
+  $("preview-reply").disabled = Boolean(pending) || revisionBusy;
+  $("preview-reply").textContent = revisionBusy ? "Comparing\u2026" : "Preview changes";
+  $("revision-text").textContent = pending?.text ?? "";
+  $("revision-changes").replaceChildren(...showChanges(pending?.changes ?? []));
+  const target = result.questions.find((q) => q.id === questionId);
+  $("answer-target").textContent = target ? "Answering \xB7 " + target.question : "";
+  $("cancel-answer").hidden = !target || Boolean(pending);
+  const entries = ledger.history.map((entry, i) => {
+    const item = el("details");
+    item.append(el("summary", "Revision " + (i + 1) + " \xB7 " + displayName(entry.status)), el("blockquote", entry.text), ...showChanges(entry.changes));
+    return item;
+  });
+  $("revision-history").replaceChildren(...entries.length ? entries.reverse() : [el("p", "No decisions recorded yet.")]);
+}
+$("cancel-answer").onclick = () => {
+  questionId = null;
+  renderRevision();
+  persistDraft();
+};
+$("studio").addEventListener("input", persistDraft);
+$("studio").addEventListener("change", persistDraft);
+$("preview-reply").onclick = async () => {
+  if (!ledger || revisionBusy || ledger.pending || busy) return;
+  const text = $("reply").value.trim();
+  if (!text || text.length > maxLength) return notice("Enter a clarification between 1 and " + maxLength + " characters.");
+  if ($("source").value !== result.originalRequest) return notice("Reanalyze the changed request before adding a clarification.");
+  const startingLedger = ledger;
+  revisionBusy = true;
+  renderRevision();
+  try {
+    const response = await requestService("/api/analyze", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ originalRequest: text, consent: false }) });
+    const data = await response.json();
+    if (!response.ok) throw Error(data.error || "Could not analyze clarification.");
+    if (ledger !== startingLedger) return;
+    const next = propose(ledger, data, questionId);
+    if (!next.pending) return notice("No new evidence found. Use a specific requirement, budget, date or exclusion. Previously reviewed replies are already in history.");
+    ledger = next;
+    persistDraft();
+    notice("Review the proposed scope changes before approving.");
+  } catch (error) {
+    notice(error.message || "Unable to compare the reply. Try again.");
+  } finally {
+    revisionBusy = false;
+    if (ledger) renderRevision();
+  }
+};
+function reviewRevision(approve) {
+  if (!ledger?.pending || busy) return;
+  const previous = result, notes = $("notes").value;
+  const custom = $("brief").value !== previous.generatedBrief ? $("brief").value : void 0;
+  ledger = decide(ledger, approve);
+  if (approve) {
+    result = currentAnalysis(ledger);
+    for (const task of result.checklist) task.completed = previous.checklist.find((t) => t.id === task.id)?.completed ?? false;
+    for (const q of result.questions) {
+      const old = previous.questions.find((candidate) => candidate.id === q.id);
+      if (old) {
+        q.question = old.question;
+        q.status = old.status;
+      }
+    }
+  }
+  questionId = null;
+  $("reply").value = "";
+  const baseline = reviewBaseline;
+  render(custom, notes);
+  reviewBaseline = baseline;
+  persistDraft();
+  notice(approve ? custom !== void 0 ? "Revision approved. Manual brief edits were preserved. Reset draft to use the updated scope." : "Revision approved. The brief and decision queue are updated." : "Revision rejected. The decision is recorded in history.");
+}
+$("approve-reply").onclick = () => reviewRevision(true);
+$("reject-reply").onclick = () => reviewRevision(false);
+try {
+  const saved = JSON.parse(localStorage.getItem(draftKey));
+  if (saved?.ledger?.version === 1 && !busy && !location.search.includes("sample=")) {
+    ledger = saved.ledger;
+    result = saved.result;
+    questionId = saved.questionId;
+    savedId = saved.savedId;
+    $("source").value = result.originalRequest;
+    $("reply").value = saved.reply ?? "";
+    render(saved.brief, saved.notes);
+  }
+} catch {
+  notice("Unable to restore the guest revision. Start a new request.");
+}
 
 </script>
 <!-- SHA-256 library license
@@ -1207,7 +1615,6 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 -->
 </body></html>
-
 
 
 

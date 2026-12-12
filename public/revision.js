@@ -1,0 +1,149 @@
+// Local audit trail. Only accepted revisions participate in the current brief.
+const copy = value => JSON.parse(JSON.stringify(value))
+const normalize = value => value.trim().toLowerCase().replace(/\s+/g, ' ').replace(/[.!]+$/, '')
+const sameSubject = (left, right) => {
+  if (left.category !== right.category) return false
+  if (['Budget', 'Timeline'].includes(left.category)) return true
+  const subject = title => normalize(title)
+    .replace(/^(?:maybe |possibly |optionally |consider )(?:add(?:ing)? |includ(?:e|ing) |enable |implement )?/, '')
+    .replace(/^(?:no |exclude |do not (?:include|add|implement|build|enable) )/, '')
+    .replace(/ (?:is|are) (?:excluded|out of scope|not required|not needed)$/, '')
+    .replace(/^(?:log[ -]?in|authentication|user accounts?)$/, 'login')
+    .replace(/^(?:online |card )?payments?$/, 'payment')
+    .replace(/^(?:\w+[ -]page )(?=.*website)/, '')
+  return subject(left.title) === subject(right.title)
+}
+
+function differentCommitment(before, after) {
+  if (before.modality !== after.modality) return true
+  if (before.id === after.id) return false
+  const constraint = r => {
+    const title = normalize(r.title)
+    if (r.category === 'Budget') {
+      const amount = /^(?:the )?budget\s*(?:is|of|:)?\s*([$£€₹]|usd|eur|gbp|inr)\s*([\d,]+(?:\.\d+)?)$/.exec(title)
+      if (amount) return amount[1]+amount[2].replaceAll(',','')
+    }
+    if (r.category === 'Timeline') return title.replace(/^(?:launch|delivery|deadline|deliver) (by|on) /, '$1 ')
+    return title
+  }
+  return constraint(before) !== constraint(after)
+}
+export function createLedger(analysis) {
+  return {version:1, original:copy(analysis), history:[], pending:null}
+}
+
+function applied(ledger) {
+  const items = new Map(copy(ledger.original.requirements).map(r => [r.id,r]))
+  for (const entry of ledger.history.filter(row => row.status === 'approved')) {
+    for (const change of entry.changes) {
+      if (change.before) items.delete(change.before.id)
+      for (const prior of change.superseded || []) items.delete(prior.id)
+      items.set(change.after.id,copy(change.after))
+    }
+  }
+  return [...items.values()]
+}
+
+function contextualReply(text, target, current) {
+  const phrase = text.trim().replace(/[.!]$/, '').trim()
+  const removed = /^remove (?:the )?([\w -]+)$/i.exec(phrase)
+  const removedItem = removed && current.find(r => r.status === 'CONFIRMED' && r.modality === 'REQUIRED' &&
+    normalize(r.title) === normalize(removed[1]) && ['Functional requirements','Deliverables'].includes(r.category))
+  const budgetAnswer = target?.category === 'Budget' && /^(?:[$£€₹]|(?:USD|EUR|GBP|INR)\s+)\s*\d[\d,]*(?:\.\d{1,2})?(?:\s+(?:total|maximum))?$/i.test(phrase)
+  const dateAnswer = target?.category === 'Timeline' && /^\d{4}-\d{2}-\d{2}$/.test(phrase) &&
+    !Number.isNaN(Date.parse(phrase)) && new Date(phrase).toISOString().startsWith(phrase)
+  if (!removedItem && !budgetAnswer && !dateAnswer) return null
+  const base = removedItem || target
+  const title = removedItem ? 'No '+removedItem.title : (budgetAnswer ? 'Budget: ' : 'Delivery deadline: ')+phrase
+  const explanation = removedItem ? 'The client explicitly requested removal of an existing item.' : 'Explicit answer to the selected decision.'
+  const start = text.indexOf(phrase)
+  return {...base,id:removedItem ? 'exclusion-'+base.id : 'answer-'+base.id,title,description:title,origin:'SOURCE',
+    modality:removedItem ? 'NEGATED' : 'REQUIRED',status:'CONFIRMED',question:undefined,explanation,verificationNotes:[explanation],
+    evidence:[{quote:phrase,start,end:start+phrase.length,verificationStatus:'VERIFIED',verificationReason:'Exact reply span.'}]}
+}
+export function propose(ledger, replyAnalysis, questionId = null) {
+  const text = replyAnalysis?.originalRequest
+  if (!text?.trim() || ledger.pending || ledger.history.some(row => normalize(row.text) === normalize(text))) return ledger
+  const current = applied(ledger)
+  const target = current.find(r => 'q-'+r.id === questionId && r.status !== 'CONFIRMED')
+  const changes = []
+  const contextual = contextualReply(text,target,current)
+  const sourceRows = contextual ? [contextual] : replyAnalysis.requirements.filter(r => r.origin === 'SOURCE')
+  for (const row of sourceRows) {
+    const after = copy(row)
+    after.evidence = after.evidence.map(e => ({...e, sourceText:text, sourceId:'reply-'+(ledger.history.length+1)}))
+    if (!after.evidence.length || after.evidence.some(e => e.verificationStatus !== 'VERIFIED' || e.quote !== text.slice(e.start,e.end))) {
+      after.status = 'UNCLEAR'
+      after.explanation = 'The reply does not supply a verified source span.'
+    }
+    const confirmed = after.status === 'CONFIRMED'
+    const candidates = current.filter(r => sameSubject(r,after) && r.status !== 'MISSING')
+    const existing = current.find(r => r.id === after.id)
+    const missing = current.find(r => r.status === 'MISSING' && r.category === after.category &&
+      (r.title !== 'Page list' || /\bpages?\b/i.test(after.title)))
+    const targeted = target?.category === after.category && (target.status === 'MISSING' ? target === missing : sameSubject(target,after))
+    const previous = existing || (confirmed && (candidates.length === 1 ? candidates[0] : targeted ? target : missing)) || null
+    if (previous && changes.some(change => change.before?.id === previous.id)) {
+      // Several claims compete for the same earlier decision. Retain both for review.
+      after.status = 'UNCLEAR'
+    }
+    const superseded = targeted && confirmed ? candidates.filter(r => r.id !== previous?.id && r.impact === 'CRITICAL' && r.status === 'UNCLEAR') : []
+    const conflict = superseded.length > 0 || Boolean(previous && previous.status === 'CONFIRMED' && differentCommitment(previous,after)) || row.impact === 'CRITICAL'
+    const kind = after.modality === 'NEGATED' && confirmed ? 'removal' : previous ? 'modification' : 'addition'
+    const reason = conflict ? 'The reply conflicts with earlier scope. Compare both source statements before approving.' :
+      after.status !== 'CONFIRMED' ? 'Retain the wording as an open decision.' :
+      previous?.status === 'MISSING' ? 'The reply supplies a previously missing decision.' :
+      existing ? 'The reply supplies additional evidence for this decision.' :
+      kind === 'removal' ? 'Record an explicit scope exclusion.' : 'The reply adds a source-backed requirement.'
+    if (previous) after.evidence.unshift(...copy(previous.evidence))
+    for (const prior of superseded) after.evidence.unshift(...copy(prior.evidence))
+    changes.push({kind,title:after.title,before:previous,after,reason,conflict,superseded})
+  }
+  if (!changes.length) return ledger
+  const resolvedQuestionId = target && changes.some(c => (c.before?.id === target.id || c.superseded.some(r => r.id === target.id)) && c.after.status === 'CONFIRMED') ? questionId : null
+  return {...ledger,pending:{text,questionId,resolvedQuestionId,changes}}
+}
+
+export function decide(ledger, approve) {
+  if (!ledger.pending || typeof approve !== 'boolean') return ledger
+  return {...ledger,pending:null,history:[...ledger.history,{...ledger.pending,status:approve?'approved':'rejected',decidedAt:new Date().toISOString()}]}
+}
+
+export function currentAnalysis(ledger) {
+  const result = copy(ledger.original)
+  const requirements = applied(ledger)
+  const unresolved = requirements.filter(r => r.status !== 'CONFIRMED')
+  const confirmed = requirements.filter(r => r.status === 'CONFIRMED' && r.modality === 'REQUIRED')
+  const exclusions = requirements.filter(r => r.status === 'CONFIRMED' && r.modality === 'NEGATED')
+  const questions = unresolved.map(r => {
+    const dependents = unresolved.filter(other => other.id !== r.id && r.downstream?.includes(other.category))
+    r.dependencies = dependents.map(other => other.id)
+    const impact = Math.min(3, dependents.length)
+    const original = result.questions.find(q => q.id === 'q-'+r.id)
+    return {id:'q-'+r.id,category:r.category,question:r.question || original?.question || 'What should the team agree about “'+r.title+'”?',
+      reason:dependents.length ? 'Informs '+[...new Set(dependents.map(x=>x.category.toLowerCase()))].join(', ')+'.' : r.explanation,
+      priority:(r.impact==='CRITICAL'?18:0)+(['HIGH','CRITICAL'].includes(r.impact)?9:6)+2*impact+(r.impact==='CRITICAL'?3:r.status==='MISSING'?2:1),
+      relatedRequirementIds:[r.id,...r.dependencies],dependencyImpact:impact,status:'OPEN'}
+  }).sort((a,b)=>b.priority-a.priority)
+  const checklist = confirmed.filter(r=>['Functional requirements','Deliverables'].includes(r.category))
+    .map(r=>({id:'task-'+r.id,requirementId:r.id,title:r.title,description:r.description,completed:false,origin:r.origin}))
+  const categories = [...new Set(requirements.map(r=>r.category))]
+  const categoryScores = Object.fromEntries(categories.map(c=>{
+    const group = requirements.filter(r=>r.category===c)
+    return [c,Math.round(100*group.filter(r=>r.status==='CONFIRMED').length/group.length)]
+  }))
+  const section = (label, lines) => [label,...(lines.length?lines.map(line=>'- '+line):['To be confirmed.'])].join('\n')
+  const generatedBrief = [result.projectTitle,'Draft for client review',section('Confirmed deliverables',checklist.map(r=>r.title)),
+    ...categories.filter(c=>!['Functional requirements','Deliverables'].includes(c)).map(c=>section(c,confirmed.filter(r=>r.category===c).map(r=>r.title))),
+    section('Explicit exclusions',exclusions.map(r=>r.title)),section('Unresolved decisions',unresolved.map(r=>r.title)),
+    section('Client questions',questions.slice(0,5).map(q=>q.question))].join('\n\n')
+  return {...result,requirements,exclusions,questions,checklist,generatedBrief,missingDecisions:unresolved.filter(r=>r.status==='MISSING'),
+    risks:unresolved.map(r=>({title:r.title,reason:r.explanation,description:r.explanation,requirementId:r.id,relatedRequirementIds:[r.id],severity:r.impact,evidence:r.evidence})),
+    updatedAt:ledger.history.at(-1)?.decidedAt || result.updatedAt,
+    readiness:{...result.readiness,categoryScores,applicableCategories:categories,score:Math.round(Object.values(categoryScores).reduce((a,b)=>a+b,0)/Math.max(1,categories.length)),
+      criticalBlockers:unresolved.filter(r=>['CRITICAL','HIGH'].includes(r.impact)).map(r=>r.title)}}
+}
+
+
+
+

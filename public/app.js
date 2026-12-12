@@ -1,3 +1,6 @@
+import {createLedger, propose, decide, currentAnalysis} from './revision.js';
+const draftKey = 'briefready.guest-revision.v1';
+let ledger, questionId, revisionBusy = false;
 const $ = id => document.getElementById(id);
 const requestService = window.briefReadyRequest ?? window.fetch.bind(window);
 const samples = {
@@ -15,7 +18,7 @@ let reviewBaseline = '';
 function reviewState() {
   if (!result) return '';
   return JSON.stringify([$('brief').value, $('notes').value,
-    result.questions.map(q => [q.question, q.status]),result.checklist.map(c => c.completed)]);
+    ledger?.history.length, ledger?.pending?.text, $('reply').value, result.questions.map(q => [q.question, q.status]),result.checklist.map(c => c.completed)]);
 }
 function confirmReplace() {
   return reviewState() === reviewBaseline || confirm('Discard unsaved changes to the brief, questions, checklist or notes?');
@@ -67,9 +70,9 @@ requestService('/api/config').then(r => r.json()).then(config => {
   count();
 }).catch(() => notice('Configuration unavailable. Try analyzing your request again.'));
 function highlight(ev, status) {
-  const source = result.originalRequest;
+  const source = ev.sourceText ?? result.originalRequest;
   $('evidence-caption').textContent = source !== $('source').value
-    ? 'Evidence from the last analyzed request' : 'Source evidence';
+    ? (source === result.originalRequest ? 'Evidence from the last analyzed request' : 'Evidence from client clarification') : 'Source evidence';
   const mark = el('mark', source.slice(ev.start, ev.end));
   mark.className = status?.toLowerCase() ?? 'confirmed';
   $('evidence').replaceChildren(source.slice(0, ev.start), mark, source.slice(ev.end));
@@ -174,12 +177,23 @@ function render(editedBrief,notes='') {
     check.onchange = () => q.status = check.checked ? 'REVIEWED' : 'OPEN';
     label.append(check,'Reviewed');
     li.append(el('small',displayName(q.category) + ' · Priority score ' + q.priority,'question-score'),
-      field,el('small',q.reason),label); return li;
+      field,el('small',q.reason),label);
+    const impacts = (q.relatedRequirementIds ?? []).slice(1).map(id=>result.requirements.find(r=>r.id===id)?.title).filter(Boolean);
+    li.append(el('small',impacts.length ? 'Downstream decisions · ' + impacts.join(' · ') : 'No downstream decisions recorded.', 'question-impact'));
+    const answer = button('Answer this question', () => {
+      if (ledger.pending) return notice('Review the pending clarification first.');
+      questionId=q.id;
+      renderRevision();
+      persistDraft();
+      $('reply').focus();
+    });
+    answer.className='answer-question';
+    li.append(answer); return li;
   }));
   $('copy-checklist').disabled = !result.checklist.length;
   $('copy-questions').disabled = !result.questions.length;
   updateSource();
-  reviewBaseline = reviewState();
+  renderRevision(); reviewBaseline = reviewState();
 }
 $('filter').onchange = $('category').onchange = renderRequirements;
 $('input-form').onsubmit = async event => {
@@ -196,7 +210,7 @@ $('input-form').onsubmit = async event => {
     const res = await requestService('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({originalRequest,consent:$('consent').checked})});
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Analysis failed. Please retry.');
-    result = data; savedId = null; render(); notice('Analysis ready for review.');
+    ledger = createLedger(data); result = data; savedId = null; questionId=null; $('reply').value=''; clearDraft(); render(); notice('Analysis ready for review.');
   } catch (err) { notice(err.message || 'Analysis failed. Please retry.'); }
   finally {
     busy = false;
@@ -237,7 +251,7 @@ async function saveList(list) { if(identity) return storeProfile(identity,{...id
 $('save').onclick = () => historyAction(async list => {
   const id = savedId || result.analysisId;
   const project = list.find(p => p.id === id);
-  await saveList([{id,title:project?.title || result.projectTitle,result,editedBrief:$('brief').value,notes:$('notes').value,savedAt:new Date().toISOString()},...list.filter(p=>p.id!==id)]);
+  await saveList([{id,title:project?.title || result.projectTitle,result,ledger,questionId,reply:$('reply').value,editedBrief:$('brief').value,notes:$('notes').value,savedAt:new Date().toISOString()},...list.filter(p=>p.id!==id)]);
   savedId = id; reviewBaseline = reviewState(); notice('Project saved on this device.');
 });
 function showHistory() {
@@ -247,8 +261,8 @@ function showHistory() {
       const actions = el('div',undefined,'actions');
       actions.append(button('Open',()=>{
         if (!confirmOpenProject()) return;
-        result=p.result; savedId=p.id; $('source').value=result.originalRequest; $('sample').value='';
-        render(p.editedBrief,p.notes); $('history-dialog').close();
+        result=p.result; ledger=p.ledger ?? createLedger(result); questionId=p.questionId; $('reply').value=p.reply ?? ''; savedId=p.id; $('source').value=result.originalRequest; $('sample').value='';
+        render(p.editedBrief,p.notes); clearDraft(); persistDraft(); $('history-dialog').close();
       }),
         button('Rename',async ()=>{const title=prompt('Project name',p.title)?.trim(); if(title){p.title=title;try{await saveList(list);showHistory();}catch(e){notice(e.message);}}}),
         button('Delete',async ()=>{if(confirm('Delete this saved project from this device?')){try{await saveList(list.filter(x=>x.id!==p.id));}catch(e){notice(e.message);return;}if(savedId===p.id)savedId=null;showHistory();}}));
@@ -268,7 +282,7 @@ $('close').onclick = () => $('history-dialog').close();
 const reviewExample = $('requirements').cloneNode(true);
 $('new').onclick = () => {
   if ($('source').value && !confirm('Start a new request? Unsaved edits will be cleared.')) return;
-  result=null; savedId=null; reviewBaseline='';
+  clearDraft(); ledger=null; questionId=null; $('reply').value=''; result=null; savedId=null; reviewBaseline='';
   $('input-form').reset();
   for(const id of ['brief','notes']) $(id).value='';
   for(const id of ['summary','controls','studio','evidence-wrap','stale-note']) $(id).hidden=true;
@@ -360,7 +374,7 @@ $('auth-form').onsubmit=async event=>{
       const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(record.iv)},key,bytes(record.data));
       active.value=JSON.parse(new TextDecoder().decode(data));
     }
-    identity=active;
+    identity=active; if(result) renderRevision();
     savedId=null;
     $('auth-password').value='';
     $('account-open').textContent='Profile';
@@ -386,3 +400,97 @@ window.addEventListener('hashchange',accountScreen);
 accountScreen();
 
 
+
+function clearDraft() {
+  if (!identity) try { localStorage.removeItem(draftKey); } catch { notice('Browser storage unavailable.'); }
+}
+function persistDraft() {
+  if (identity || !ledger) return;
+  if (!(ledger.pending || ledger.history.length || $('reply').value || questionId)) return clearDraft();
+  try {
+    localStorage.setItem(draftKey, JSON.stringify({ledger,result,savedId,questionId,reply:$('reply').value,brief:$('brief').value,notes:$('notes').value}));
+  } catch { notice('Browser storage is full or unavailable. Keep this tab open and export the brief.'); }
+}
+function showChanges(changes) {
+  return changes.map(change => {
+    const article=el('article');
+    article.append(el('small',displayName(change.kind)),el('h4',change.title),el('p',change.reason));
+    if(change.before) article.append(el('p','Previous scope · '+change.before.title));
+    for(const ev of change.after.evidence.filter(e=>e.verificationStatus==='VERIFIED'))
+      article.append(button('“'+ev.quote+'” ↗',()=>highlight(ev,change.after.status)));
+    return article;
+  });
+}
+function renderRevision() {
+  const pending=ledger.pending;
+  $('revision-storage').textContent=identity?'Save the project to keep this revision in your encrypted profile.':'Starting a clarification saves this guest draft unencrypted in this browser. New request clears the draft.';
+  $('revision-review').hidden=!pending;
+  $('reply').disabled=Boolean(pending) || revisionBusy;
+  $('preview-reply').disabled=Boolean(pending) || revisionBusy;
+  $('preview-reply').textContent=revisionBusy?'Comparing…':'Preview changes';
+  $('revision-text').textContent=pending?.text ?? '';
+  $('revision-changes').replaceChildren(...showChanges(pending?.changes ?? []));
+  const target=result.questions.find(q=>q.id===questionId);
+  $('answer-target').textContent=target?'Answering · '+target.question:'';
+  $('cancel-answer').hidden=!target || Boolean(pending);
+  const entries=ledger.history.map((entry,i)=>{
+    const item=el('details');
+    item.append(el('summary','Revision '+(i+1)+' · '+displayName(entry.status)),el('blockquote',entry.text),...showChanges(entry.changes));
+    return item;
+  });
+  $('revision-history').replaceChildren(...(entries.length?entries.reverse():[el('p','No decisions recorded yet.')]));
+}
+$('cancel-answer').onclick=()=>{questionId=null; renderRevision();persistDraft();};
+$('studio').addEventListener('input',persistDraft);
+$('studio').addEventListener('change',persistDraft);
+$('preview-reply').onclick=async()=>{
+  if(!ledger || revisionBusy || ledger.pending || busy) return;
+  const text=$('reply').value.trim();
+  if(!text || text.length>maxLength) return notice('Enter a clarification between 1 and '+maxLength+' characters.');
+  if($('source').value!==result.originalRequest) return notice('Reanalyze the changed request before adding a clarification.');
+  const startingLedger=ledger;
+  revisionBusy=true;
+  renderRevision();
+  try {
+    const response=await requestService('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({originalRequest:text,consent:false})});
+    const data=await response.json();
+    if(!response.ok) throw Error(data.error || 'Could not analyze clarification.');
+    if(ledger!==startingLedger) return;
+    const next=propose(ledger,data,questionId);
+    if(!next.pending) return notice('No new evidence found. Use a specific requirement, budget, date or exclusion. Previously reviewed replies are already in history.');
+    ledger=next;
+    persistDraft();
+    notice('Review the proposed scope changes before approving.');
+  } catch(error) { notice(error.message || 'Unable to compare the reply. Try again.'); }
+  finally { revisionBusy=false; if(ledger) renderRevision(); }
+};
+function reviewRevision(approve) {
+  if(!ledger?.pending || busy) return;
+  const previous=result, notes=$('notes').value;
+  const custom=$('brief').value!==previous.generatedBrief ? $('brief').value : undefined;
+  ledger=decide(ledger,approve);
+  if(approve) {
+    result=currentAnalysis(ledger);
+    for(const task of result.checklist) task.completed=previous.checklist.find(t=>t.id===task.id)?.completed ?? false;
+    for(const q of result.questions) {
+      const old=previous.questions.find(candidate=>candidate.id===q.id);
+      if(old) {q.question=old.question;q.status=old.status;}
+    }
+  }
+  questionId=null; $('reply').value='';
+  const baseline=reviewBaseline;
+  render(custom,notes);
+  reviewBaseline=baseline;
+  persistDraft();
+  notice(approve ? (custom!==undefined?'Revision approved. Manual brief edits were preserved. Reset draft to use the updated scope.':'Revision approved. The brief and decision queue are updated.'):'Revision rejected. The decision is recorded in history.');
+}
+$('approve-reply').onclick=()=>reviewRevision(true);
+$('reject-reply').onclick=()=>reviewRevision(false);
+try {
+  const saved=JSON.parse(localStorage.getItem(draftKey));
+  if(saved?.ledger?.version===1 && !busy && !location.search.includes('sample=')) {
+    ledger=saved.ledger; result=saved.result; questionId=saved.questionId; savedId=saved.savedId;
+    $('source').value=result.originalRequest; $('reply').value=saved.reply ?? '';
+    render(saved.brief,saved.notes);
+  }
+} catch { notice('Unable to restore the guest revision. Start a new request.'); }

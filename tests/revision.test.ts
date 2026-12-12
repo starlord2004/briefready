@@ -1,0 +1,100 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { analyze } from '../lib/engine.ts'
+// Browser ES module is shared by the portable and server clients.
+// @ts-expect-error The browser asset has no TypeScript declaration.
+import { createLedger, propose, decide, currentAnalysis } from '../public/revision.js'
+
+test('cross-message exclusion requires approval and preserves both source offsets',()=>{
+  const original = analyze('Build a website. Include checkout.')
+  const ledger = createLedger(original)
+  const proposed = propose(ledger,analyze('No checkout.'))
+  const change = proposed.pending.changes[0]
+  assert.equal(change.kind,'removal')
+  assert.equal(change.conflict,true)
+  assert.equal(change.before.title.toLowerCase(),'checkout')
+  assert.equal(currentAnalysis(proposed).checklist.length,2)
+  const accepted = decide(proposed,true)
+  const view = currentAnalysis(JSON.parse(JSON.stringify(accepted)))
+  assert.equal(view.checklist.length,1)
+  assert.equal(view.exclusions.length,1)
+  assert.equal(view.exclusions[0].evidence.length,2)
+  for (const evidence of view.exclusions[0].evidence) {
+    assert.equal((evidence.sourceText ?? view.originalRequest).slice(evidence.start,evidence.end), evidence.quote)
+  }
+  assert.deepEqual(accepted.original,original)
+  assert.equal(decide(accepted,true),accepted)
+  assert.equal(propose(accepted,analyze('No checkout!')),accepted)
+})
+
+test('decision answer updates rankings only after approval',()=>{
+  const ledger = createLedger(analyze('Build a website.'))
+  const first = currentAnalysis(ledger)
+  const budget = first.questions.find((q:{category:string})=>q.category==='Budget')
+  const timeline = first.questions.find((q:{category:string})=>q.category==='Timeline')
+  const proposed = propose(ledger,analyze('Budget is USD 5000.'),budget.id)
+  assert.equal(proposed.pending.resolvedQuestionId,budget.id)
+  const rejected = decide(proposed,false)
+  assert.equal(rejected.history[0].status,'rejected')
+  assert.deepEqual(currentAnalysis(rejected).questions,first.questions)
+  const accepted = currentAnalysis(decide(proposed,true))
+  assert.ok(!accepted.questions.some((q:{id:string})=>q.id===budget.id))
+  assert.ok(accepted.questions.find((q:{id:string})=>q.id===timeline.id).priority < timeline.priority)
+  assert.match(accepted.generatedBrief,/USD 5000/)
+})
+
+test('tentative and unrelated statements leave the selected decision open',()=>{
+  const ledger = createLedger(analyze('Build a website.'))
+  const question = currentAnalysis(ledger).questions.find((q:{category:string})=>q.category==='Budget')
+  for (const text of ['Maybe USD 5000.', 'Add a contact form.', 'We have not decided.']) {
+    const proposal = propose(ledger,analyze(text),question.id)
+    assert.equal(proposal.pending.resolvedQuestionId,null)
+    assert.ok(currentAnalysis(decide(proposal,true)).questions.some((q:{id:string})=>q.id===question.id))
+  }
+})
+
+test('separate budgets are compared against the most recent approved evidence',()=>{
+  let ledger = createLedger(analyze('Budget is USD 1000.'))
+  for (const amount of [2000,3000]) {
+    ledger = propose(ledger,analyze('Budget is USD '+amount+'.'))
+    assert.equal(ledger.pending.changes[0].conflict,true)
+    ledger = decide(ledger,true)
+  }
+  const view = currentAnalysis(ledger)
+  const active = view.requirements.filter((r:{category:string})=>r.category==='Budget')
+  assert.equal(active.length,1)
+  assert.equal(active[0].evidence.length,3)
+  assert.equal(view.originalRequest,'Budget is USD 1000.')
+})
+
+
+test('explicit removal and short targeted amounts retain exact cited text',()=>{
+  let ledger = createLedger(analyze('Build a website. Include checkout.'))
+  ledger = propose(ledger,analyze('Remove checkout.'))
+  assert.equal(ledger.pending.changes[0].conflict,true)
+  ledger = decide(ledger,true)
+  const question = currentAnalysis(ledger).questions.find((q:{category:string})=>q.category==='Budget')
+  ledger = propose(ledger,analyze('INR 20,000'),question.id)
+  assert.equal(ledger.pending.resolvedQuestionId,question.id)
+  assert.equal(ledger.pending.changes[0].after.evidence.at(-1).quote,'INR 20,000')
+})
+
+test('targeted clarification settles conflicting original budgets with both citations',()=>{
+  const ledger = createLedger(analyze('Budget is USD 1000. Budget is USD 2000.'))
+  const question = currentAnalysis(ledger).questions.find((q:{category:string})=>q.category==='Budget')
+  const proposed = propose(ledger,analyze('Budget is USD 2000.'),question.id)
+  assert.equal(proposed.pending.changes[0].conflict,true)
+  assert.equal(proposed.pending.resolvedQuestionId,question.id)
+  const budgets = currentAnalysis(decide(proposed,true)).requirements.filter((r:{category:string})=>r.category==='Budget')
+  assert.equal(budgets.length,1)
+  assert.equal(budgets[0].evidence.length,3)
+})
+
+test('confirmation of a tentative payment decision closes it; equivalent budgets corroborate',()=>{
+  const ledger = createLedger(analyze('Maybe add online payments. Budget is INR 1,000.'))
+  const payment = currentAnalysis(ledger).questions.find((q:{category:string})=>q.category==='Functional requirements')
+  const proposal = propose(ledger,analyze('Include online payments. Budget: INR 1000.'),payment.id)
+  assert.equal(proposal.pending.resolvedQuestionId,payment.id)
+  assert.ok(proposal.pending.changes.every((c:{conflict:boolean})=>!c.conflict))
+  assert.equal(currentAnalysis(decide(proposal,true)).questions.some((q:{id:string})=>q.id===payment.id),false)
+})

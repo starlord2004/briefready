@@ -4,6 +4,22 @@
 
 BriefReady helps freelancers and small teams turn a client message into an editable scope brief. Open the workspace, choose a sample or paste a request, and select **Analyze request**. Inspect the original quotation behind a finding, review exclusions and open decisions, edit the draft, and copy the brief, checklist or questions separately. Markdown export and opt-in browser history are available.
 
+## Round 3 judge walkthrough
+
+Open the workspace as a guest. Paste **Build a bakery website. Include online payments.** and analyze it. Enter **Exclude online payments.** as a clarification. Compare the two source quotations before approving. Check that payments moves outside scope, then refresh and inspect the revision history. Answer the deadline question with **2027-01-15** and inspect the remaining question order.
+
+ScopeGuard compares incoming statements with accepted scope. Decision Leverage shows which decisions depend on each open question and recomputes priorities after resolution. ScopeLedger stores the original request, proposed changes and reviewer decisions in the browser. Rejecting a proposal preserves accepted scope. Ambiguous answers can leave a question open. The browser's local storage determines whether drafts survive closing the page.
+
+Run the revision checks with Node 24.12 or newer:
+
+    npm ci
+    node --test tests/revision.test.ts
+    npm run build:offline
+    npx playwright install chromium
+    node scripts/revision-test.mjs
+
+The browser suite exercises the guest journey at 390 and 1440 pixels over HTTP and from the offline file. The deterministic regression cases are developer-authored. Independent accuracy measurements are pending.
+
 ## Open the submission
 
 Extract the ZIP and open Start.html for the homepage, or BriefReady.html for the workspace. Both run locally. The offline workspace uses the same analysis engine and makes no provider calls. To rebuild and test it, run npm ci, npm run build:offline and npm run test:offline. For the Node edition, follow the instructions below.

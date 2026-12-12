@@ -53,7 +53,7 @@ const failureMessages = {
 
 const assets = new Map([
   ["/", ["home.html", "text/html"]], ["/home.css", ["home.css", "text/css"]], ["/workspace", ["index.html", "text/html"]],
-  ["/index.html", ["index.html", "text/html"]], ["/app.js", ["app.js", "text/javascript"]],
+  ["/index.html", ["index.html", "text/html"]], ["/app.js", ["app.js", "text/javascript"]], ["/revision.js", ["revision.js", "text/javascript"]],
   ["/style.css", ["style.css", "text/css"]],
 ]);
 
