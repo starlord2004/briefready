@@ -1,4 +1,9 @@
 * {box-sizing:border-box}
+.quote-total{padding:10px 0 14px;border-top:1px solid #bccdc2}
+.quote-total div{display:flex;align-items:baseline;justify-content:space-between;font-weight:650}
+.quote-total strong{font:600 clamp(30px,3vw,46px)/1.2 Georgia,serif;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.quote-total small{font-size:13px}
+@media(max-width:600px){.hero .proof blockquote{margin:10px 0;font-size:20px}.hero .lead{margin:12px 0}.quote-total{padding:6px 0}.quote-total div{font-size:14px}}
 [hidden],dialog:not([open]) {display:none!important}
 body {
   margin:0;

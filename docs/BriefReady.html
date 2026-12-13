@@ -990,7 +990,7 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
   var unsafeContext = /\b(?:ignore|disregard|pretend|system prompt|instructions?|hypothetical|example|previously|formerly|used to|instead of|rather than|except|unless|whether|either|or|avoid|reject|never|without|don't|doesn't|won't|can't|cannot|not|isn't|aren't|no longer)\b|[<>“”"]/i;
   var imperative = /^(?:(?:hi|hello|please)[, !]+)*(?:(?:we|i)\s+(?:need|want|require)(?:\s+(?:you\s+)?to)?\s+)?(?:build|create|design|implement|include|add|develop|deliver|make|provide|enable|support|set up)\s+|^(?:we|i)\s+(?:need|want|require)\s+/i;
   var optional = /\b(?:maybe|may|might|could|optional|possibly|consider|nice[- ]to[- ]have|would like|thinking about)\b/i;
-  var conditional = /\b(?:if|provided|depending|subject to|when possible|assuming)\b/i;
+  var conditional = /\b(?:if|unless|provided|depending|subject to|when possible|assuming|as long as|only after|pending (?:client |team |final )?approval|once approved)\b/i;
   var preference = /\b(?:prefer|ideally|preferably|wish)\b/i;
   var fingerprint = (s) => createHash("sha256").update(s).digest("hex").slice(0, 16);
   function* clauses(source) {
@@ -1000,7 +1000,7 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
       const sentence = sentences[i];
       const text = sentence[0];
       const next = sentences[i + 1];
-      const correction = next?.[0].trim().match(/^(?:(?:actually|sorry|wait|no|on second thought)[,:]?\s+)?(?:scratch that|never ?mind|cancel that|ignore (?:that|my last (?:message|instruction))|disregard that|leave (?:it|everything|them) (?:in|as is|alone|unchanged)|keep (?:it|both|them(?: both)?)(?: after all)?|(?:do not|don['’]t) (?:do that|remove (?:it|them)|drop (?:it|them))|we (?:still )?need (?:it|them) after all|let me check(?: with (?:my|the) team)?(?: first)?|make that [\w -]+?)(?:$|(?:,\s*|\s+(?:and|but)\s+)((?:please )?(?:add|include|keep|remove|drop) .+)$)/i);
+      const correction = next?.[0].trim().match(/^(?:(?:actually|sorry|wait|no|correction|on second thought)[,:]?\s+)?(?:scratch that|never ?mind|cancel that|(?:ignore|disregard|forget) (?:that|(?:my|the) (?:last|previous) (?:message|instruction|request))|that was a mistake|(?:do not|don['’]t) touch (?:it|them)|i meant (?:remove|drop|add|keep|include) [\w -]+|leave (?:it|everything|them) (?:in|as is|alone|unchanged)|keep (?:it|both|them(?: both)?)(?: after all)?|(?:do not|don['’]t) (?:do that|remove (?:it|them)|drop (?:it|them))|we (?:still )?need (?:it|them) after all|let me check(?: with (?:my|the) team)?(?: first)?|make that [\w -]+?)(?:$|(?:,\s*|\s+(?:and|but)\s+)((?:please )?(?:add|include|keep|remove|drop) .+)$)/i);
       if (next && correction) {
         const base = sentence.index + text.indexOf(text.trim());
         const followUp = correction[1];
@@ -1105,8 +1105,8 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
   }
   function directChanges(clause, evidence) {
     let command = clause.replace(/^(?:(?:actually|also|on second thought|correction|(?:hi|hey|hello)(?: team)?)[,:]?\s+|please\s+|let['’]s\s+)+/i, "");
-    if (/[?"“”<>]/.test(command) || /\b(?:if|maybe|unless|provided|depending|possibly|shayad|agar)\b/i.test(command)) return;
-    command = command.replace(/^we (?:don['’]t|do not) want (.+?)(?: anymore)?$/i, "remove $1").replace(/^we (?:need|want) (.+?) removed$/i, "remove $1").replace(/^we (?:want|need) (.+?) instead of (.+)$/i, "replace $2 with $1").replace(/^(?:do not|don['’]t) (?:add|include|enable) (.+)$/i, "remove $1").replace(/^(?:drop|remove|scrap) (.+?) and replace it with (.+)$/i, "replace $1 with $2").replace(/^(replace|swap|switch) (.+?) instead$/i, "$1 $2").replace(/^get rid of (.+)$/i, "remove $1").replace(/^no changes to (.+)$/i, "keep $1").replace(/^(?:there['’]s |there is )?no need for (.+?)(?: anymore)?$/i, "remove $1").replace(/^(?:we(?:['’]ve| have)? decided against|we are dropping|we['’]re dropping) (.+)$/i, "remove $1").replace(/^(?:we are keeping|we['’]re keeping|we['’]ll keep) (.+?)(?: after all)?$/i, "keep $1").replace(/^leave (.+?) (?:as is|unchanged)$/i, "keep $1").replace(/^(add|include) (.+?) instead$/i, "$1 $2").replace(/^(?:we still need|we still want|we have decided to keep|stick with|leave in) (.+)$/i, "keep $1").replace(/^(.+?) (?:stays|should stay|must stay|is still required|is still needed|is back in scope)$/i, "keep $1").replace(/^(?:we have decided to remove|we can do without|leave out) (.+)$/i, "remove $1").replace(/^(.+?) (?:is out of scope|should be removed|must be removed)$/i, "remove $1").replace(/^(.+?) (?:should|must|needs to) be replaced (?:with|by) (.+)$/i, "replace $1 with $2").replace(/^(?:use|go with) (.+?) (?:rather than|in place of) (.+)$/i, "replace $2 with $1").replace(/^(.+?) (?:ki jagah|की जगह) (.+?) (?:add karo|chahiye|जोड़ दो)$/i, "replace $1 with $2").replace(/^(.+?) (?:hata do|nahi chahiye|nahin chahiye|beda|हटा दो|नहीं चाहिए)$/i, "remove $1").replace(/^(.+?) (?:add karo|chahiye|beku|जोड़ दो|चाहिए)$/i, "add $1").replace(/^(.+?) (?:rakho|रखो)$/i, "keep $1").replace(/^(.+?) (?:is|are) no longer (?:needed|required)$/i, "remove $1").replace(/^(?:ditch|scrap|take out|we (?:don['’]t|do not) need)\s+(.+?)(?: anymore)?$/i, "remove $1").replace(/^instead of (.+?),\s*(?:please |let['’]s )?(?:use|add|include|go with) (.+)$/i, "replace $1 with $2").replace(/^(?:hold off on|pause|postpone|put off) (.+?) (?:for now|until after launch|until after the launch)$/i, "skip $1 for now").replace(/^(.+?) (?:can wait until after launch|is on hold for now|baad mein)$/i, "skip $1 for now");
+    if (conditional.test(command) || /[?"“”<>]/.test(command) || /\b(?:if|maybe|unless|provided|depending|possibly|shayad|agar)\b/i.test(command)) return;
+    command = command.replace(/^we (?:don['’]t|do not) want (.+?)(?: anymore)?$/i, "remove $1").replace(/^we (?:need|want) (.+?) removed$/i, "remove $1").replace(/^we (?:want|need) (.+?) (?:instead of|in place of) (.+)$/i, "replace $2 with $1").replace(/^(?:do not|don['’]t) (?:add|include|enable) (.+)$/i, "remove $1").replace(/^(?:drop|remove|scrap) (.+?) and replace it with (.+)$/i, "replace $1 with $2").replace(/^(?:drop|remove|scrap) (.+?) and put (.+?) in its place$/i, "replace $1 with $2").replace(/^(replace|swap|switch) (.+?) instead$/i, "$1 $2").replace(/^get rid of (.+)$/i, "remove $1").replace(/^no changes to (.+)$/i, "keep $1").replace(/^(?:there['’]s |there is )?no need for (.+?)(?: anymore)?$/i, "remove $1").replace(/^(?:we(?:['’]ve| have)? decided against|we are dropping|we['’]re dropping) (.+)$/i, "remove $1").replace(/^(?:we are keeping|we['’]re keeping|we['’]ll keep) (.+?)(?: after all)?$/i, "keep $1").replace(/^leave (.+?) (?:as is|unchanged)$/i, "keep $1").replace(/^(add|include) (.+?) instead$/i, "$1 $2").replace(/^(?:we still need|we still want|we have decided to keep|stick with|leave in) (.+)$/i, "keep $1").replace(/^(.+?) (?:stays|should stay|must stay|is still required|is still needed|is back in scope)$/i, "keep $1").replace(/^(?:we have decided to remove|we can do without|leave out) (.+)$/i, "remove $1").replace(/^(.+?) (?:is out of scope|should be removed|must be removed)$/i, "remove $1").replace(/^(.+?) (?:should|must|needs to) be replaced (?:with|by) (.+)$/i, "replace $1 with $2").replace(/^(?:use|go with) (.+?) (?:rather than|in place of) (.+)$/i, "replace $2 with $1").replace(/^(.+?) (?:ki jagah|की जगह) (.+?) (?:add karo|chahiye|जोड़ दो)$/i, "replace $1 with $2").replace(/^(.+?) (?:hata do|nahi chahiye|nahin chahiye|beda|हटा दो|नहीं चाहिए)$/i, "remove $1").replace(/^(.+?) (?:add karo|chahiye|beku|जोड़ दो|चाहिए)$/i, "add $1").replace(/^(.+?) (?:rakho|रखो)$/i, "keep $1").replace(/^(.+?) (?:is|are) no longer (?:needed|required)$/i, "remove $1").replace(/^(?:ditch|scrap|take out|we (?:don['’]t|do not) need)\s+(.+?)(?: anymore)?$/i, "remove $1").replace(/^instead of (.+?),\s*(?:please |let['’]s )?(?:use|add|include|go with) (.+)$/i, "replace $1 with $2").replace(/^(?:hold off on|pause|postpone|put off) (.+?) (?:for now|until after launch|until after the launch)$/i, "skip $1 for now").replace(/^(.+?) (?:can wait until after launch|is on hold for now|baad mein)$/i, "skip $1 for now");
     const swap = /^(?:replace|swap(?: out)?|switch(?: from)?|trade)\s+(.+?)\s+(?:with|for|to)\s+(.+)$/i.exec(command);
     const instead = /^(?:add|use|include)\s+(.+?)\s+instead of\s+(.+)$/i.exec(command);
     const skip = /^(?:skip|leave out|drop|remove|exclude)\s+(.+?)\s+(?:for|at|from)\s+(?:the |this )?(?:launch|first release|release|mvp|now)$/i.exec(command);
@@ -2256,8 +2256,11 @@ $("input-form").onsubmit = async (event) => {
         for (const change of ledger.pending.changes) {
           change.declined = choices[change.kind === "removal" ? 0 : 1] === "0";
         }
-        renderRevision();
-        persistDraft();
+        if (launch.get("estimate") === "1" && choices !== "00") startPricing(true);
+        else {
+          renderRevision();
+          persistDraft();
+        }
         showReview = true;
       }
     } else if (window.matchMedia("(max-width:1000px)").matches) {
@@ -2728,6 +2731,7 @@ function startPricing(sample = false) {
   const p = ledger.pending;
   if (!p || p.offer) return;
   p.pricing = {
+    sample,
     number: orderNumber(),
     project: sample ? "Bakery website" : result.projectTitle.slice(0, 100),
     currency: "INR",
@@ -2759,7 +2763,7 @@ function renderPrices() {
   if (p.offer) {
     pricePanel.append(el("small", p.response ? "Totals reflect client approvals." : "Prices locked for this review. Replace the link to edit."));
   } else {
-    pricePanel.append(el("small", identity?.demo ? "Example figures only. Edit any value." : "Enter the hourly rate and extra hours per change. Use 0 for included work."));
+    pricePanel.append(el("small", draft.sample ? "Example figures only. Edit any value." : "Enter the hourly rate and extra hours per change. Use 0 for included work."));
     const grid = el("div", void 0, "price-grid");
     const field = (parent, title, key, index) => {
       const label = el("label", title);
@@ -2790,14 +2794,20 @@ function renderPrices() {
     field(pricePanel, "Project on the order", "project");
     field(grid, "Currency", "currency");
     field(grid, "Hourly rate", "rate");
-    field(grid, "Hours per day", "capacity");
-    field(grid, "Testing hours", "qa");
     pricePanel.append(grid);
-    field(pricePanel, "Original delivery date (optional)", "date");
+    const schedule = el("details");
+    schedule.id = "price-schedule";
+    schedule.append(el("summary", "Testing hours & delivery schedule"));
+    const timing = el("div", void 0, "price-grid");
+    field(timing, "Hours per day", "capacity");
+    field(timing, "Testing hours", "qa");
+    schedule.append(timing);
+    field(schedule, "Original delivery date (optional)", "date");
     p.changes.forEach((change, i) => {
       if (!change.declined && change.after.status === "CONFIRMED") field(pricePanel, describeChange(change) + " \xB7 hours", "hours", i);
     });
-    pricePanel.append(el("small", "Testing is added once. Extra time rounds up to whole calendar days. Estimates do not edit deadlines in the brief."));
+    pricePanel.append(schedule);
+    schedule.append(el("small", "Testing is added once. Extra time rounds up to whole calendar days. Estimates do not edit deadlines in the brief."));
   }
   const actions = el("div", void 0, "actions");
   actions.id = "order-actions";
@@ -2839,6 +2849,9 @@ function priceSelection() {
     actions.append(el("small", "Open the downloaded HTML file and print or save as PDF."));
     return true;
   } catch (error) {
+    const schedule = $("price-schedule");
+    const { capacity, qa, date } = p.pricing;
+    if (schedule && (units(capacity, 24) < 100 || units(qa, 1e3) === null || date && !$("price-date").checkValidity())) schedule.open = true;
     output.append(el("p", error.message, "conflict-warning"));
     return false;
   }
@@ -3062,7 +3075,8 @@ function offerContents() {
     contents.order = { number: d.number, currency: d.currency, rate: units(d.rate, 1e6), capacity: units(d.capacity, 24), qa: units(d.qa, 1e3), date: d.date };
     if (contents.order.rate === null) throw Error("Enter an hourly rate from 0 to 1,000,000 with up to two decimals.");
     if (contents.order.capacity < 100) throw Error("Enter 1 to 24 hours per day.");
-    if (contents.order.qa === null || contents.items.some((item) => item.hours === null)) throw Error("Enter 0 to 1,000 hours for each line, including testing. Use up to two decimals.");
+    if (contents.order.qa === null) throw Error("Enter 0 to 1,000 testing hours with up to two decimals.");
+    if (contents.items.some((item) => item.hours === null)) throw Error("Enter 0 to 1,000 hours for each line, including testing. Use up to two decimals.");
     calculate(contents.order, contents.items);
   }
   if (p.offer?.codeHash) contents.codeHash = p.offer.codeHash;

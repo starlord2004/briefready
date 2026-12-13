@@ -295,8 +295,8 @@ $('input-form').onsubmit = async event => {
         for (const change of ledger.pending.changes) {
           change.declined = choices[change.kind === 'removal' ? 0 : 1] === '0';
         }
-        renderRevision();
-        persistDraft();
+        if(launch.get('estimate')==='1' && choices!=='00')startPricing(true);
+        else {renderRevision();persistDraft();}
         showReview = true;
       }
     } else if (window.matchMedia('(max-width:1000px)').matches) {
@@ -679,7 +679,7 @@ const orderNumber=()=>'CO-'+freshCode().slice(0,12).toUpperCase();
 function startPricing(sample=false){
   const p=ledger.pending;
   if(!p||p.offer)return;
-  p.pricing={number:orderNumber(),project:sample?'Bakery website':result.projectTitle.slice(0,100),currency:'INR',rate:sample?'1000':'',capacity:'8',date:'',qa:sample?'2':'0',
+  p.pricing={sample,number:orderNumber(),project:sample?'Bakery website':result.projectTitle.slice(0,100),currency:'INR',rate:sample?'1000':'',capacity:'8',date:'',qa:sample?'2':'0',
     hours:p.changes.map((_,i)=>sample?(i?'4':'3'):'')};
   renderRevision();persistDraft();
 }
@@ -700,7 +700,7 @@ function renderPrices(){
   if(p.offer){
     pricePanel.append(el('small',p.response?'Totals reflect client approvals.':'Prices locked for this review. Replace the link to edit.'));
   }else{
-    pricePanel.append(el('small',identity?.demo?'Example figures only. Edit any value.':'Enter the hourly rate and extra hours per change. Use 0 for included work.'));
+    pricePanel.append(el('small',draft.sample?'Example figures only. Edit any value.':'Enter the hourly rate and extra hours per change. Use 0 for included work.'));
     const grid=el('div',undefined,'price-grid');
     const field=(parent,title,key,index)=>{
       const label=el('label',title);
@@ -719,13 +719,19 @@ function renderPrices(){
     };
     field(pricePanel,'Project on the order','project');
     field(grid,'Currency','currency');field(grid,'Hourly rate','rate');
-    field(grid,'Hours per day','capacity');field(grid,'Testing hours','qa');
     pricePanel.append(grid);
-    field(pricePanel,'Original delivery date (optional)','date');
+    const schedule=el('details');
+    schedule.id='price-schedule';
+    schedule.append(el('summary','Testing hours & delivery schedule'));
+    const timing=el('div',undefined,'price-grid');
+    field(timing,'Hours per day','capacity');field(timing,'Testing hours','qa');
+    schedule.append(timing);
+    field(schedule,'Original delivery date (optional)','date');
     p.changes.forEach((change,i)=>{
       if(!change.declined && change.after.status==='CONFIRMED')field(pricePanel,describeChange(change)+' · hours','hours',i);
     });
-    pricePanel.append(el('small','Testing is added once. Extra time rounds up to whole calendar days. Estimates do not edit deadlines in the brief.'));
+    pricePanel.append(schedule);
+    schedule.append(el('small','Testing is added once. Extra time rounds up to whole calendar days. Estimates do not edit deadlines in the brief.'));
   }
   const actions=el('div',undefined,'actions');actions.id='order-actions';
   pricePanel.append(actions);
@@ -754,7 +760,12 @@ function priceSelection(){
     if(!p.offer)actions.append(button('Request client approval',()=>{toolsPanel.open=true;showStudioSection(toolsPanel);}));
     actions.append(el('small','Open the downloaded HTML file and print or save as PDF.'));
     return true;
-  }catch(error){output.append(el('p',error.message,'conflict-warning'));return false;}
+  }catch(error){
+    const schedule=$('price-schedule');
+    const {capacity,qa,date}=p.pricing;
+    if(schedule && (units(capacity,24)<100 || units(qa,1000)===null || (date && !$('price-date').checkValidity())))schedule.open=true;
+    output.append(el('p',error.message,'conflict-warning'));return false;
+  }
 }
 function renderImpact() {
   const panel = $('impact-preview');
@@ -962,7 +973,8 @@ function offerContents(){
     contents.order={number:d.number,currency:d.currency,rate:units(d.rate,1000000),capacity:units(d.capacity,24),qa:units(d.qa,1000),date:d.date};
     if(contents.order.rate===null)throw Error('Enter an hourly rate from 0 to 1,000,000 with up to two decimals.');
     if(contents.order.capacity<100)throw Error('Enter 1 to 24 hours per day.');
-    if(contents.order.qa===null||contents.items.some(item=>item.hours===null))throw Error('Enter 0 to 1,000 hours for each line, including testing. Use up to two decimals.');
+    if(contents.order.qa===null)throw Error('Enter 0 to 1,000 testing hours with up to two decimals.');
+    if(contents.items.some(item=>item.hours===null))throw Error('Enter 0 to 1,000 hours for each line, including testing. Use up to two decimals.');
     calculate(contents.order,contents.items);
   }
   if(p.offer?.codeHash)contents.codeHash=p.offer.codeHash;

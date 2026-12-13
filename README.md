@@ -12,6 +12,8 @@ Try **Remove** on the bakery example. Switch to **Keep** and **Add**, then open 
 
 ### Price and export a change order
 
+On the homepage, switch between Keep and Remove. The example updates the fee, hours and delivery delay immediately. **Review my choices** carries the selected work and estimate into the workspace. Select **Testing hours & delivery schedule** to adjust the shared testing allowance, daily capacity or original date. No changes selected means no testing charge.
+
 Select **Try a priced change order** on the homepage. The sample assumes INR 1,000 per hour, 3 hours to remove payments, 4 for signup and 2 for shared testing. Declining removal changes the estimate from INR 9,000 to INR 6,000. These are illustrative inputs, not measured savings.
 
 For your own project, preview a reply, select confirmed changes and choose **Estimate cost & delivery**. Enter a rate, hours per selected change, optional shared testing, capacity and optionally the original delivery date. Amounts round to cents or paise per line. Testing applies once when at least one change is accepted. The schedule adds whole calendar days rounded up at the given capacity, including weekends. No currency conversion, taxes or automatic deadline edits are applied.

@@ -78,6 +78,12 @@ function summarize() {
   target.searchParams.set('review', String(Number(remove)) + String(Number(add)));
   select('#launch').href = target.href;
   target.searchParams.set('built','1');
+  const hours=(remove?3:0)+(add?4:0)+(remove||add?2:0);
+  const days=Math.ceil(hours/8);
+  select('#fee').textContent='₹'+(1000*hours).toLocaleString('en-IN');
+  select('#delay').textContent=hours?hours+' hours · +'+days+(days===1?' day':' days'):'No delay';
+  select('#basis').textContent=hours?'Example at ₹1,000/h including 2 h of testing':'No extra work selected';
+  if(hours)target.searchParams.set('estimate','1');
   select('#carry').href=target.href;
   const impact=select('#impact');
   impact.classList.toggle('risk',remove);

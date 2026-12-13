@@ -321,6 +321,11 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
  -->
   <style>* {box-sizing:border-box}
+.quote-total{padding:10px 0 14px;border-top:1px solid #bccdc2}
+.quote-total div{display:flex;align-items:baseline;justify-content:space-between;font-weight:650}
+.quote-total strong{font:600 clamp(30px,3vw,46px)/1.2 Georgia,serif;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.quote-total small{font-size:13px}
+@media(max-width:600px){.hero .proof blockquote{margin:10px 0;font-size:20px}.hero .lead{margin:12px 0}.quote-total{padding:6px 0}.quote-total div{font-size:14px}}
 [hidden],dialog:not([open]) {display:none!important}
 body {
   margin:0;
@@ -588,7 +593,7 @@ mark.selected {background:#ffd598}
     <section class="hero">
       <div class="pitch">
         <h1>Catch scope<br>creep <em>early.</em></h1>
-        <p class="lead">See when a client’s change undoes finished work. Review each request and get approval from their phone.</p>
+        <p class="lead">Price a client’s changes, flag work you’ll have to redo and get approval before you start.</p>
         <div class="actions">
           <a class="primary" href="BriefReady.html?demo=approval#login">Try client approval <span class="arrow" aria-hidden="true"></span></a>
           <a class="sample" href="BriefReady.html">Analyze a request</a>
@@ -597,21 +602,25 @@ mark.selected {background:#ffd598}
       <section class="proof" aria-label="Interactive bakery example">
         <div class="proof-head"><strong>Bakery website</strong><span>Choose what stays</span></div>
         <blockquote>“Please drop <span>online payments</span>. Add a newsletter signup.”</blockquote>
+        <div class="quote-total" role="status">
+          <div><strong id="fee">₹6,000</strong><span id="delay">6 hours · +1 day</span></div>
+          <small id="basis">Example at ₹1,000/h including 2 h of testing</small>
+        </div>
         <div class="choice">
-          <div><strong>Online payments</strong><small>Already built</small></div>
+          <div><strong>Online payments</strong><small>Already built · 3 h to remove</small></div>
           <div role="group" aria-label="Online payments">
             <button data-choice="remove" data-value="0" aria-pressed="true">Keep</button><button data-choice="remove" data-value="1" aria-pressed="false">Remove</button>
           </div>
         </div>
         <div class="choice">
-          <div><strong>Newsletter signup</strong><small>New request</small></div>
+          <div><strong>Newsletter signup</strong><small>New request · 4 h</small></div>
           <div role="group" aria-label="Newsletter signup">
             <button data-choice="add" data-value="1" aria-pressed="true">Add</button><button data-choice="add" data-value="0" aria-pressed="false">Defer</button>
           </div>
         </div>
         <p id="impact" role="status">Keep the finished checkout. Add newsletter signup.</p>
         <a id="carry" href="BriefReady.html?sample=bakery&amp;review=01&amp;built=1">Review my choices <span class="arrow" aria-hidden="true"></span></a>
-        <a id="estimate-demo" href="BriefReady.html?demo=approval&amp;estimate=1#login">Try a priced change order</a>
+        <a id="estimate-demo" href="BriefReady.html?demo=approval&amp;estimate=1#login">Try a priced change order · both changes</a>
       </section>
     </section>
     <section class="intake" aria-labelledby="intake-title">
@@ -765,6 +774,12 @@ function summarize() {
   target.searchParams.set('review', String(Number(remove)) + String(Number(add)));
   select('#launch').href = target.href;
   target.searchParams.set('built','1');
+  const hours=(remove?3:0)+(add?4:0)+(remove||add?2:0);
+  const days=Math.ceil(hours/8);
+  select('#fee').textContent='₹'+(1000*hours).toLocaleString('en-IN');
+  select('#delay').textContent=hours?hours+' hours · +'+days+(days===1?' day':' days'):'No delay';
+  select('#basis').textContent=hours?'Example at ₹1,000/h including 2 h of testing':'No extra work selected';
+  if(hours)target.searchParams.set('estimate','1');
   select('#carry').href=target.href;
   const impact=select('#impact');
   impact.classList.toggle('risk',remove);

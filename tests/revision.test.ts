@@ -6,10 +6,17 @@ test('late corrections keep prior commitments and independent follow-up work',()
   const unchanged=['website','login','online payments']
   for(const reply of ['Drop login and payments. Actually keep them both.','Remove login. No, keep it.',
     'Replace login with search. On second thought, leave everything as is.',
-    'Remove login. Wait, let me check with my team first.','Drop login. Actually make that payments.']){
+    'Remove login. Wait, let me check with my team first.','Drop login. Actually make that payments.',
+    'Remove login and add search unless the owner objects.', 'Remove login. Wait, that was a mistake.',
+    'Remove login. Actually, disregard my previous message.', 'Remove login and add search. Ignore the last message.',
+    'Remove login. Correction: keep it.', 'Remove login and add search only after approval.',
+    'Remove login and add search pending approval.', 'Remove login and add search as long as it is free.',
+    'Remove login. Actually, don’t touch it.', 'Remove login. I meant remove payments.']){
     assert.deepEqual(titles(reply),unchanged)
   }
   assert.deepEqual(titles('Remove login. Actually keep it and add search.'),[...unchanged,'search'])
+  for(const reply of ['We need search in place of login.', 'Please remove login and put search in its place.'])
+    assert.deepEqual(titles(reply),['website','online payments','search'])
   assert.deepEqual(titles('We want search instead of login.'),['website','online payments','search'])
   assert.deepEqual(titles('We don’t want login anymore.'),['website','online payments'])
 })

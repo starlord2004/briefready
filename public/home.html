@@ -24,7 +24,7 @@
     <section class="hero">
       <div class="pitch">
         <h1>Catch scope<br>creep <em>early.</em></h1>
-        <p class="lead">See when a client’s change undoes finished work. Review each request and get approval from their phone.</p>
+        <p class="lead">Price a client’s changes, flag work you’ll have to redo and get approval before you start.</p>
         <div class="actions">
           <a class="primary" href="/workspace?demo=approval#login">Try client approval <span class="arrow" aria-hidden="true"></span></a>
           <a class="sample" href="/workspace">Analyze a request</a>
@@ -33,21 +33,25 @@
       <section class="proof" aria-label="Interactive bakery example">
         <div class="proof-head"><strong>Bakery website</strong><span>Choose what stays</span></div>
         <blockquote>“Please drop <span>online payments</span>. Add a newsletter signup.”</blockquote>
+        <div class="quote-total" role="status">
+          <div><strong id="fee">₹6,000</strong><span id="delay">6 hours · +1 day</span></div>
+          <small id="basis">Example at ₹1,000/h including 2 h of testing</small>
+        </div>
         <div class="choice">
-          <div><strong>Online payments</strong><small>Already built</small></div>
+          <div><strong>Online payments</strong><small>Already built · 3 h to remove</small></div>
           <div role="group" aria-label="Online payments">
             <button data-choice="remove" data-value="0" aria-pressed="true">Keep</button><button data-choice="remove" data-value="1" aria-pressed="false">Remove</button>
           </div>
         </div>
         <div class="choice">
-          <div><strong>Newsletter signup</strong><small>New request</small></div>
+          <div><strong>Newsletter signup</strong><small>New request · 4 h</small></div>
           <div role="group" aria-label="Newsletter signup">
             <button data-choice="add" data-value="1" aria-pressed="true">Add</button><button data-choice="add" data-value="0" aria-pressed="false">Defer</button>
           </div>
         </div>
         <p id="impact" role="status">Keep the finished checkout. Add newsletter signup.</p>
         <a id="carry" href="/workspace?sample=bakery&amp;review=01&amp;built=1">Review my choices <span class="arrow" aria-hidden="true"></span></a>
-        <a id="estimate-demo" href="/workspace?demo=approval&amp;estimate=1#login">Try a priced change order</a>
+        <a id="estimate-demo" href="/workspace?demo=approval&amp;estimate=1#login">Try a priced change order · both changes</a>
       </section>
     </section>
     <section class="intake" aria-labelledby="intake-title">

@@ -25,6 +25,7 @@ try{
     await owner.fill('#price-project','');
     assert.ok(await owner.isDisabled('#approve-reply'));
     await owner.fill('#price-project','Birch Bakery');
+    await owner.click('#price-schedule summary');
     await owner.fill('#price-date','2028-02-28');
     assert.match(await price.innerText(),/2028-03-01/);
     await owner.fill('#price-rate','-1');

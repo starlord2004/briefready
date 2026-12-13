@@ -55,7 +55,7 @@ const metaContext = /\b(?:instead|sample|examples?|tutorial|mockup|wireframe|pro
 const unsafeContext = /\b(?:ignore|disregard|pretend|system prompt|instructions?|hypothetical|example|previously|formerly|used to|instead of|rather than|except|unless|whether|either|or|avoid|reject|never|without|don't|doesn't|won't|can't|cannot|not|isn't|aren't|no longer)\b|[<>“”"]/i
 const imperative = /^(?:(?:hi|hello|please)[, !]+)*(?:(?:we|i)\s+(?:need|want|require)(?:\s+(?:you\s+)?to)?\s+)?(?:build|create|design|implement|include|add|develop|deliver|make|provide|enable|support|set up)\s+|^(?:we|i)\s+(?:need|want|require)\s+/i
 const optional = /\b(?:maybe|may|might|could|optional|possibly|consider|nice[- ]to[- ]have|would like|thinking about)\b/i
-const conditional = /\b(?:if|provided|depending|subject to|when possible|assuming)\b/i
+const conditional = /\b(?:if|unless|provided|depending|subject to|when possible|assuming|as long as|only after|pending (?:client |team |final )?approval|once approved)\b/i
 const preference = /\b(?:prefer|ideally|preferably|wish)\b/i
 const fingerprint = (s:string) => createHash('sha256').update(s).digest('hex').slice(0,16)
 
@@ -67,7 +67,7 @@ function* clauses(source:string) {
     const sentence=sentences[i]!
     const text=sentence[0]
     const next=sentences[i+1]
-    const correction=next?.[0].trim().match(/^(?:(?:actually|sorry|wait|no|on second thought)[,:]?\s+)?(?:scratch that|never ?mind|cancel that|ignore (?:that|my last (?:message|instruction))|disregard that|leave (?:it|everything|them) (?:in|as is|alone|unchanged)|keep (?:it|both|them(?: both)?)(?: after all)?|(?:do not|don['’]t) (?:do that|remove (?:it|them)|drop (?:it|them))|we (?:still )?need (?:it|them) after all|let me check(?: with (?:my|the) team)?(?: first)?|make that [\w -]+?)(?:$|(?:,\s*|\s+(?:and|but)\s+)((?:please )?(?:add|include|keep|remove|drop) .+)$)/i)
+    const correction=next?.[0].trim().match(/^(?:(?:actually|sorry|wait|no|correction|on second thought)[,:]?\s+)?(?:scratch that|never ?mind|cancel that|(?:ignore|disregard|forget) (?:that|(?:my|the) (?:last|previous) (?:message|instruction|request))|that was a mistake|(?:do not|don['’]t) touch (?:it|them)|i meant (?:remove|drop|add|keep|include) [\w -]+|leave (?:it|everything|them) (?:in|as is|alone|unchanged)|keep (?:it|both|them(?: both)?)(?: after all)?|(?:do not|don['’]t) (?:do that|remove (?:it|them)|drop (?:it|them))|we (?:still )?need (?:it|them) after all|let me check(?: with (?:my|the) team)?(?: first)?|make that [\w -]+?)(?:$|(?:,\s*|\s+(?:and|but)\s+)((?:please )?(?:add|include|keep|remove|drop) .+)$)/i)
     if(next && correction){
       const base=sentence.index!+text.indexOf(text.trim())
       const followUp=correction[1]
@@ -170,13 +170,14 @@ function invalidCalendarDate(text:string) {
 // must be identifiable before either side can change the checklist.
 function directChanges(clause:string, evidence:Evidence):Requirement[] | undefined {
   let command=clause.replace(/^(?:(?:actually|also|on second thought|correction|(?:hi|hey|hello)(?: team)?)[,:]?\s+|please\s+|let['’]s\s+)+/i,'')
-  if (/[?"“”<>]/.test(command) || /\b(?:if|maybe|unless|provided|depending|possibly|shayad|agar)\b/i.test(command))return
+  if (conditional.test(command) || /[?"“”<>]/.test(command) || /\b(?:if|maybe|unless|provided|depending|possibly|shayad|agar)\b/i.test(command))return
   command=command
     .replace(/^we (?:don['’]t|do not) want (.+?)(?: anymore)?$/i,'remove $1')
     .replace(/^we (?:need|want) (.+?) removed$/i,'remove $1')
-    .replace(/^we (?:want|need) (.+?) instead of (.+)$/i,'replace $2 with $1')
+    .replace(/^we (?:want|need) (.+?) (?:instead of|in place of) (.+)$/i,'replace $2 with $1')
     .replace(/^(?:do not|don['’]t) (?:add|include|enable) (.+)$/i,'remove $1')
     .replace(/^(?:drop|remove|scrap) (.+?) and replace it with (.+)$/i,'replace $1 with $2')
+    .replace(/^(?:drop|remove|scrap) (.+?) and put (.+?) in its place$/i,'replace $1 with $2')
     .replace(/^(replace|swap|switch) (.+?) instead$/i,'$1 $2')
     .replace(/^get rid of (.+)$/i,'remove $1')
     .replace(/^no changes to (.+)$/i,'keep $1')
