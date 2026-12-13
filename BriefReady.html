@@ -1071,7 +1071,7 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
   function directChanges(clause, evidence) {
     let command = clause.replace(/^(?:(?:actually|also|on second thought|correction|(?:hi|hey|hello)(?: team)?)[,:]?\s+|please\s+|let['’]s\s+)+/i, "");
     if (/[?"“”<>]/.test(command) || /\b(?:if|maybe|unless|provided|depending|possibly|shayad|agar)\b/i.test(command)) return;
-    command = command.replace(/^(.+?) (?:ki jagah|की जगह) (.+?) (?:add karo|chahiye|जोड़ दो)$/i, "replace $1 with $2").replace(/^(.+?) (?:hata do|nahi chahiye|nahin chahiye|beda|हटा दो|नहीं चाहिए)$/i, "remove $1").replace(/^(.+?) (?:add karo|chahiye|beku|जोड़ दो|चाहिए)$/i, "add $1").replace(/^(.+?) (?:rakho|रखो)$/i, "keep $1").replace(/^(.+?) (?:is|are) no longer (?:needed|required)$/i, "remove $1").replace(/^(?:ditch|scrap|take out|we (?:don['’]t|do not) need)\s+(.+?)(?: anymore)?$/i, "remove $1").replace(/^instead of (.+?),\s*(?:please |let['’]s )?(?:use|add|include|go with) (.+)$/i, "replace $1 with $2").replace(/^(?:hold off on|pause|postpone|put off) (.+?) (?:for now|until after launch|until after the launch)$/i, "skip $1 for now").replace(/^(.+?) (?:can wait until after launch|is on hold for now|baad mein)$/i, "skip $1 for now");
+    command = command.replace(/^(?:we still need|we still want|we have decided to keep|stick with|leave in) (.+)$/i, "keep $1").replace(/^(.+?) (?:stays|should stay|must stay|is still required|is still needed|is back in scope)$/i, "keep $1").replace(/^(?:we have decided to remove|we can do without|leave out) (.+)$/i, "remove $1").replace(/^(.+?) (?:is out of scope|should be removed|must be removed)$/i, "remove $1").replace(/^(.+?) (?:should|must|needs to) be replaced (?:with|by) (.+)$/i, "replace $1 with $2").replace(/^(?:use|go with) (.+?) (?:rather than|in place of) (.+)$/i, "replace $2 with $1").replace(/^(.+?) (?:ki jagah|की जगह) (.+?) (?:add karo|chahiye|जोड़ दो)$/i, "replace $1 with $2").replace(/^(.+?) (?:hata do|nahi chahiye|nahin chahiye|beda|हटा दो|नहीं चाहिए)$/i, "remove $1").replace(/^(.+?) (?:add karo|chahiye|beku|जोड़ दो|चाहिए)$/i, "add $1").replace(/^(.+?) (?:rakho|रखो)$/i, "keep $1").replace(/^(.+?) (?:is|are) no longer (?:needed|required)$/i, "remove $1").replace(/^(?:ditch|scrap|take out|we (?:don['’]t|do not) need)\s+(.+?)(?: anymore)?$/i, "remove $1").replace(/^instead of (.+?),\s*(?:please |let['’]s )?(?:use|add|include|go with) (.+)$/i, "replace $1 with $2").replace(/^(?:hold off on|pause|postpone|put off) (.+?) (?:for now|until after launch|until after the launch)$/i, "skip $1 for now").replace(/^(.+?) (?:can wait until after launch|is on hold for now|baad mein)$/i, "skip $1 for now");
     const swap = /^(?:replace|swap(?: out)?|switch(?: from)?|trade)\s+(.+?)\s+(?:with|for|to)\s+(.+)$/i.exec(command);
     const instead = /^(?:add|use|include)\s+(.+?)\s+instead of\s+(.+)$/i.exec(command);
     const skip = /^(?:skip|leave out|drop|remove|exclude)\s+(.+?)\s+(?:for|at|from)\s+(?:the |this )?(?:launch|first release|release|mvp|now)$/i.exec(command);
@@ -1649,9 +1649,28 @@ function readResponse(text, offer) {
   if (!validText(name, 60) || !validText(at, 30) || !Number.isFinite(Date.parse(at)) || typeof comment !== "string" || comment.length > 1e3 || !Array.isArray(votes) || votes.length !== offer.items.length || !votes.every((v, i) => ["Approve", "Decline", "Request edits"].includes(v) && !(offer.items[i].open && v === "Approve")) || votes.includes("Request edits") && !comment.trim()) throw Error("Incomplete client response. Ask the reviewer to prepare it again.");
   return { name: name.trim(), at, comment: comment.trim(), votes };
 }
+var bytesOf = (value) => new TextEncoder().encode(value);
+var hexOf = (buffer) => Array.from(new Uint8Array(buffer), (v) => v.toString(16).padStart(2, "0")).join("");
+function freshCode() {
+  return hexOf(crypto.getRandomValues(new Uint8Array(16)));
+}
+async function codeHash(code) {
+  if (!crypto.subtle) throw Error("Code verification requires HTTPS or localhost.");
+  return hexOf(await crypto.subtle.digest("SHA-256", bytesOf(code.trim())));
+}
+async function authenticate(offer, response, code, proof) {
+  if (await codeHash(code) !== offer.codeHash) throw Error("Incorrect review code. Use the code sent separately for this review.");
+  const key = await crypto.subtle.importKey("raw", bytesOf(code.trim()), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
+  const { name, at, comment, votes } = response;
+  const payload = bytesOf(JSON.stringify([offer, name, at, comment, votes]));
+  if (arguments.length === 3) return hexOf(await crypto.subtle.sign("HMAC", key, payload));
+  if (typeof proof !== "string" || !/^[a-f0-9]{64}$/.test(proof) || !await crypto.subtle.verify("HMAC", key, Uint8Array.from(proof.match(/../g), (x) => parseInt(x, 16)), payload))
+    throw Error("Response verification failed. Ask the client for the original response.");
+}
 function summaryText(offer, response) {
   return [
     response.name + " \xB7 " + new Date(response.at).toLocaleString(),
+    response.verified ? "Review code verified" : "",
     ...offer.items.map((item, i) => response.votes[i] + " \xB7 " + item.label),
     response.comment
   ].filter(Boolean).join("\n");
@@ -2454,10 +2473,12 @@ function renderImpact() {
   }
   const selected = ledger.pending.changes.filter((change) => !change.declined);
   const skipped = ledger.pending.changes.length - selected.length;
-  $("approve-reply").disabled = !selected.length;
+  const waiting = ledger.pending.offer?.codeHash && !ledger.pending.response?.verified;
+  $("approve-reply").disabled = !selected.length || Boolean(waiting);
   const questionsOnly = selected.length > 0 && selected.every((change) => change.after.status !== "CONFIRMED");
   $("approve-reply").textContent = ledger.pending.response ? "Apply client approvals (" + selected.length + ")" : questionsOnly ? "Save for clarification" : skipped ? "Approve selected (" + selected.length + ")" : "Approve revision";
   $("reject-reply").textContent = ledger.pending.response ? "Record without changing scope" : "Reject revision";
+  if (waiting) $("approve-reply").textContent = "Awaiting verified response";
   if (!selected.length) {
     panel.append(el("p", ledger.pending.response ? "No approvals. Record the response below to keep the current scope." : "Select a change to preview it, or reject the entire reply."));
     return;
@@ -2563,11 +2584,13 @@ $("review-shortcut").before(demoActions);
 demoActions.append($("review-shortcut"), clientLaunch);
 var channel;
 var previewToken;
-function prepareOffer(pending) {
+function prepareOffer(pending, digest) {
   const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) => n.toString(16).padStart(2, "0")).join("");
   const offer = { version: 1, id, ...offerContents() };
+  if (digest) offer.codeHash = digest;
   reviewLink(offer);
   pending.offer = offer;
+  renderImpact();
   persistDraft();
   showClientTools();
 }
@@ -2596,7 +2619,8 @@ function offerContents() {
       before: change.before?.status === "CONFIRMED" ? change.before.title : "",
       open: change.after.status !== "CONFIRMED",
       completed: result.checklist.some((t) => t.requirementId === change.before?.id && t.completed)
-    }))
+    })),
+    ...ledger.pending.offer?.codeHash ? { codeHash: ledger.pending.offer.codeHash } : {}
   };
 }
 function showClientTools() {
@@ -2615,20 +2639,38 @@ function showClientTools() {
     toolsPanel.open = true;
     toolsPanel.append(
       el("p", summaryText(pending.offer, pending.response), "response-summary"),
-      el("small", "Self-reported name and time. Verify with your client before applying. Declined items and requested edits stay out of the update.")
+      el("small", pending.response.verified ? "The sender used the separate review code. Name and time are self-reported." : "Self-reported name and time. Verify with your client before applying. Declined items and requested edits stay out of the update.")
     );
     return;
   }
   const local = location.protocol === "file:" || ["localhost", "127.0.0.1"].includes(location.hostname);
   toolsPanel.append(el("p", "The link includes all proposed changes and current deliverables, even unchecked items. Anyone with the link can read them. Check the preview before sharing."));
   if (!pending.offer) {
-    toolsPanel.append(button("Create review link", () => {
+    const protect = button("Require a review code", () => {
+      const generated = el("input");
+      generated.readOnly = true;
+      generated.value = freshCode();
+      generated.setAttribute("aria-label", "New review code");
+      const create = button("Create protected link", async () => {
+        try {
+          const digest = await codeHash(generated.value);
+          if (ledger?.pending === pending && !pending.offer && create.isConnected) prepareOffer(pending, digest);
+        } catch (e) {
+          error.textContent = e.message;
+        }
+      });
+      protect.replaceWith(el("p", "Save this code before continuing. Send it through a separate trusted channel. You will need it again to verify the response. Lost codes require a new link."), generated, button("Copy code", () => copy2(generated.value)), create, button("Cancel", showClientTools));
+      basic.hidden = true;
+      generated.select();
+    });
+    const basic = button("Create review link", () => {
       try {
         prepareOffer(pending);
       } catch (e) {
         error.textContent = e.message;
       }
-    }), error);
+    });
+    toolsPanel.append(protect, basic, el("small", "Standard links accept unverified replies. Codes protect responses, not the contents of the link."), error);
     return;
   }
   const link = reviewLink(pending.offer);
@@ -2662,10 +2704,20 @@ function showClientTools() {
       error.textContent = "Cannot read this file. Try pasting the response.";
     }
   };
-  const apply = button("Check response", () => {
+  const code = el("input");
+  code.type = "password";
+  code.autocomplete = "off";
+  code.setAttribute("aria-label", "Original review code");
+  const apply = button("Check response", async () => {
     if (ledger.pending !== pending || $("source").value !== result.originalRequest) return;
     try {
       const response = readResponse(input.value, pending.offer);
+      if (pending.offer.codeHash) {
+        const raw = input.value;
+        await authenticate(pending.offer, response, code.value, JSON.parse(raw).proof);
+        if (!apply.isConnected || ledger?.pending !== pending || pending.response || raw !== input.value || $("source").value !== result.originalRequest) return;
+        response.verified = true;
+      }
       if (JSON.stringify(pending.offer) !== JSON.stringify({ version: 1, id: pending.offer.id, ...offerContents() })) throw Error("The checklist changed. Restore it or create a new link.");
       pending.response = response;
       pending.changes.forEach((change, i) => {
@@ -2682,6 +2734,7 @@ function showClientTools() {
   const reset = button("Replace link", () => {
     if (!confirm("Earlier links remain readable, but their responses will no longer match. Continue?")) return;
     delete pending.offer;
+    renderImpact();
     persistDraft();
     showClientTools();
   });
@@ -2691,6 +2744,7 @@ function showClientTools() {
     el("p", "Ask the client to return their response by chat or email. Paste it or load their file."),
     input,
     file,
+    ...pending.offer.codeHash ? [el("small", "Enter the original review code to verify the sender and decisions."), code] : [],
     apply,
     reset,
     error
@@ -2837,6 +2891,7 @@ async function previewReply() {
   }
 }
 function reviewRevision(approve) {
+  if (approve && ledger?.pending?.offer?.codeHash && !ledger.pending.response?.verified) return notice("Verify the client response first.");
   if (!ledger?.pending || busy) return;
   if (approve && ledger.pending.response && JSON.stringify(ledger.pending.offer) !== JSON.stringify({ version: 1, id: ledger.pending.offer.id, ...offerContents() }))
     return notice("The checklist changed. Restore its completion status or record the response without changing scope.");

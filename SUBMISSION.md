@@ -40,10 +40,10 @@ Paste a client request or load a sample. Inspect evidence, edit the brief and qu
 ## Architecture and implementation
 The public GitHub Pages site runs locally in the browser. Codex assisted with implementation, tests and documentation. The Node edition exposes an analysis API. The TypeScript rules engine extracts requirements with stable identifiers and exact quotation ranges. The browser edition bundles that engine with esbuild. Both editions use the same JavaScript interface and revision logic.
 
-The ledger derives current scope from approved revisions. Client links carry a readable snapshot in the URL fragment. Anyone with the link can respond. The owner receives a tab response, text or a file and checks the sender before applying changes. Each response must match the original proposal. This does not authenticate the sender. The optional Node edition supports consent-based Groq extraction.
+The ledger derives current scope from approved revisions. Client links carry a readable snapshot in the URL fragment. Standard replies are unverified. Choose Require a review code before creating a link and send the code separately. HMAC-SHA-256 checks the proposal and decisions against the shared code. Either holder can reply. Names remain self-reported. The optional Node edition supports consent-based Groq extraction.
 
 ## Verified on December 13, 2026
-All 58 API and engine tests passed, including 21 revision tests. Phone and desktop layouts passed the two-tab demo. Separate browser sessions tested mixed votes, stale responses, private notes and review recovery. Twelve scenarios checked conflicts, replacements, tentative wording and invalid dates. The demo opened at the top across six viewport sizes.
+All 59 API and engine tests passed, including 22 revision tests. Phone and desktop layouts passed the two-tab demo. Separate browser sessions tested wrong codes, altered votes, stale responses, private notes and review recovery. Twelve scenarios checked conflicts, replacements, tentative wording and invalid dates. The demo opened at the top across six viewport sizes.
 
 Homepage tests covered invalid input, recovery after refresh and choices carried from the walkthrough. Profile tests covered both demo sign-in paths, wrong passwords, isolated encrypted saves and reopening. The offline suite matched the server brief with zero HTTP requests. Type checking, linting and production builds passed.
 

@@ -158,6 +158,12 @@ function directChanges(clause:string, evidence:Evidence):Requirement[] | undefin
   let command=clause.replace(/^(?:(?:actually|also|on second thought|correction|(?:hi|hey|hello)(?: team)?)[,:]?\s+|please\s+|let['’]s\s+)+/i,'')
   if (/[?"“”<>]/.test(command) || /\b(?:if|maybe|unless|provided|depending|possibly|shayad|agar)\b/i.test(command))return
   command=command
+    .replace(/^(?:we still need|we still want|we have decided to keep|stick with|leave in) (.+)$/i,'keep $1')
+    .replace(/^(.+?) (?:stays|should stay|must stay|is still required|is still needed|is back in scope)$/i,'keep $1')
+    .replace(/^(?:we have decided to remove|we can do without|leave out) (.+)$/i,'remove $1')
+    .replace(/^(.+?) (?:is out of scope|should be removed|must be removed)$/i,'remove $1')
+    .replace(/^(.+?) (?:should|must|needs to) be replaced (?:with|by) (.+)$/i,'replace $1 with $2')
+    .replace(/^(?:use|go with) (.+?) (?:rather than|in place of) (.+)$/i,'replace $2 with $1')
     .replace(/^(.+?) (?:ki jagah|की जगह) (.+?) (?:add karo|chahiye|जोड़ दो)$/i,'replace $1 with $2')
     .replace(/^(.+?) (?:hata do|nahi chahiye|nahin chahiye|beda|हटा दो|नहीं चाहिए)$/i,'remove $1')
     .replace(/^(.+?) (?:add karo|chahiye|beku|जोड़ दो|चाहिए)$/i,'add $1')

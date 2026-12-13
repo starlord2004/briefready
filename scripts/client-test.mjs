@@ -9,7 +9,7 @@ await once(server,'listening');
 const browser=await chromium.launch(process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:{});
 const starts=process.env.RELEASE_URL?[process.env.RELEASE_URL]:['http://127.0.0.1:'+server.address().port+'/',new URL('../Start.html',import.meta.url).href];
 try{
-  for(const start of starts){
+  for(const start of starts)for(const protectedMode of [true,false]){
     const owner=await browser.newPage({viewport:{width:1440,height:900}});
     const client=await browser.newPage({viewport:{width:390,height:844}});
     const errors=[];
@@ -26,9 +26,17 @@ try{
     await owner.locator('#preview-reply').click();
     const tools=owner.locator('#client-tools');
     await tools.locator('summary').click();
-    await tools.getByText('Create review link').click();
+    let secret;
+    if(protectedMode){
+      await tools.getByText('Require a review code').click();
+      secret=await tools.getByLabel('New review code').inputValue();
+      await tools.getByText('Create protected link').click();
+      await tools.locator('a').waitFor();
+      assert.ok(await owner.locator('#approve-reply').isDisabled());
+    }else await tools.getByText('Create review link').click();
     const url=await tools.locator('a').getAttribute('href');
     const packet=decodeOffer(new URL(url).hash);
+    if(secret)assert.ok(!JSON.stringify(packet).includes(secret));
     assert.doesNotMatch(JSON.stringify(packet),/PRIVATE NOTES|supply the images/);
     assert.equal(packet.items.length,3);
     await client.goto(url);
@@ -44,8 +52,17 @@ try{
     await client.reload();
     assert.match(await client.locator('#feedback').inputValue(),/reservation calendar/);
     await client.locator('#confirm-decisions').check();
+    if(secret){
+      const field=client.getByLabel(/Review code sent/);
+      await field.fill('wrong');
+      await client.locator('#finish-review').click();
+      await client.waitForFunction(()=>document.querySelector('input[type=password]').validity.customError);
+      await field.fill(secret);
+    }
     await client.locator('#finish-review').click();
+    await client.locator('#client-result').waitFor();
     const response=await client.locator('#return-text').inputValue();
+    if(secret)assert.ok(!response.includes(secret));
     await client.reload();
     assert.equal(await client.locator('#return-text').inputValue(),response);
     const downloading=client.waitForEvent('download');
@@ -64,9 +81,21 @@ try{
     await paste.fill(JSON.stringify(mismatch));
     await check.click();
     assert.match(await tools.getByRole('status').innerText(),/different or outdated/);
+    if(secret){
+      const field=tools.getByLabel('Original review code');
+      await field.fill('wrong');
+      await paste.fill(response);await check.click();
+      await tools.getByText(/Incorrect review code/).waitFor();
+      await field.fill(secret);
+      const altered=JSON.parse(response);altered.votes[0]='Approve';
+      await paste.fill(JSON.stringify(altered));await check.click();
+      await tools.getByText(/verification failed/).waitFor();
+      assert.ok(await owner.locator('#approve-reply').isDisabled());
+    }
     await tools.locator('input[type=file]').setInputFiles(file);
     await tools.getByText(/File loaded/).waitFor();
     await check.click();
+    if(secret)await tools.getByText(/Review code verified/).first().waitFor();
     assert.match(await tools.innerText(),/Reviewer R/);
     assert.match(await owner.locator('#checklist').innerText(),/payments/);
     assert.doesNotMatch(await owner.locator('#checklist').innerText(),/search/);

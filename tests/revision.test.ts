@@ -1,5 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+test('passive replacements, corrections and conditional changes preserve the right scope',()=>{
+  const ledger=createLedger(analyze('Build a website. Include login.'))
+  const applied=(text:string)=>currentAnalysis(decide(propose(ledger,analyze(text)),true)).checklist.map((x:{title:string})=>x.title)
+  for(const text of ['Login should be replaced by search.','Use search rather than login.','Go with search in place of login.'])
+    assert.deepEqual(applied(text),['website','search'])
+  for(const text of ['Remove login. Login stays.','Remove login. We still need login.','Maybe login should be replaced by search.','Login should be replaced by search if affordable.'])
+    assert.deepEqual(applied(text),['website','login'])
+  assert.deepEqual(applied('Login is out of scope.'),['website'])
+})
 import { analyze } from '../lib/engine.ts'
 // Browser ES module is shared by the portable and server clients.
 // @ts-expect-error The browser asset has no TypeScript declaration.

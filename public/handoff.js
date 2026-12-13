@@ -32,7 +32,25 @@ export function readResponse(text,offer){
     (votes.includes('Request edits')&&!comment.trim()))throw Error('Incomplete client response. Ask the reviewer to prepare it again.');
   return {name:name.trim(),at,comment:comment.trim(),votes};
 }
+const bytesOf=value=>new TextEncoder().encode(value);
+const hexOf=buffer=>Array.from(new Uint8Array(buffer),v=>v.toString(16).padStart(2,'0')).join('');
+export function freshCode(){return hexOf(crypto.getRandomValues(new Uint8Array(16)));}
+export async function codeHash(code){
+  if(!crypto.subtle)throw Error('Code verification requires HTTPS or localhost.');
+  return hexOf(await crypto.subtle.digest('SHA-256',bytesOf(code.trim())));
+}
+export async function authenticate(offer,response,code,proof){
+  if(await codeHash(code)!==offer.codeHash)throw Error('Incorrect review code. Use the code sent separately for this review.');
+  const key=await crypto.subtle.importKey('raw',bytesOf(code.trim()),{name:'HMAC',hash:'SHA-256'},false,['sign','verify']);
+  const {name,at,comment,votes}=response;
+  const payload=bytesOf(JSON.stringify([offer,name,at,comment,votes]));
+  if(arguments.length===3)return hexOf(await crypto.subtle.sign('HMAC',key,payload));
+  if(typeof proof!=='string'||!/^[a-f0-9]{64}$/.test(proof)||
+    !await crypto.subtle.verify('HMAC',key,Uint8Array.from(proof.match(/../g),x=>parseInt(x,16)),payload))
+    throw Error('Response verification failed. Ask the client for the original response.');
+}
 export function summaryText(offer,response){
   return [response.name+' · '+new Date(response.at).toLocaleString(),
+    response.verified?'Review code verified':'',
     ...offer.items.map((item,i)=>response.votes[i]+' · '+item.label),response.comment].filter(Boolean).join('\n');
 }

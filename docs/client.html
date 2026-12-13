@@ -530,9 +530,25 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
     if (!validText(name, 60) || !validText(at, 30) || !Number.isFinite(Date.parse(at)) || typeof comment !== "string" || comment.length > 1e3 || !Array.isArray(votes) || votes.length !== offer.items.length || !votes.every((v, i) => ["Approve", "Decline", "Request edits"].includes(v) && !(offer.items[i].open && v === "Approve")) || votes.includes("Request edits") && !comment.trim()) throw Error("Incomplete client response. Ask the reviewer to prepare it again.");
     return { name: name.trim(), at, comment: comment.trim(), votes };
   }
+  var bytesOf = (value) => new TextEncoder().encode(value);
+  var hexOf = (buffer) => Array.from(new Uint8Array(buffer), (v) => v.toString(16).padStart(2, "0")).join("");
+  async function codeHash(code) {
+    if (!crypto.subtle) throw Error("Code verification requires HTTPS or localhost.");
+    return hexOf(await crypto.subtle.digest("SHA-256", bytesOf(code.trim())));
+  }
+  async function authenticate(offer, response, code, proof) {
+    if (await codeHash(code) !== offer.codeHash) throw Error("Incorrect review code. Use the code sent separately for this review.");
+    const key = await crypto.subtle.importKey("raw", bytesOf(code.trim()), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
+    const { name, at, comment, votes } = response;
+    const payload = bytesOf(JSON.stringify([offer, name, at, comment, votes]));
+    if (arguments.length === 3) return hexOf(await crypto.subtle.sign("HMAC", key, payload));
+    if (typeof proof !== "string" || !/^[a-f0-9]{64}$/.test(proof) || !await crypto.subtle.verify("HMAC", key, Uint8Array.from(proof.match(/../g), (x) => parseInt(x, 16)), payload))
+      throw Error("Response verification failed. Ask the client for the original response.");
+  }
   function summaryText(offer, response) {
     return [
       response.name + " \xB7 " + new Date(response.at).toLocaleString(),
+      response.verified ? "Review code verified" : "",
       ...offer.items.map((item, i) => response.votes[i] + " \xB7 " + item.label),
       response.comment
     ].filter(Boolean).join("\n");
@@ -577,6 +593,16 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
       return row;
     });
     const form = $("client-form");
+    const code = node("input", "");
+    if (offer.codeHash) {
+      const label = node("label", "Review code sent separately by the project owner");
+      code.type = "password";
+      code.autocomplete = "off";
+      code.required = true;
+      label.append(code);
+      $("finish-review").before(label);
+      code.oninput = () => code.setCustomValidity("");
+    }
     const token = location.hash.split("&preview=")[1];
     if (token && /^[a-f0-9-]{36}$/.test(token) && typeof BroadcastChannel === "function") {
       const bus = new BroadcastChannel("briefready:" + offer.id + ":" + token);
@@ -637,12 +663,12 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
           for (const input of row.querySelectorAll("input")) input.checked = input.value === draft.votes[i];
         });
         $("feedback").required = draft.votes.includes("Request edits");
-        if (draft.at) present(readResponse(saved, offer));
+        if (draft.at) present({ ...readResponse(saved, offer), proof: draft.proof });
       }
     } catch {
       status("Could not restore the response. Please check all choices.");
     }
-    form.onsubmit = (event) => {
+    form.onsubmit = async (event) => {
       event.preventDefault();
       const name = $("reviewer").value.trim(), comment = $("feedback").value.trim();
       if (!name || $("feedback").required && !comment) {
@@ -652,6 +678,16 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
         return;
       }
       const response = { name, at: (/* @__PURE__ */ new Date()).toISOString(), comment, votes: votes() };
+      if (offer.codeHash) {
+        try {
+          response.proof = await authenticate(offer, response, code.value);
+        } catch (error) {
+          code.setCustomValidity(error.message);
+          code.reportValidity();
+          return;
+        }
+        code.value = "";
+      }
       present(response);
       remember(response);
     };

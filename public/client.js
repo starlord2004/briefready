@@ -1,4 +1,4 @@
-import {decodeOffer,summaryText,readResponse} from './handoff.js';
+import {decodeOffer,summaryText,readResponse,authenticate} from './handoff.js';
 const $=id=>document.getElementById(id);
 const node=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;return el;};
 const status=text=>{$('client-status').textContent=text;};
@@ -25,6 +25,13 @@ function open(offer){
     return row;
   });
   const form=$('client-form');
+  const code=node('input','');
+  if(offer.codeHash){
+    const label=node('label','Review code sent separately by the project owner');
+    code.type='password';code.autocomplete='off';code.required=true;
+    label.append(code);$('finish-review').before(label);
+    code.oninput=()=>code.setCustomValidity('');
+  }
   const token=location.hash.split('&preview=')[1];
   if(token && /^[a-f0-9-]{36}$/.test(token) && typeof BroadcastChannel==='function'){
     const bus=new BroadcastChannel('briefready:'+offer.id+':'+token);
@@ -78,10 +85,10 @@ function open(offer){
         for(const input of row.querySelectorAll('input'))input.checked=input.value===draft.votes[i];
       });
       $('feedback').required=draft.votes.includes('Request edits');
-      if(draft.at)present(readResponse(saved,offer));
+      if(draft.at)present({...readResponse(saved,offer),proof:draft.proof});
     }
   }catch{status('Could not restore the response. Please check all choices.');}
-  form.onsubmit=event=>{
+  form.onsubmit=async event=>{
     event.preventDefault();
     const name=$('reviewer').value.trim(),comment=$('feedback').value.trim();
     if(!name || ($('feedback').required&&!comment)){
@@ -89,6 +96,11 @@ function open(offer){
       field.setCustomValidity(name?'Describe the edits you want.':'Enter your name or initials.');field.reportValidity();return;
     }
     const response={name,at:new Date().toISOString(),comment,votes:votes()};
+    if(offer.codeHash){
+      try{response.proof=await authenticate(offer,response,code.value);}
+      catch(error){code.setCustomValidity(error.message);code.reportValidity();return;}
+      code.value='';
+    }
     present(response);remember(response);
   };
   $('edit-response').onclick=()=>{form.hidden=false;$('client-result').hidden=true;$('confirm-decisions').checked=false;status('Review your choices and confirm again.');form.oninput();window.scrollTo(0,0);};
