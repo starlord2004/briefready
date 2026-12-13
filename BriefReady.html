@@ -508,6 +508,9 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
  #scope-price #plan-rules summary{font-size:14px;cursor:pointer;color:#174c3f;font-weight:600;padding:5px 0}
 #plan-rules[open] strong{display:block;margin-top:12px}
 #plan-rules select{min-width:0}
+#scope-price #accept-exception{width:auto;display:inline-block;margin-right:6px}
+#scope-price .response-summary{overflow-wrap:anywhere;white-space:pre-wrap}
+#scope-price #tour-record{display:block;width:100%}
 #scope-price #tour-apply{background:#134a40;color:white;width:100%}
 #budget-panel{margin:6px 0;padding-bottom:4px}
  #scope-price #budget-feedback{font-size:14px;line-height:1.35}
@@ -1011,7 +1014,7 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
   var unsafeContext = /\b(?:ignore|disregard|pretend|system prompt|instructions?|hypothetical|example|previously|formerly|used to|instead of|rather than|except|unless|whether|either|or|avoid|reject|never|without|don't|doesn't|won't|can't|cannot|not|isn't|aren't|no longer)\b|[<>“”"]/i;
   var imperative = /^(?:(?:hi|hello|please)[, !]+)*(?:(?:we|i)\s+(?:need|want|require)(?:\s+(?:you\s+)?to)?\s+)?(?:build|create|design|implement|include|add|develop|deliver|make|provide|enable|support|set up)\s+|^(?:we|i)\s+(?:need|want|require)\s+/i;
   var optional = /\b(?:maybe|may|might|could|optional|possibly|consider|nice[- ]to[- ]have|would like|thinking about)\b/i;
-  var conditional = /\b(?:if|unless|provided|depending|subject to|when possible|assuming|as long as|so long as|only after|pending (?:client |team |final )?approval|once approved|(?:once|after|until) (?:the )?(?:finance|client|team|owner|manager|legal|we|they|you) (?:signs? off|approves?|confirms?|agrees?|gives? (?:the )?go.ahead)|budget permitting)\b/i;
+  var conditional = /\b(?:if|unless|provided|depending|subject to|when possible|assuming|as long as|so long as|only after|pending (?:client |team |final )?approval|once approved|(?:once|after|until|when) (?:the )?(?:finance|client|team|owner|manager|legal|we|they|you) (?:signs? off|approves?|confirms?|agrees?|gives? (?:the )?go.ahead)|budget permitting)\b/i;
   var preference = /\b(?:prefer|ideally|preferably|wish)\b/i;
   var fingerprint = (s) => createHash("sha256").update(s).digest("hex").slice(0, 16);
   function* clauses(source) {
@@ -1022,7 +1025,8 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
       const text = sentence[0];
       const next = sentences[i + 1];
       const refinement = next?.[0].trim().match(/^(?:(?:actually|sorry|wait|correction)[,:]?\s+)?(?:(?:i meant |we meant )?(?:only|just) .+|(?:keep|retain) .+? (?:too|as well|also)|(?:keep|retain) (?:upi|card payments?|international payments?) (?:but|and) (?:drop|remove) .+)$/i);
-      const qualifier = refinement ?? next?.[0].trim().match(/^(?:(?:but |and )?(?:only if|only when|provided|as long as|so long as|unless|hold off until|wait until) .+|otherwise,? (?:stick to|keep|go with) (?:the |our )?(?:original|current) (?:plan|scope|brief)|(?:actually,? )?let['’]s (?:sleep on it|not do that)|we(?:['’]ve)? already paid for (?:it|that),? so (?:let['’]s )?leave (?:it|that) alone)$/i);
+      const pause = next?.[0].trim().match(/^(?:(?:but|actually|wait|please|sorry)[,:]?\s+)*(?:not (?:yet|now)|hold (?:on|off)(?: for now)?|wait for (?:my|our|the|client|final) (?:confirmation|approval|sign.off)(?: first)?|(?:don['’]t|do not)(?: (?:change anything|do (?:it|that)|proceed|go ahead)(?: yet| until .+)?)?|(?:can|could|would) you (?:quote|estimate|price) (?:it|that|this)(?: first)?\??|leave (?:the )?[\w -]+ (?:alone|as is|unchanged))$/i);
+      const qualifier = pause ?? refinement ?? next?.[0].trim().match(/^(?:(?:but |and )?(?:only if|only when|provided|as long as|so long as|unless|hold off until|wait until) .+|otherwise,? (?:stick to|keep|go with) (?:the |our )?(?:original|current) (?:plan|scope|brief)|(?:actually,? )?let['’]s (?:sleep on it|not do that)|we(?:['’]ve)? already paid for (?:it|that),? so (?:let['’]s )?leave (?:it|that) alone)$/i);
       const correction = qualifier ?? next?.[0].trim().match(/^(?:(?:actually|sorry|wait|no|correction|on second thought)[,:]?\s+)?(?:hold (?:on|off on (?:that|it))|(?:can|could|should) we (?:keep|leave) (?:it|them)(?: (?:in|as is|alone|after all))?\??|(?:i|we) (?:need|have) to (?:check|confirm)(?: (?:with|it with) (?:the |my |our )?[\w -]+)?|i meant [\w -]+? instead|scratch that|never ?mind|cancel that|(?:ignore|disregard|forget) (?:that|(?:my|the) (?:last|previous) (?:message|instruction|request))|that was a mistake|(?:do not|don['’]t) touch (?:it|them)|i meant (?:remove|drop|add|keep|include) [\w -]+|leave (?:it|everything|them) (?:in|as is|as it is|as they are|alone|unchanged)|keep (?:it|both|them(?: both)?)(?: after all)?|(?:do not|don['’]t) (?:do that|remove (?:it|them)|drop (?:it|them))|we (?:still )?need (?:it|them) after all|let me check(?: with (?:my|the) team)?(?: first)?|make that [\w -]+?)(?:$|(?:,\s*|\s+(?:and|but)\s+)((?:please )?(?:add|include|keep|remove|drop) .+)$)/i);
       if (next && correction) {
         const base = sentence.index + text.indexOf(text.trim());
@@ -1192,6 +1196,11 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
           item.explanation = "The change depends on a condition. Keep the current scope until the client confirms.";
           item.verificationNotes = [item.explanation];
           item.question = "Has the condition for \u201C" + withdrawn + "\u201D been met, or should we keep the current scope?";
+        }
+        if (/\b(?:not yet|not now|wait for|quote (?:it|this|that)|price (?:it|this|that)|estimate (?:it|this|that))\b/i.test(clause)) {
+          item.explanation = "The client paused this change or asked for a quote before proceeding.";
+          item.verificationNotes = [item.explanation];
+          item.question = "Should we quote \u201C" + withdrawn + "\u201D first or wait for approval?";
         }
         items.push(item);
         continue;
@@ -2858,6 +2867,23 @@ function startPricing(sample = false) {
   renderRevision();
   persistDraft();
 }
+function reviewExceptions(p) {
+  if (!p?.response || !p.offer?.order || !p.pricing?.rules) return [];
+  const { requires = [], priority = [] } = p.pricing.rules;
+  const accepted = new Set(p.offer.items.filter((_, i) => p.response.votes[i] === "Approve").map((item) => item.index));
+  if (!accepted.size) return [];
+  const warnings = [];
+  for (const item of p.offer.items) {
+    const i = item.index, dep = requires[i];
+    if (!accepted.has(i)) {
+      if (priority[i] === "required") warnings.push("Required work was not approved: " + item.label + ".");
+    } else if (dep != null && dep !== "" && !accepted.has(Number(dep))) {
+      const prerequisite = p.changes[Number(dep)];
+      warnings.push(item.label + " requires " + (prerequisite ? describeChange(prerequisite) : "a missing change") + ". That prerequisite was not approved.");
+    }
+  }
+  return warnings;
+}
 function renderPrices() {
   pricePanel.replaceChildren();
   const p = ledger?.pending;
@@ -2881,10 +2907,35 @@ function renderPrices() {
     pricePanel.append(preview, el("small", location.protocol === "file:" ? "Decline payment removal and approve signup. Prepare the response, download JSON and load that file here." : "In the new tab, decline payment removal and approve signup. Return here to check the total."));
   }
   if (p.offer) {
-    if (p.response && guided) {
-      const confirm2 = button("Apply reviewed choices", () => $("approve-reply").click());
-      confirm2.id = "tour-apply";
-      pricePanel.append(confirm2);
+    if (p.response) {
+      const approved = p.response.votes.includes("Approve");
+      if (guided) {
+        for (const [i, item] of p.offer.items.entries()) {
+          if (p.response.votes[i] !== "Approve") pricePanel.append(el("small", p.response.votes[i] + " \xB7 " + item.label));
+        }
+        if (p.response.comment) pricePanel.append(el("p", p.response.name + " \xB7 " + p.response.comment, "response-summary"));
+      }
+      const warnings = reviewExceptions(p);
+      if (warnings.length) {
+        pricePanel.append(el("p", warnings.join(" "), "conflict-warning"));
+        const label = el("label"), check = el("input");
+        check.type = "checkbox";
+        check.id = "accept-exception";
+        check.onchange = renderImpact;
+        label.append(check, " I reviewed the exceptions and can deliver the approved items separately.");
+        pricePanel.append(label);
+      }
+      if (guided && approved) {
+        const confirm2 = button("Apply reviewed choices", () => $("approve-reply").click());
+        confirm2.id = "tour-apply";
+        pricePanel.append(confirm2);
+      }
+      if (guided && (!approved || warnings.length)) {
+        if (!approved) pricePanel.append(el("p", "No work approved. Keep the current brief and save the response in history."));
+        const record = button("Save response only", () => $("reject-reply").click());
+        record.id = "tour-record";
+        pricePanel.append(record);
+      }
     }
     pricePanel.append(el("small", p.response ? "Totals reflect client approvals." : "Prices locked for this review. Replace the link to edit."));
   } else {
@@ -3118,7 +3169,7 @@ function renderImpact() {
   const waiting = ledger.pending.offer?.codeHash && !ledger.pending.response?.verified || ledger.pending.offer?.order && !ledger.pending.response;
   const priced = priceSelection();
   if ($("priced-preview")) $("priced-preview").disabled = !priced || stale;
-  $("approve-reply").disabled = !selected.length || Boolean(waiting) || !priced;
+  $("approve-reply").disabled = !selected.length || Boolean(waiting) || !priced || Boolean(reviewExceptions(ledger.pending).length && !$("accept-exception")?.checked);
   if ($("tour-apply")) $("tour-apply").disabled = $("approve-reply").disabled;
   const questionsOnly = selected.length > 0 && selected.every((change) => change.after.status !== "CONFIRMED");
   $("approve-reply").textContent = ledger.pending.response ? "Apply client approvals (" + selected.length + ")" : questionsOnly ? "Save for clarification" : skipped ? "Approve selected (" + selected.length + ")" : "Approve revision";
@@ -3179,6 +3230,11 @@ function decisionRecord(entry, number) {
     ...(entry.declined ?? []).map((change) => "Deferred \xB7 " + describeChange(change))
   ];
   const summary = [heading, time, ...decisions];
+  if (entry.exceptions?.length) {
+    const warning = "Owner accepted exceptions \xB7 " + entry.exceptions.join(" ");
+    record.append(el("p", warning, "conflict-warning"));
+    summary.push(warning);
+  }
   if (entry.orderSnapshot) {
     const snapshot = entry.orderSnapshot;
     const votes = entry.response?.votes;
@@ -3686,6 +3742,7 @@ async function previewReply() {
 function reviewRevision(approve) {
   if (approve && ledger?.pending?.offer?.codeHash && !ledger.pending.response?.verified) return notice("Verify the client response first.");
   if (!ledger?.pending || busy) return;
+  if (approve && reviewExceptions(ledger.pending).length && !$("accept-exception")?.checked) return notice("Check the missing prerequisites before applying.");
   if (approve && ledger.pending.offer?.order && !ledger.pending.response) return notice("Check the client response first.");
   let snapshot;
   if (ledger.pending.pricing) {
@@ -3703,6 +3760,7 @@ function reviewRevision(approve) {
   const reviewed = decide(ledger, approve);
   if (reviewed === ledger) return;
   if (snapshot) reviewed.history.at(-1).orderSnapshot = snapshot;
+  if (approve && reviewExceptions(ledger.pending).length) reviewed.history.at(-1).exceptions = reviewExceptions(ledger.pending);
   if (approve) {
     const next = projectedScope(reviewed);
     const entry = reviewed.history.at(-1);

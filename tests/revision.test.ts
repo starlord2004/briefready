@@ -1,5 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+test('approval holds, estimate requests and conditional timing do not authorize removal',()=>{
+  const ledger=createLedger(analyze('Build a website. Include login and online payments.'))
+  for(const text of ["Remove login. Wait for my confirmation first.", "Add search. Scratch that, keep payments.","Remove login. Don't change anything until I confirm.", "Remove login and add search when finance approves.", "Drop login. Actually just the icon.", "Remove login. Wait, don't.", "Remove login. Not yet.", "Remove login. Can you quote that first?", "Remove login. But don't do it yet.", "Remove login and add search if we get funding.", "Remove login. Wait, leave login alone.", "Drop login. Ignore that. Add search."]){
+    const proposal=propose(ledger,analyze(text))
+    const expected=['website','login','online payments']
+    if(text.endsWith('Add search.'))expected.push('search')
+    assert.deepEqual(currentAnalysis(decide(proposal,true)).checklist.map((x:{title:string})=>x.title).sort(),expected.sort(),text)
+  }
+})
 test('partial reversals preserve broad commitments and allow a separate new task',()=>{
   const ledger=createLedger(analyze('Build a website. Include login and online payments.'))
   for(const text of ["Keep everything we agreed on last Tuesday, except the payment integration. Actually, retain UPI but remove international payments. Add WhatsApp ordering only if we can accommodate it within the existing budget without extending delivery.", "Remove payments. Actually, keep UPI but drop card payments.", "Drop login. Actually, I meant only social login.", "Remove payments except UPI.", "Remove payments. Just international payments, not UPI.", "Replace login with search. Actually, keep login too.", "Keep what we agreed last week except login. Add search."]){

@@ -55,7 +55,7 @@ const metaContext = /\b(?:instead|sample|examples?|tutorial|mockup|wireframe|pro
 const unsafeContext = /\b(?:ignore|disregard|pretend|system prompt|instructions?|hypothetical|example|previously|formerly|used to|instead of|rather than|except|unless|whether|either|or|avoid|reject|never|without|don't|doesn't|won't|can't|cannot|not|isn't|aren't|no longer)\b|[<>“”"]/i
 const imperative = /^(?:(?:hi|hello|please)[, !]+)*(?:(?:we|i)\s+(?:need|want|require)(?:\s+(?:you\s+)?to)?\s+)?(?:build|create|design|implement|include|add|develop|deliver|make|provide|enable|support|set up)\s+|^(?:we|i)\s+(?:need|want|require)\s+/i
 const optional = /\b(?:maybe|may|might|could|optional|possibly|consider|nice[- ]to[- ]have|would like|thinking about)\b/i
-const conditional = /\b(?:if|unless|provided|depending|subject to|when possible|assuming|as long as|so long as|only after|pending (?:client |team |final )?approval|once approved|(?:once|after|until) (?:the )?(?:finance|client|team|owner|manager|legal|we|they|you) (?:signs? off|approves?|confirms?|agrees?|gives? (?:the )?go.ahead)|budget permitting)\b/i
+const conditional = /\b(?:if|unless|provided|depending|subject to|when possible|assuming|as long as|so long as|only after|pending (?:client |team |final )?approval|once approved|(?:once|after|until|when) (?:the )?(?:finance|client|team|owner|manager|legal|we|they|you) (?:signs? off|approves?|confirms?|agrees?|gives? (?:the )?go.ahead)|budget permitting)\b/i
 const preference = /\b(?:prefer|ideally|preferably|wish)\b/i
 const fingerprint = (s:string) => createHash('sha256').update(s).digest('hex').slice(0,16)
 
@@ -69,7 +69,8 @@ function* clauses(source:string) {
     const next=sentences[i+1]
     // A qualification sent as a second sentence gates the preceding instruction.
     const refinement=next?.[0].trim().match(/^(?:(?:actually|sorry|wait|correction)[,:]?\s+)?(?:(?:i meant |we meant )?(?:only|just) .+|(?:keep|retain) .+? (?:too|as well|also)|(?:keep|retain) (?:upi|card payments?|international payments?) (?:but|and) (?:drop|remove) .+)$/i)
-    const qualifier=refinement??next?.[0].trim().match(/^(?:(?:but |and )?(?:only if|only when|provided|as long as|so long as|unless|hold off until|wait until) .+|otherwise,? (?:stick to|keep|go with) (?:the |our )?(?:original|current) (?:plan|scope|brief)|(?:actually,? )?let['’]s (?:sleep on it|not do that)|we(?:['’]ve)? already paid for (?:it|that),? so (?:let['’]s )?leave (?:it|that) alone)$/i)
+    const pause=next?.[0].trim().match(/^(?:(?:but|actually|wait|please|sorry)[,:]?\s+)*(?:not (?:yet|now)|hold (?:on|off)(?: for now)?|wait for (?:my|our|the|client|final) (?:confirmation|approval|sign.off)(?: first)?|(?:don['’]t|do not)(?: (?:change anything|do (?:it|that)|proceed|go ahead)(?: yet| until .+)?)?|(?:can|could|would) you (?:quote|estimate|price) (?:it|that|this)(?: first)?\??|leave (?:the )?[\w -]+ (?:alone|as is|unchanged))$/i)
+    const qualifier=pause??refinement??next?.[0].trim().match(/^(?:(?:but |and )?(?:only if|only when|provided|as long as|so long as|unless|hold off until|wait until) .+|otherwise,? (?:stick to|keep|go with) (?:the |our )?(?:original|current) (?:plan|scope|brief)|(?:actually,? )?let['’]s (?:sleep on it|not do that)|we(?:['’]ve)? already paid for (?:it|that),? so (?:let['’]s )?leave (?:it|that) alone)$/i)
     const correction=qualifier??next?.[0].trim().match(/^(?:(?:actually|sorry|wait|no|correction|on second thought)[,:]?\s+)?(?:hold (?:on|off on (?:that|it))|(?:can|could|should) we (?:keep|leave) (?:it|them)(?: (?:in|as is|alone|after all))?\??|(?:i|we) (?:need|have) to (?:check|confirm)(?: (?:with|it with) (?:the |my |our )?[\w -]+)?|i meant [\w -]+? instead|scratch that|never ?mind|cancel that|(?:ignore|disregard|forget) (?:that|(?:my|the) (?:last|previous) (?:message|instruction|request))|that was a mistake|(?:do not|don['’]t) touch (?:it|them)|i meant (?:remove|drop|add|keep|include) [\w -]+|leave (?:it|everything|them) (?:in|as is|as it is|as they are|alone|unchanged)|keep (?:it|both|them(?: both)?)(?: after all)?|(?:do not|don['’]t) (?:do that|remove (?:it|them)|drop (?:it|them))|we (?:still )?need (?:it|them) after all|let me check(?: with (?:my|the) team)?(?: first)?|make that [\w -]+?)(?:$|(?:,\s*|\s+(?:and|but)\s+)((?:please )?(?:add|include|keep|remove|drop) .+)$)/i)
     if(next && correction){
       const base=sentence.index!+text.indexOf(text.trim())
@@ -253,6 +254,11 @@ function extract(source:string):Requirement[] {
         item.explanation='The change depends on a condition. Keep the current scope until the client confirms.'
         item.verificationNotes=[item.explanation]
         item.question='Has the condition for “'+withdrawn+'” been met, or should we keep the current scope?'
+      }
+      if(/\b(?:not yet|not now|wait for|quote (?:it|this|that)|price (?:it|this|that)|estimate (?:it|this|that))\b/i.test(clause)){
+        item.explanation='The client paused this change or asked for a quote before proceeding.'
+        item.verificationNotes=[item.explanation]
+        item.question='Should we quote “'+withdrawn+'” first or wait for approval?'
       }
       items.push(item)
       continue

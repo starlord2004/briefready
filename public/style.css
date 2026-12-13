@@ -194,6 +194,9 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
  #scope-price #plan-rules summary{font-size:14px;cursor:pointer;color:#174c3f;font-weight:600;padding:5px 0}
 #plan-rules[open] strong{display:block;margin-top:12px}
 #plan-rules select{min-width:0}
+#scope-price #accept-exception{width:auto;display:inline-block;margin-right:6px}
+#scope-price .response-summary{overflow-wrap:anywhere;white-space:pre-wrap}
+#scope-price #tour-record{display:block;width:100%}
 #scope-price #tour-apply{background:#134a40;color:white;width:100%}
 #budget-panel{margin:6px 0;padding-bottom:4px}
  #scope-price #budget-feedback{font-size:14px;line-height:1.35}

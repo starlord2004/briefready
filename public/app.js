@@ -683,6 +683,23 @@ function startPricing(sample=false){
     hours:p.changes.map((_,i)=>sample?(i?'4':'3'):'')};
   renderRevision();persistDraft();
 }
+function reviewExceptions(p){
+  if(!p?.response || !p.offer?.order || !p.pricing?.rules)return [];
+  const {requires=[],priority=[]}=p.pricing.rules;
+  const accepted=new Set(p.offer.items.filter((_,i)=>p.response.votes[i]==='Approve').map(item=>item.index));
+  if(!accepted.size)return [];
+  const warnings=[];
+  for(const item of p.offer.items){
+    const i=item.index,dep=requires[i];
+    if(!accepted.has(i)){
+      if(priority[i]==='required')warnings.push('Required work was not approved: '+item.label+'.');
+    }else if(dep!=null && dep!=='' && !accepted.has(Number(dep))){
+      const prerequisite=p.changes[Number(dep)];
+      warnings.push(item.label+' requires '+(prerequisite?describeChange(prerequisite):'a missing change')+'. That prerequisite was not approved.');
+    }
+  }
+  return warnings;
+}
 function renderPrices(){
   pricePanel.replaceChildren();
   const p=ledger?.pending;
@@ -704,10 +721,33 @@ function renderPrices(){
     pricePanel.append(preview,el('small',location.protocol==='file:'?'Decline payment removal and approve signup. Prepare the response, download JSON and load that file here.':'In the new tab, decline payment removal and approve signup. Return here to check the total.'));
   }
   if(p.offer){
-    if(p.response && guided){
-      const confirm=button('Apply reviewed choices',()=>$('approve-reply').click());
-      confirm.id='tour-apply';
-      pricePanel.append(confirm);
+    if(p.response){
+      const approved=p.response.votes.includes('Approve');
+      if(guided){
+        for(const [i,item] of p.offer.items.entries()){
+          if(p.response.votes[i]!=='Approve')pricePanel.append(el('small',p.response.votes[i]+' · '+item.label));
+        }
+        if(p.response.comment)pricePanel.append(el('p',p.response.name+' · '+p.response.comment,'response-summary'));
+      }
+      const warnings=reviewExceptions(p);
+      if(warnings.length){
+        pricePanel.append(el('p',warnings.join(' '),'conflict-warning'));
+        const label=el('label'),check=el('input');
+        check.type='checkbox';check.id='accept-exception';
+        check.onchange=renderImpact;
+        label.append(check,' I reviewed the exceptions and can deliver the approved items separately.');
+        pricePanel.append(label);
+      }
+      if(guided && approved){
+        const confirm=button('Apply reviewed choices',()=>$('approve-reply').click());
+        confirm.id='tour-apply';
+        pricePanel.append(confirm);
+      }
+      if(guided && (!approved||warnings.length)){
+        if(!approved)pricePanel.append(el('p','No work approved. Keep the current brief and save the response in history.'));
+        const record=button('Save response only',()=>$('reject-reply').click());
+        record.id='tour-record';pricePanel.append(record);
+      }
     }
     pricePanel.append(el('small',p.response?'Totals reflect client approvals.':'Prices locked for this review. Replace the link to edit.'));
   }else{
@@ -877,7 +917,7 @@ function renderImpact() {
   const waiting=(ledger.pending.offer?.codeHash && !ledger.pending.response?.verified)||(ledger.pending.offer?.order&&!ledger.pending.response);
   const priced=priceSelection();
   if($('priced-preview'))$('priced-preview').disabled=!priced || stale;
-  $('approve-reply').disabled = !selected.length || Boolean(waiting) || !priced;
+  $('approve-reply').disabled = !selected.length || Boolean(waiting) || !priced || Boolean(reviewExceptions(ledger.pending).length && !$('accept-exception')?.checked);
   if($('tour-apply'))$('tour-apply').disabled=$('approve-reply').disabled;
   const questionsOnly=selected.length>0 && selected.every(change=>change.after.status!=='CONFIRMED');
   $('approve-reply').textContent = ledger.pending.response ? 'Apply client approvals ('+selected.length+')' : questionsOnly ? 'Save for clarification' : skipped ? 'Approve selected (' + selected.length + ')' : 'Approve revision';
@@ -940,6 +980,10 @@ function decisionRecord(entry, number) {
     ...(entry.declined ?? []).map(change => 'Deferred · ' + describeChange(change))
   ];
   const summary = [heading,time,...decisions];
+  if(entry.exceptions?.length){
+    const warning='Owner accepted exceptions · '+entry.exceptions.join(' ');
+    record.append(el('p',warning,'conflict-warning'));summary.push(warning);
+  }
   if(entry.orderSnapshot){
     const snapshot=entry.orderSnapshot;
     const votes=entry.response?.votes;
@@ -1339,6 +1383,7 @@ async function previewReply() {
 function reviewRevision(approve) {
   if(approve && ledger?.pending?.offer?.codeHash && !ledger.pending.response?.verified)return notice('Verify the client response first.');
   if(!ledger?.pending || busy) return;
+  if(approve && reviewExceptions(ledger.pending).length && !$('accept-exception')?.checked)return notice('Check the missing prerequisites before applying.');
   if(approve && ledger.pending.offer?.order && !ledger.pending.response)return notice('Check the client response first.');
   let snapshot;
   if(ledger.pending.pricing){
@@ -1352,6 +1397,7 @@ function reviewRevision(approve) {
   const reviewed = decide(ledger,approve);
   if (reviewed === ledger) return;
   if(snapshot)reviewed.history.at(-1).orderSnapshot=snapshot;
+  if(approve && reviewExceptions(ledger.pending).length)reviewed.history.at(-1).exceptions=reviewExceptions(ledger.pending);
   if (approve) {
     const next = projectedScope(reviewed);
     const entry = reviewed.history.at(-1);
