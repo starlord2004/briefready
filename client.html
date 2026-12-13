@@ -508,7 +508,11 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
  #scope-price #price-budget{margin:0;padding:7px}
  #scope-price #order-total{padding:8px 12px;margin:6px 0}
  #scope-price #order-total div{padding:3px 0}
- #scope-price #budget-panel{margin:6px 0;padding-bottom:4px}
+ #scope-price #plan-rules summary{font-size:14px;cursor:pointer;color:#174c3f;font-weight:600;padding:5px 0}
+#plan-rules[open] strong{display:block;margin-top:12px}
+#plan-rules select{min-width:0}
+#scope-price #tour-apply{background:#134a40;color:white;width:100%}
+#budget-panel{margin:6px 0;padding-bottom:4px}
  #scope-price #budget-feedback{font-size:14px;line-height:1.35}
  #scope-price #budget-feedback button{margin:2px 0}
 }
@@ -814,6 +818,10 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
       code.oninput = () => code.setCustomValidity("");
     }
     const token = location.hash.split("&preview=")[1];
+    const tour = token && new URLSearchParams(location.search).get("tour") === "1" && offer.order && !offer.codeHash;
+    if (tour) {
+      status("2 / 3 \xB7 Client review. Choose a decision for each item, enter initials and confirm the total. Then prepare and return your response.");
+    }
     let cancelLive;
     if (location.protocol !== "file:" && window.isSecureContext && window.RTCPeerConnection) {
       const send = node("button", "Send live");
@@ -857,6 +865,10 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
       const hint = $("client-result").querySelector("p");
       hint.textContent = "Send the response to the original tab in this browser, or copy it for another device.";
       $("copy-response").before(send);
+      if (tour) {
+        hint.textContent = "Return your choices to the workspace. You will confirm the order there.";
+        $("client-result").querySelector("h2").after(send);
+      }
       let timer;
       send.onclick = () => {
         clearTimeout(timer);

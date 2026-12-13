@@ -694,7 +694,8 @@ function renderPrices(){
     }
     return;
   }
-  pricePanel.append(el('h4','Scope impact calculator'));
+  const guided=identity?.demo && draft.sample && launch.get('estimate')==='1';
+  pricePanel.append(el('h4',guided?(p.response?'3 / 3 · Confirm the order':draft.restore?'2 / 3 · Review the quote':'1 / 3 · Fit the budget'):'Scope impact calculator'));
   const output=el('div');output.id='order-total';output.setAttribute('aria-live','polite');
   pricePanel.append(output);
   if(identity?.demo && draft.sample && !p.offer && result.analysisId===identity.sampleId){
@@ -703,6 +704,11 @@ function renderPrices(){
     pricePanel.append(preview,el('small',location.protocol==='file:'?'Decline payment removal and approve signup. Prepare the response, download JSON and load that file here.':'In the new tab, decline payment removal and approve signup. Return here to check the total.'));
   }
   if(p.offer){
+    if(p.response && guided){
+      const confirm=button('Apply reviewed choices',()=>$('approve-reply').click());
+      confirm.id='tour-apply';
+      pricePanel.append(confirm);
+    }
     pricePanel.append(el('small',p.response?'Totals reflect client approvals.':'Prices locked for this review. Replace the link to edit.'));
   }else{
     pricePanel.append(el('small',draft.sample?'Example figures only. Edit any value.':'Enter the hourly rate and extra hours per change. Use 0 for included work.'));
@@ -729,6 +735,30 @@ function renderPrices(){
     $('price-budget').value=draft.budget??'';
     $('price-budget').placeholder='No limit set';
     const feedback=el('div');feedback.id='budget-feedback';feedback.setAttribute('role','status');budget.append(feedback);
+    const rules=el('details');rules.id='plan-rules';
+    rules.append(el('summary','Priorities, dependencies & time limit'));
+    const prefs=draft.rules??={priority:[],requires:[],days:''};
+    const update=()=>{renderImpact();persistDraft();};
+    const days=el('input');days.id='plan-days';days.inputMode='numeric';days.maxLength=4;days.placeholder='No limit';days.value=prefs.days;
+    days.oninput=()=>{prefs.days=days.value;update();};
+    const time=el('label','Maximum extra calendar days');time.append(days);rules.append(time);
+    rules.append(el('small','Required items must fit together. Then maximize high priorities, changes that preserve finished work and total items. Ties favor lower cost. These preferences guide suggestions only.'));
+    p.changes.forEach((change,i)=>{
+      if(change.after.status!=='CONFIRMED'||change.declined)return;
+      const row=el('div',undefined,'price-grid');
+      const pick=(key,title,options)=>{
+        const label=el('label',title),select=el('select');
+        select.id='plan-'+key+i;
+        for(const [value,name] of options)select.add(new Option(name,value));
+        select.value=prefs[key][i]??'';
+        select.onchange=()=>{prefs[key][i]=select.value;update();};
+        label.append(select);row.append(label);
+      };
+      pick('priority','Priority',[['','Normal'],['high','High'],['required','Required']]);
+      pick('requires','Requires',[['','None'],...p.changes.flatMap((c,j)=>j!==i&&c.after.status==='CONFIRMED'?[[String(j),describeChange(c)]]:[])]);
+      rules.append(el('strong',describeChange(change)),row);
+    });
+    budget.append(rules);
     field(pricePanel,'Project on the order','project');
     field(grid,'Currency','currency');field(grid,'Hourly rate','rate');
     pricePanel.append(grid);
@@ -755,21 +785,23 @@ function showBudget(p,offer){
   const {order,items}=offer;
   const fmt=value=>money(order.currency,value);
   $('price-budget').parentElement.firstChild.textContent='Remaining budget · '+order.currency+' (optional)';
-  if(draft.budget?.trim()){
-    const limit=units(draft.budget,9999999);
+  const capped=Boolean(draft.budget?.trim());
+  if(capped||draft.rules.days!==''||draft.rules.requires.some(v=>v)){
+    const limit=capped?units(draft.budget,9999999):Number.MAX_SAFE_INTEGER;
     if(limit===null){
       feedback.append(el('small','Use 0 to 9,999,999 with up to two decimal places. Budget comparison paused.'));
     }else{
-      const {included,plan,balance,over}=budgetPlan(order,items,limit);
-      if(!over)feedback.append(el('strong',fmt(balance)+' remaining'));
+      const {included,plan,balance,over,late,issue}=budgetPlan(order,items,limit,draft.rules);
+      if(issue)feedback.append(el('strong',issue));
+      else if(!over&&!late)feedback.append(el('strong',capped?fmt(balance)+' remaining':'Within selected limits'));
       else{
-        feedback.append(el('strong',fmt(over)+' over budget'));
+        feedback.append(el('strong',[over?fmt(over)+' over budget':'',late?'Exceeds delivery limit':''].filter(Boolean).join(' · ')));
         if(!included.length)feedback.append(el('small','No selected change fits with testing. Adjust the scope or budget before sending.'));
         else{
           const labels=items.filter(i=>included.includes(i.index)).map(i=>i.label).join(', ');
           const deferred=items.filter(i=>!included.includes(i.index)).map(i=>i.completed && i.label.startsWith('Remove ')?'Keep '+i.label.slice(7):'Defer “'+i.label+'”').join('; ');
-          feedback.append(el('div',labels+' · '+fmt(plan.amount)+' · +'+plan.days+' day'+(plan.days===1?'':'s')+' · '+fmt(balance)+' left'),
-            el('small',deferred+'. Prioritizes keeping finished work, then lower costs.'));
+          feedback.append(el('div',labels+' · '+fmt(plan.amount)+' · +'+plan.days+' day'+(plan.days===1?'':'s')+(capped?' · '+fmt(balance)+' left':'')),
+            el('small',deferred+'.'));
           const use=button('Use this selection',()=>{
             if(ledger.pending!==p||p.offer||$('source').value!==result.originalRequest)return;
             draft.restore=items.map(i=>i.index);
@@ -846,6 +878,7 @@ function renderImpact() {
   const priced=priceSelection();
   if($('priced-preview'))$('priced-preview').disabled=!priced || stale;
   $('approve-reply').disabled = !selected.length || Boolean(waiting) || !priced;
+  if($('tour-apply'))$('tour-apply').disabled=$('approve-reply').disabled;
   const questionsOnly=selected.length>0 && selected.every(change=>change.after.status!=='CONFIRMED');
   $('approve-reply').textContent = ledger.pending.response ? 'Apply client approvals ('+selected.length+')' : questionsOnly ? 'Save for clarification' : skipped ? 'Approve selected (' + selected.length + ')' : 'Approve revision';
   $('reject-reply').textContent=ledger.pending.response?'Record without changing scope':'Reject revision';
@@ -999,7 +1032,9 @@ clientLaunch.onclick=event=>{
   if(!pending || pending.response || !identity?.demo || $('source').value!==result.originalRequest){event.preventDefault();return;}
   try{
     if(!pending.offer)prepareOffer(pending);
-    clientLaunch.href=toolsPanel.querySelector('a').href;
+    const target=new URL(toolsPanel.querySelector('a').href);
+    if(pending.pricing?.sample && launch.get('estimate')==='1' && location.protocol!=='file:')target.searchParams.set('tour','1');
+    clientLaunch.href=target.href;
     toolsPanel.open=true;
     revealReview();
   }catch(e){event.preventDefault();notice(e.message);}
@@ -1160,6 +1195,7 @@ function showClientTools(){
         change.declined=response.votes[position]!=='Approve';
       });
       renderRevision();updateSource();persistDraft();toolsPanel.querySelector('summary').focus();
+      if(identity?.demo && pending.pricing?.sample)showStudioSection(pricePanel);
     }catch(e){error.textContent=e.message;}
   });
   const reset=button('Replace link',()=>{
@@ -1185,7 +1221,11 @@ function showClientTools(){
       toolsPanel.open=true;
       error.textContent='Response received from the preview. Select Check response to review the choices.';
       bus.postMessage({received:true});
-      if(!$('workspace-main').hidden){showStudioSection(toolsPanel);apply.focus({preventScroll:true});}
+      if(!$('workspace-main').hidden){
+        if(identity?.demo && pending.pricing?.sample){apply.before(error);apply.scrollIntoView({block:'center'});}
+        else showStudioSection(toolsPanel);
+        apply.focus({preventScroll:true});
+      }
     };
   }
 }

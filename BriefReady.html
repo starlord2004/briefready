@@ -505,7 +505,11 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
  #scope-price #price-budget{margin:0;padding:7px}
  #scope-price #order-total{padding:8px 12px;margin:6px 0}
  #scope-price #order-total div{padding:3px 0}
- #scope-price #budget-panel{margin:6px 0;padding-bottom:4px}
+ #scope-price #plan-rules summary{font-size:14px;cursor:pointer;color:#174c3f;font-weight:600;padding:5px 0}
+#plan-rules[open] strong{display:block;margin-top:12px}
+#plan-rules select{min-width:0}
+#scope-price #tour-apply{background:#134a40;color:white;width:100%}
+#budget-panel{margin:6px 0;padding-bottom:4px}
  #scope-price #budget-feedback{font-size:14px;line-height:1.35}
  #scope-price #budget-feedback button{margin:2px 0}
 }
@@ -1017,7 +1021,8 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
       const sentence = sentences[i];
       const text = sentence[0];
       const next = sentences[i + 1];
-      const qualifier = next?.[0].trim().match(/^(?:(?:but |and )?(?:only if|only when|provided|as long as|so long as|unless|hold off until|wait until) .+|otherwise,? (?:stick to|keep|go with) (?:the |our )?(?:original|current) (?:plan|scope|brief)|(?:actually,? )?let['’]s (?:sleep on it|not do that)|we(?:['’]ve)? already paid for (?:it|that),? so (?:let['’]s )?leave (?:it|that) alone)$/i);
+      const refinement = next?.[0].trim().match(/^(?:(?:actually|sorry|wait|correction)[,:]?\s+)?(?:(?:i meant |we meant )?(?:only|just) .+|(?:keep|retain) .+? (?:too|as well|also)|(?:keep|retain) (?:upi|card payments?|international payments?) (?:but|and) (?:drop|remove) .+)$/i);
+      const qualifier = refinement ?? next?.[0].trim().match(/^(?:(?:but |and )?(?:only if|only when|provided|as long as|so long as|unless|hold off until|wait until) .+|otherwise,? (?:stick to|keep|go with) (?:the |our )?(?:original|current) (?:plan|scope|brief)|(?:actually,? )?let['’]s (?:sleep on it|not do that)|we(?:['’]ve)? already paid for (?:it|that),? so (?:let['’]s )?leave (?:it|that) alone)$/i);
       const correction = qualifier ?? next?.[0].trim().match(/^(?:(?:actually|sorry|wait|no|correction|on second thought)[,:]?\s+)?(?:hold (?:on|off on (?:that|it))|(?:can|could|should) we (?:keep|leave) (?:it|them)(?: (?:in|as is|alone|after all))?\??|(?:i|we) (?:need|have) to (?:check|confirm)(?: (?:with|it with) (?:the |my |our )?[\w -]+)?|i meant [\w -]+? instead|scratch that|never ?mind|cancel that|(?:ignore|disregard|forget) (?:that|(?:my|the) (?:last|previous) (?:message|instruction|request))|that was a mistake|(?:do not|don['’]t) touch (?:it|them)|i meant (?:remove|drop|add|keep|include) [\w -]+|leave (?:it|everything|them) (?:in|as is|as it is|as they are|alone|unchanged)|keep (?:it|both|them(?: both)?)(?: after all)?|(?:do not|don['’]t) (?:do that|remove (?:it|them)|drop (?:it|them))|we (?:still )?need (?:it|them) after all|let me check(?: with (?:my|the) team)?(?: first)?|make that [\w -]+?)(?:$|(?:,\s*|\s+(?:and|but)\s+)((?:please )?(?:add|include|keep|remove|drop) .+)$)/i);
       if (next && correction) {
         const base = sentence.index + text.indexOf(text.trim());
@@ -1178,6 +1183,11 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
         );
         item.impact = "CRITICAL";
         item.question = "Did you withdraw \u201C" + withdrawn + "\u201D, or should we apply it?";
+        if (/\b(?:only|just|upi|too|as well)\b/i.test(clause)) {
+          item.explanation = "The follow-up may narrow the original instruction. Confirm the affected part first.";
+          item.verificationNotes = [item.explanation];
+          item.question = "Which part of \u201C" + withdrawn + "\u201D should change, and what should stay?";
+        }
         if (conditional.test(clause) || /\b(?:otherwise|only when|hold off until|wait until)\b/i.test(clause)) {
           item.explanation = "The change depends on a condition. Keep the current scope until the client confirms.";
           item.verificationNotes = [item.explanation];
@@ -1190,6 +1200,16 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
       if (/^(?:keep everything else except )?(?:what we discussed|the changes we discussed)\b/i.test(clause)) {
         add2(clause, 0, "Project scope", "UNCLEAR", "UNSPECIFIED", "The referenced conversation is missing from this message.");
         items[items.length - 1].question = "Which exact items from the earlier conversation should change?";
+        continue;
+      }
+      if (/\b(?:agreed (?:on )?(?:last|yesterday|earlier)|as discussed (?:last|yesterday|earlier))\b/i.test(clause)) {
+        add2(clause, 0, "Project scope", "UNCLEAR", "UNSPECIFIED", "The referenced agreement needs an explicit list of changes.");
+        items[items.length - 1].question = "Which parts of the earlier agreement should stay, and which should change?";
+        continue;
+      }
+      if (/\b(?:UPI|international payments?|domestic payments?)\b/i.test(clause) && /\b(?:remove|drop|keep|retain|except)\b/i.test(clause)) {
+        add2(clause, 0, "Functional requirements", "UNCLEAR", "UNSPECIFIED", "This concerns a payment method, not necessarily the whole checkout.");
+        items[items.length - 1].question = "Which payment methods should remain available, and which should be removed?";
         continue;
       }
       const direct = directChanges(clause, verifyEvidence(source, { quote: clause, start: base, end: base + clause.length }));
@@ -1736,22 +1756,63 @@ function calculate(order, items, votes) {
   const date = order.date ? new Date(Date.parse(order.date) + days * 864e5).toISOString().slice(0, 10) : "";
   return { hours, amount, days, date, qa, count: accepted.length };
 }
-function budgetPlan(order, items, limit) {
+function budgetPlan(order, items, limit, { priority = [], requires = [], days = "" } = {}) {
   const full = calculate(order, items);
   if (!Number.isSafeInteger(limit) || limit < 0) throw Error("Enter a valid budget.");
-  const ordered = [...items].sort((a, b) => Number(!!a.completed) - Number(!!b.completed) || a.hours - b.hours || a.index - b.index);
-  let remaining = limit - cost(order.rate, order.qa);
-  const included = [];
-  for (const item of ordered) {
-    const price = cost(order.rate, item.hours);
-    if (price <= remaining) {
-      included.push(item.index);
-      remaining -= price;
+  const over = Math.max(0, full.amount - limit);
+  if (items.length > 16) return { over, issue: "Select up to 16 changes for comparison." };
+  if (days !== "" && !/^\d{1,4}$/.test(String(days))) return { over, issue: "Enter a whole number of extra days from 0 to 9999." };
+  const maxHours = days === "" ? Infinity : Number(days) * order.capacity;
+  const late = full.hours > maxHours;
+  const lines = items.map((item) => {
+    const dep = requires[item.index];
+    return {
+      item,
+      price: cost(order.rate, item.hours),
+      rank: priority[item.index],
+      dependency: dep == null || dep === "" ? null : items.findIndex((other) => other.index === Number(dep))
+    };
+  });
+  let required = 0;
+  for (const [i, line] of lines.entries()) {
+    if (line.rank === "required") required |= 1 << i;
+    const seen = /* @__PURE__ */ new Set();
+    for (let j = i; j !== null; j = lines[j].dependency) {
+      if (j < 0) return { over, issue: "A prerequisite is deselected. Reselect it or change the dependency." };
+      if (seen.has(j)) return { over, issue: "Circular dependency. Change one of the prerequisites." };
+      seen.add(j);
     }
   }
+  let best = null;
+  for (let mask = 1; mask < 1 << lines.length; mask++) {
+    if ((mask & required) !== required) continue;
+    let amount = cost(order.rate, order.qa), hours = order.qa, high = 0, fresh = 0, count2 = 0, valid = true;
+    for (let i = 0; i < lines.length; i++) {
+      if (!(mask & 1 << i)) continue;
+      const { item, price, rank, dependency } = lines[i];
+      if (dependency !== null && !(mask & 1 << dependency)) {
+        valid = false;
+        break;
+      }
+      amount += price;
+      hours += item.hours;
+      if (amount > limit || hours > maxHours) {
+        valid = false;
+        break;
+      }
+      if (rank === "high") high++;
+      if (!item.completed) fresh++;
+      count2++;
+    }
+    if (!valid) continue;
+    const score = [high, fresh, count2, -amount, -hours];
+    const diff = best ? score.findIndex((v, i) => v !== best.score[i]) : -1;
+    if (!best || diff >= 0 && score[diff] > best.score[diff]) best = { score, mask };
+  }
+  const included = items.filter((_, i) => best?.mask & 1 << i).map((item) => item.index);
   const votes = items.map((item) => included.includes(item.index) ? "Approve" : "Decline");
   const plan = calculate(order, items, votes);
-  return { included, plan, balance: limit - plan.amount, over: Math.max(0, full.amount - limit) };
+  return { included, plan, balance: limit - plan.amount, over, late, issue: !best && required ? "Required work cannot fit. Adjust the limits or priorities." : "" };
 }
 function totals(order, items, votes) {
   const t = calculate(order, items, votes);
@@ -2808,7 +2869,8 @@ function renderPrices() {
     }
     return;
   }
-  pricePanel.append(el("h4", "Scope impact calculator"));
+  const guided = identity?.demo && draft.sample && launch.get("estimate") === "1";
+  pricePanel.append(el("h4", guided ? p.response ? "3 / 3 \xB7 Confirm the order" : draft.restore ? "2 / 3 \xB7 Review the quote" : "1 / 3 \xB7 Fit the budget" : "Scope impact calculator"));
   const output = el("div");
   output.id = "order-total";
   output.setAttribute("aria-live", "polite");
@@ -2819,6 +2881,11 @@ function renderPrices() {
     pricePanel.append(preview, el("small", location.protocol === "file:" ? "Decline payment removal and approve signup. Prepare the response, download JSON and load that file here." : "In the new tab, decline payment removal and approve signup. Return here to check the total."));
   }
   if (p.offer) {
+    if (p.response && guided) {
+      const confirm2 = button("Apply reviewed choices", () => $("approve-reply").click());
+      confirm2.id = "tour-apply";
+      pricePanel.append(confirm2);
+    }
     pricePanel.append(el("small", p.response ? "Totals reflect client approvals." : "Prices locked for this review. Replace the link to edit."));
   } else {
     pricePanel.append(el("small", draft.sample ? "Example figures only. Edit any value." : "Enter the hourly rate and extra hours per change. Use 0 for included work."));
@@ -2864,6 +2931,48 @@ function renderPrices() {
     feedback.id = "budget-feedback";
     feedback.setAttribute("role", "status");
     budget.append(feedback);
+    const rules = el("details");
+    rules.id = "plan-rules";
+    rules.append(el("summary", "Priorities, dependencies & time limit"));
+    const prefs = draft.rules ??= { priority: [], requires: [], days: "" };
+    const update = () => {
+      renderImpact();
+      persistDraft();
+    };
+    const days = el("input");
+    days.id = "plan-days";
+    days.inputMode = "numeric";
+    days.maxLength = 4;
+    days.placeholder = "No limit";
+    days.value = prefs.days;
+    days.oninput = () => {
+      prefs.days = days.value;
+      update();
+    };
+    const time = el("label", "Maximum extra calendar days");
+    time.append(days);
+    rules.append(time);
+    rules.append(el("small", "Required items must fit together. Then maximize high priorities, changes that preserve finished work and total items. Ties favor lower cost. These preferences guide suggestions only."));
+    p.changes.forEach((change, i) => {
+      if (change.after.status !== "CONFIRMED" || change.declined) return;
+      const row = el("div", void 0, "price-grid");
+      const pick = (key, title, options) => {
+        const label = el("label", title), select = el("select");
+        select.id = "plan-" + key + i;
+        for (const [value, name] of options) select.add(new Option(name, value));
+        select.value = prefs[key][i] ?? "";
+        select.onchange = () => {
+          prefs[key][i] = select.value;
+          update();
+        };
+        label.append(select);
+        row.append(label);
+      };
+      pick("priority", "Priority", [["", "Normal"], ["high", "High"], ["required", "Required"]]);
+      pick("requires", "Requires", [["", "None"], ...p.changes.flatMap((c, j) => j !== i && c.after.status === "CONFIRMED" ? [[String(j), describeChange(c)]] : [])]);
+      rules.append(el("strong", describeChange(change)), row);
+    });
+    budget.append(rules);
     field(pricePanel, "Project on the order", "project");
     field(grid, "Currency", "currency");
     field(grid, "Hourly rate", "rate");
@@ -2897,22 +3006,24 @@ function showBudget(p, offer) {
   const { order, items } = offer;
   const fmt = (value) => money(order.currency, value);
   $("price-budget").parentElement.firstChild.textContent = "Remaining budget \xB7 " + order.currency + " (optional)";
-  if (draft.budget?.trim()) {
-    const limit = units(draft.budget, 9999999);
+  const capped = Boolean(draft.budget?.trim());
+  if (capped || draft.rules.days !== "" || draft.rules.requires.some((v) => v)) {
+    const limit = capped ? units(draft.budget, 9999999) : Number.MAX_SAFE_INTEGER;
     if (limit === null) {
       feedback.append(el("small", "Use 0 to 9,999,999 with up to two decimal places. Budget comparison paused."));
     } else {
-      const { included, plan, balance, over } = budgetPlan(order, items, limit);
-      if (!over) feedback.append(el("strong", fmt(balance) + " remaining"));
+      const { included, plan, balance, over, late, issue } = budgetPlan(order, items, limit, draft.rules);
+      if (issue) feedback.append(el("strong", issue));
+      else if (!over && !late) feedback.append(el("strong", capped ? fmt(balance) + " remaining" : "Within selected limits"));
       else {
-        feedback.append(el("strong", fmt(over) + " over budget"));
+        feedback.append(el("strong", [over ? fmt(over) + " over budget" : "", late ? "Exceeds delivery limit" : ""].filter(Boolean).join(" \xB7 ")));
         if (!included.length) feedback.append(el("small", "No selected change fits with testing. Adjust the scope or budget before sending."));
         else {
           const labels = items.filter((i) => included.includes(i.index)).map((i) => i.label).join(", ");
           const deferred = items.filter((i) => !included.includes(i.index)).map((i) => i.completed && i.label.startsWith("Remove ") ? "Keep " + i.label.slice(7) : "Defer \u201C" + i.label + "\u201D").join("; ");
           feedback.append(
-            el("div", labels + " \xB7 " + fmt(plan.amount) + " \xB7 +" + plan.days + " day" + (plan.days === 1 ? "" : "s") + " \xB7 " + fmt(balance) + " left"),
-            el("small", deferred + ". Prioritizes keeping finished work, then lower costs.")
+            el("div", labels + " \xB7 " + fmt(plan.amount) + " \xB7 +" + plan.days + " day" + (plan.days === 1 ? "" : "s") + (capped ? " \xB7 " + fmt(balance) + " left" : "")),
+            el("small", deferred + ".")
           );
           const use = button("Use this selection", () => {
             if (ledger.pending !== p || p.offer || $("source").value !== result.originalRequest) return;
@@ -3008,6 +3119,7 @@ function renderImpact() {
   const priced = priceSelection();
   if ($("priced-preview")) $("priced-preview").disabled = !priced || stale;
   $("approve-reply").disabled = !selected.length || Boolean(waiting) || !priced;
+  if ($("tour-apply")) $("tour-apply").disabled = $("approve-reply").disabled;
   const questionsOnly = selected.length > 0 && selected.every((change) => change.after.status !== "CONFIRMED");
   $("approve-reply").textContent = ledger.pending.response ? "Apply client approvals (" + selected.length + ")" : questionsOnly ? "Save for clarification" : skipped ? "Approve selected (" + selected.length + ")" : "Approve revision";
   $("reject-reply").textContent = ledger.pending.response ? "Record without changing scope" : "Reject revision";
@@ -3168,7 +3280,9 @@ clientLaunch.onclick = (event) => {
   }
   try {
     if (!pending.offer) prepareOffer(pending);
-    clientLaunch.href = toolsPanel.querySelector("a").href;
+    const target = new URL(toolsPanel.querySelector("a").href);
+    if (pending.pricing?.sample && launch.get("estimate") === "1" && location.protocol !== "file:") target.searchParams.set("tour", "1");
+    clientLaunch.href = target.href;
     toolsPanel.open = true;
     revealReview();
   } catch (e) {
@@ -3394,6 +3508,7 @@ function showClientTools() {
       updateSource();
       persistDraft();
       toolsPanel.querySelector("summary").focus();
+      if (identity?.demo && pending.pricing?.sample) showStudioSection(pricePanel);
     } catch (e) {
       error.textContent = e.message;
     }
@@ -3436,7 +3551,10 @@ function showClientTools() {
       error.textContent = "Response received from the preview. Select Check response to review the choices.";
       bus.postMessage({ received: true });
       if (!$("workspace-main").hidden) {
-        showStudioSection(toolsPanel);
+        if (identity?.demo && pending.pricing?.sample) {
+          apply.before(error);
+          apply.scrollIntoView({ block: "center" });
+        } else showStudioSection(toolsPanel);
         apply.focus({ preventScroll: true });
       }
     };

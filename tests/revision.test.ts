@@ -1,5 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+test('partial reversals preserve broad commitments and allow a separate new task',()=>{
+  const ledger=createLedger(analyze('Build a website. Include login and online payments.'))
+  for(const text of ["Keep everything we agreed on last Tuesday, except the payment integration. Actually, retain UPI but remove international payments. Add WhatsApp ordering only if we can accommodate it within the existing budget without extending delivery.", "Remove payments. Actually, keep UPI but drop card payments.", "Drop login. Actually, I meant only social login.", "Remove payments except UPI.", "Remove payments. Just international payments, not UPI.", "Replace login with search. Actually, keep login too.", "Keep what we agreed last week except login. Add search."]){
+    const proposal=propose(ledger,analyze(text))
+    const expected=['website','login','online payments']
+    if(text.endsWith('Add search.'))expected.push('search')
+    assert.deepEqual(currentAnalysis(decide(proposal,true)).checklist.map((x:{title:string})=>x.title),expected,text)
+    assert.ok(proposal.pending.changes.some((c:{after:{status:string}})=>c.after.status==='UNCLEAR'))
+  }
+})
 test('late conditions, fallback plans and pauses preserve scope and independent requests',()=>{
   const ledger=createLedger(analyze('Build a website. Include login and online payments.'))
   for(const text of ["We've already paid for checkout, so let's leave that alone. Could we squeeze in WhatsApp ordering instead, provided it doesn't push us past Friday? Otherwise, stick to the original plan.", "Remove login. Only if it fits the budget though.", "Drop login. Otherwise stick to the original plan.", "Remove login and add search so long as we stay under ₹7,000.", "Remove login. Let's sleep on it.", "Remove login. Actually, let's not do that.", "Drop login. Hold off until finance approves.", "Remove login. We already paid for it, so leave it alone.", "Add search. Only if we can ship by Friday. Keep login.", "Remove login and add search assuming it stays under budget."]){

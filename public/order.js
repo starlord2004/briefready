@@ -27,20 +27,53 @@ export function calculate(order,items,votes){
   const date=order.date?new Date(Date.parse(order.date)+days*86400000).toISOString().slice(0,10):'';
   return {hours,amount,days,date,qa,count:accepted.length};
 }
-// Prefer changes that leave completed work intact, then cheaper lines.
-export function budgetPlan(order,items,limit){
+// Enumerate subsets only for small quotes. Never silently drop a prerequisite.
+export function budgetPlan(order,items,limit,{priority=[],requires=[],days=''}={}){
   const full=calculate(order,items);
   if(!Number.isSafeInteger(limit)||limit<0)throw Error('Enter a valid budget.');
-  const ordered=[...items].sort((a,b)=>Number(!!a.completed)-Number(!!b.completed)||a.hours-b.hours||a.index-b.index);
-  let remaining=limit-cost(order.rate,order.qa);
-  const included=[];
-  for(const item of ordered){
-    const price=cost(order.rate,item.hours);
-    if(price<=remaining){included.push(item.index);remaining-=price;}
+  const over=Math.max(0,full.amount-limit);
+  if(items.length>16)return {over,issue:'Select up to 16 changes for comparison.'};
+  if(days!==''&&!/^\d{1,4}$/.test(String(days)))return {over,issue:'Enter a whole number of extra days from 0 to 9999.'};
+  const maxHours=days===''?Infinity:Number(days)*order.capacity;
+  const late=full.hours>maxHours;
+  const lines=items.map(item=>{
+    const dep=requires[item.index];
+    return {item,price:cost(order.rate,item.hours),rank:priority[item.index],
+      dependency:dep==null||dep===''?null:items.findIndex(other=>other.index===Number(dep))};
+  });
+  let required=0;
+  for(const [i,line] of lines.entries()){
+    if(line.rank==='required')required|=1<<i;
+    const seen=new Set();
+    for(let j=i;j!==null;j=lines[j].dependency){
+      if(j<0)return {over,issue:'A prerequisite is deselected. Reselect it or change the dependency.'};
+      if(seen.has(j))return {over,issue:'Circular dependency. Change one of the prerequisites.'};
+      seen.add(j);
+    }
   }
+  let best=null;
+  for(let mask=1;mask<1<<lines.length;mask++){
+    if((mask&required)!==required)continue;
+    let amount=cost(order.rate,order.qa),hours=order.qa,high=0,fresh=0,count=0,valid=true;
+    for(let i=0;i<lines.length;i++){
+      if(!(mask&(1<<i)))continue;
+      const {item,price,rank,dependency}=lines[i];
+      if(dependency!==null&&!(mask&(1<<dependency))){valid=false;break;}
+      amount+=price;hours+=item.hours;
+      if(amount>limit||hours>maxHours){valid=false;break;}
+      if(rank==='high')high++;
+      if(!item.completed)fresh++;
+      count++;
+    }
+    if(!valid)continue;
+    const score=[high,fresh,count,-amount,-hours];
+    const diff=best?score.findIndex((v,i)=>v!==best.score[i]):-1;
+    if(!best||(diff>=0&&score[diff]>best.score[diff]))best={score,mask};
+  }
+  const included=items.filter((_,i)=>best?.mask&(1<<i)).map(item=>item.index);
   const votes=items.map(item=>included.includes(item.index)?'Approve':'Decline');
   const plan=calculate(order,items,votes);
-  return {included,plan,balance:limit-plan.amount,over:Math.max(0,full.amount-limit)};
+  return {included,plan,balance:limit-plan.amount,over,late,issue:!best&&required?'Required work cannot fit. Adjust the limits or priorities.':''};
 }
 export function totals(order,items,votes){
   const t=calculate(order,items,votes);

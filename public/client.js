@@ -35,6 +35,10 @@ function open(offer){
     code.oninput=()=>code.setCustomValidity('');
   }
   const token=location.hash.split('&preview=')[1];
+  const tour=token && new URLSearchParams(location.search).get('tour')==='1' && offer.order && !offer.codeHash;
+  if(tour){
+    status('2 / 3 · Client review. Choose a decision for each item, enter initials and confirm the total. Then prepare and return your response.');
+  }
   let cancelLive;
   if(location.protocol!=='file:' && window.isSecureContext && window.RTCPeerConnection){
     const send=node('button','Send live');
@@ -63,6 +67,10 @@ function open(offer){
     const hint=$('client-result').querySelector('p');
     hint.textContent='Send the response to the original tab in this browser, or copy it for another device.';
     $('copy-response').before(send);
+    if(tour){
+      hint.textContent='Return your choices to the workspace. You will confirm the order there.';
+      $('client-result').querySelector('h2').after(send);
+    }
     let timer;
     send.onclick=()=>{
       clearTimeout(timer);

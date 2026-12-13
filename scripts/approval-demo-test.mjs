@@ -73,7 +73,30 @@ try{
     assert.match(await page.locator('#checklist').innerText(),/payments[\s\S]*newsletter/i);
     assert.match(await page.locator('#revision-history').innerText(),/Sample reviewer/);
     assert.deepEqual(errors,[]);
-    await client.close();await page.close();
+    await client.close();
+    await page.goto(start);
+    await press(page.locator('#estimate-demo'));
+    await press(page.locator('#use-budget'));
+    assert.match(await page.innerText('#budget-feedback'),/1,000 remaining/);
+    const [tour]=await Promise.all([page.waitForEvent('popup'),press(page.locator('#priced-preview'))]);
+    tour.on('pageerror',err=>errors.push(err.message));
+    await tour.locator('fieldset').first().waitFor();
+    assert.equal(await tour.locator('fieldset').count(),1);
+    assert.match(await tour.innerText('#client-status'),/Client review/);
+    assert.doesNotMatch(await tour.innerText('body'),/7,000|7000|remaining budget/i);
+    await press(tour.getByLabel('Approve',{exact:true}));
+    await tour.fill('#reviewer','QA');
+    await tour.check('#confirm-decisions');
+    await press(tour.locator('#finish-review'));
+    await press(tour.getByText('Return to workspace tab',{exact:true}));
+    await tour.getByText(/Response received/).waitFor();
+    await page.bringToFront();
+    await press(page.getByText('Check response',{exact:true}));
+    await press(page.locator('#tour-apply'));
+    assert.match(await page.innerText('#checklist'),/payments[\s\S]*newsletter/i);
+    assert.match(await page.textContent('#revision-history'),/6,000/);
+    assert.deepEqual(errors,[]);
+    await tour.close();await page.close();
     console.log(width,'homepage → client decisions → tab return → manual approval passed');
   }
 }finally{await browser.close();server.closeAllConnections();server.close();}

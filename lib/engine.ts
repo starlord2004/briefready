@@ -68,7 +68,8 @@ function* clauses(source:string) {
     const text=sentence[0]
     const next=sentences[i+1]
     // A qualification sent as a second sentence gates the preceding instruction.
-    const qualifier=next?.[0].trim().match(/^(?:(?:but |and )?(?:only if|only when|provided|as long as|so long as|unless|hold off until|wait until) .+|otherwise,? (?:stick to|keep|go with) (?:the |our )?(?:original|current) (?:plan|scope|brief)|(?:actually,? )?let['’]s (?:sleep on it|not do that)|we(?:['’]ve)? already paid for (?:it|that),? so (?:let['’]s )?leave (?:it|that) alone)$/i)
+    const refinement=next?.[0].trim().match(/^(?:(?:actually|sorry|wait|correction)[,:]?\s+)?(?:(?:i meant |we meant )?(?:only|just) .+|(?:keep|retain) .+? (?:too|as well|also)|(?:keep|retain) (?:upi|card payments?|international payments?) (?:but|and) (?:drop|remove) .+)$/i)
+    const qualifier=refinement??next?.[0].trim().match(/^(?:(?:but |and )?(?:only if|only when|provided|as long as|so long as|unless|hold off until|wait until) .+|otherwise,? (?:stick to|keep|go with) (?:the |our )?(?:original|current) (?:plan|scope|brief)|(?:actually,? )?let['’]s (?:sleep on it|not do that)|we(?:['’]ve)? already paid for (?:it|that),? so (?:let['’]s )?leave (?:it|that) alone)$/i)
     const correction=qualifier??next?.[0].trim().match(/^(?:(?:actually|sorry|wait|no|correction|on second thought)[,:]?\s+)?(?:hold (?:on|off on (?:that|it))|(?:can|could|should) we (?:keep|leave) (?:it|them)(?: (?:in|as is|alone|after all))?\??|(?:i|we) (?:need|have) to (?:check|confirm)(?: (?:with|it with) (?:the |my |our )?[\w -]+)?|i meant [\w -]+? instead|scratch that|never ?mind|cancel that|(?:ignore|disregard|forget) (?:that|(?:my|the) (?:last|previous) (?:message|instruction|request))|that was a mistake|(?:do not|don['’]t) touch (?:it|them)|i meant (?:remove|drop|add|keep|include) [\w -]+|leave (?:it|everything|them) (?:in|as is|as it is|as they are|alone|unchanged)|keep (?:it|both|them(?: both)?)(?: after all)?|(?:do not|don['’]t) (?:do that|remove (?:it|them)|drop (?:it|them))|we (?:still )?need (?:it|them) after all|let me check(?: with (?:my|the) team)?(?: first)?|make that [\w -]+?)(?:$|(?:,\s*|\s+(?:and|but)\s+)((?:please )?(?:add|include|keep|remove|drop) .+)$)/i)
     if(next && correction){
       const base=sentence.index!+text.indexOf(text.trim())
@@ -243,6 +244,11 @@ function extract(source:string):Requirement[] {
         'The client appears to have withdrawn this instruction. Keep the current scope until they confirm.')
       item.impact='CRITICAL'
       item.question='Did you withdraw “'+withdrawn+'”, or should we apply it?'
+      if(/\b(?:only|just|upi|too|as well)\b/i.test(clause)){
+        item.explanation='The follow-up may narrow the original instruction. Confirm the affected part first.'
+        item.verificationNotes=[item.explanation]
+        item.question='Which part of “'+withdrawn+'” should change, and what should stay?'
+      }
       if(conditional.test(clause)||/\b(?:otherwise|only when|hold off until|wait until)\b/i.test(clause)){
         item.explanation='The change depends on a condition. Keep the current scope until the client confirms.'
         item.verificationNotes=[item.explanation]
@@ -259,6 +265,16 @@ function extract(source:string):Requirement[] {
     if(/^(?:keep everything else except )?(?:what we discussed|the changes we discussed)\b/i.test(clause)){
       add(clause,0,'Project scope','UNCLEAR','UNSPECIFIED','The referenced conversation is missing from this message.')
       items[items.length-1]!.question='Which exact items from the earlier conversation should change?'
+      continue
+    }
+    if(/\b(?:agreed (?:on )?(?:last|yesterday|earlier)|as discussed (?:last|yesterday|earlier))\b/i.test(clause)){
+      add(clause,0,'Project scope','UNCLEAR','UNSPECIFIED','The referenced agreement needs an explicit list of changes.')
+      items[items.length-1]!.question='Which parts of the earlier agreement should stay, and which should change?'
+      continue
+    }
+    if(/\b(?:UPI|international payments?|domestic payments?)\b/i.test(clause) && /\b(?:remove|drop|keep|retain|except)\b/i.test(clause)){
+      add(clause,0,'Functional requirements','UNCLEAR','UNSPECIFIED','This concerns a payment method, not necessarily the whole checkout.')
+      items[items.length-1]!.question='Which payment methods should remain available, and which should be removed?'
       continue
     }
     const direct=directChanges(clause,verifyEvidence(source,{quote:clause,start:base,end:base+clause.length}))

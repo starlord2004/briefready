@@ -5,16 +5,16 @@ Team QUANTIX | CodeCrafters India 2026
 Choose Try client approval. Removing a finished checkout takes three hours, signup takes four and shared testing takes two. At INR 1,000 per hour, the sample order exceeds the budget by INR 2,000.
 
 ## Keep checkout and quote signup
-Choose Use this selection. The estimate leaves INR 1,000. BriefReady favors keeping completed work, then cheaper items. Restore the previous selection to compare, or choose Review as client and approve signup.
+Choose Use this selection. The estimate leaves INR 1,000. Choose Review as client and approve signup. The 60-second walkthrough is a suggested pace.
 
 ## Return a client decision
-Enter initials, confirm and choose Prepare response, then Return to workspace tab. Switch back, choose Check response and Apply client approvals. Payments stay on the checklist and newsletter signup is added. Refresh resets the demo.
+Enter initials, confirm and choose Prepare response, then Return to workspace tab. Switch back, choose Check response and Apply reviewed choices. Payments stay on the checklist and newsletter signup is added. Refresh resets the demo.
 
 ## Review on two devices
 Choose Review on another device, then Receive live. Copy the review link to the second device. After preparing decisions, select Send live. Check the reply on the first device before applying it.
 
-## Try a message of your own
-Paste a message on the homepage and select Build my brief. The message stays out of the URL. Save on this device to keep a copy.
+## Test a different priority
+Before sharing, open Priorities, dependencies & time limit. Set removal to High to see the INR 5,000 alternative. For up to 16 items, the planner checks every subset against required work, prerequisites, cost and extra days.
 
 ## Keep a record
 In revision history, download the recorded order. Print or save it as PDF. Estimates use whole calendar days and do not change the agreed deadline.
@@ -28,7 +28,7 @@ Interactive Decision Leverage shows the dependencies behind open questions. Answ
 ScopeLedger separates additions, removals and modifications. Try "Replace online payments with a newsletter signup." Review each half separately. Clients can request edits with a comment. The owner can preview the comment as a new revision.
 
 ## When the client contradicts themselves
-Start with "Include login." Preview "Remove login. No, keep it." Login stays on the checklist until the client clarifies the conflict.
+Start with "Include login." Preview "Drop login. Actually, I meant only social login." BriefReady keeps login and asks which part should change. A missing earlier agreement also needs clarification.
 
 ## Checking the impact before approval
 Preview removal of a completed task. The draft asks how to handle finished work. Try “Login hata do aur search add karo” as a mixed-language request.
@@ -49,7 +49,7 @@ The public GitHub Pages site runs locally in the browser. Codex assisted with im
 The ledger derives current scope from approved revisions. Client links carry a readable snapshot in the URL fragment. Standard replies are unverified. Choose Require a review code before creating a link and send the code separately. HMAC-SHA-256 checks the proposal and decisions against the shared code. Either holder can reply. Names remain self-reported. Optional live return uses PeerJS signaling and a WebRTC data channel with AES-GCM. Live return needs both browsers online. The optional ntfy.sh inbox temporarily stores encrypted replies and sees network metadata.
 
 ## Verified on December 13, 2026
-All 69 automated tests passed, including 28 revision tests. Two Chrome processes exchanged live replies. A separate test recovered an encrypted reply with the owner closed. Separate physical networks remain untested. Tests covered price tampering, partial approvals, rounding, leap days, wrong codes and recovery. Budget tests covered exact limits, shared testing and undo. Later conditions such as "Only if it fits the budget" hold the earlier request for review. The demo opened at the top across six viewport sizes.
+All 72 automated tests passed, including 29 revision tests. Two Chrome processes exchanged live replies. A separate test recovered an encrypted reply with the owner closed. Separate physical networks remain untested. Tests covered price tampering, partial approvals, rounding, leap days, wrong codes and recovery. Budget tests covered exact limits, shared testing and undo. Later conditions such as "Only if it fits the budget" hold the earlier request for review. The demo opened at the top across six viewport sizes.
 
 Homepage tests covered invalid input, recovery after refresh and choices carried from the walkthrough. Profile tests covered both demo sign-in paths, wrong passwords, isolated encrypted saves and reopening. The offline suite matched the server brief with zero HTTP requests. Type checking, linting and production builds passed.
 

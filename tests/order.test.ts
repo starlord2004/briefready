@@ -4,6 +4,23 @@ import assert from 'node:assert/strict'
 import {units,calculate,orderText,budgetPlan} from '../public/order.js'
 const order={currency:'INR',rate:100000,qa:200,capacity:800,date:'2028-02-28',number:'CO-123456789ABC'}
 const items=[{index:0,quote:'Remove payments',label:'Remove payments',hours:300},{index:1,quote:'Add search',label:'Add search',hours:400}]
+test('priority optimization respects prerequisites, daily capacity and hard requirements',()=>{
+  const choices=[{...items[0]!,completed:true},items[1]!]
+  assert.deepEqual(budgetPlan(order,choices,700000,{priority:['high']}).included,[0])
+  assert.deepEqual(budgetPlan(order,choices,900000,{days:'1'}).included,[1])
+  assert.deepEqual(budgetPlan(order,choices,700000,{requires:['','0']}).included,[0])
+  assert.match(budgetPlan(order,choices,700000,{priority:['','required'],requires:['','0']}).issue,/Required/)
+  assert.match(budgetPlan(order,choices,700000,{requires:['1','0']}).issue,/Circular/)
+  assert.match(budgetPlan(order,[choices[1]],700000,{requires:['','0']}).issue,/deselected/)
+  assert.match(budgetPlan(order,choices,700000,{days:'1.5'}).issue,/whole number/)
+  assert.equal(budgetPlan(order,choices,900000,{days:'0'}).plan.count,0)
+})
+test('compares combinations instead of taking a single expensive high priority change',()=>{
+  const options=[700,300,300].map((hours,index)=>({...items[0],index,hours}))
+  assert.deepEqual(budgetPlan(order,options,900000,{priority:['high','high','high']}).included,[1,2])
+  const large=Array.from({length:17},(_,index)=>({...items[0],index}))
+  assert.match(budgetPlan(order,large,900000).issue,/16/)
+})
 test('budget protects completed work and charges shared testing only once',()=>{
   const choices=[{...items[0]!,completed:true},items[1]!]
   const result=budgetPlan(order,choices,700000)
