@@ -1,9 +1,22 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 // @ts-expect-error Shared browser module
-import {units,calculate,orderText} from '../public/order.js'
+import {units,calculate,orderText,budgetPlan} from '../public/order.js'
 const order={currency:'INR',rate:100000,qa:200,capacity:800,date:'2028-02-28',number:'CO-123456789ABC'}
 const items=[{index:0,quote:'Remove payments',label:'Remove payments',hours:300},{index:1,quote:'Add search',label:'Add search',hours:400}]
+test('budget protects completed work and charges shared testing only once',()=>{
+  const choices=[{...items[0]!,completed:true},items[1]!]
+  const result=budgetPlan(order,choices,700000)
+  assert.deepEqual(result.included,[1])
+  assert.equal(result.over,200000)
+  assert.equal(result.balance,100000)
+  assert.equal(result.plan.days,1)
+  assert.equal(budgetPlan(order,choices,900000).balance,0)
+  assert.deepEqual(budgetPlan(order,choices,499999).included,[])
+  assert.equal(budgetPlan(order,choices,0).plan.qa,0)
+  assert.equal(budgetPlan({...order,rate:0},choices,0).plan.count,2)
+  assert.throws(()=>budgetPlan(order,choices,-1))
+})
 test('two changes share one testing allowance and roll over leap days',()=>{
   assert.deepEqual(calculate(order,items),{amount:900000,hours:900,days:2,date:'2028-03-01',qa:200,count:2})
   assert.deepEqual(calculate(order,items,['Decline','Approve']),{amount:600000,hours:600,days:1,date:'2028-02-29',qa:200,count:1})

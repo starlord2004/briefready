@@ -500,6 +500,10 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
 #client-items blockquote{margin:12px 0;border-left:2px solid #c18d5a;padding-left:12px;font-family:Georgia,serif;overflow-wrap:anywhere}
 @container (max-width:300px){#scope-price .price-grid{grid-template-columns:1fr}}
 #scope-price{scroll-margin-top:82px}
+#budget-panel{margin:12px 0;padding:0 12px 10px;border:1px solid #bdcfc4;border-radius:8px;overflow-wrap:anywhere}
+#budget-feedback strong{display:block;color:#174c3f;font-size:1.05rem}
+#budget-feedback small{display:block;margin:4px 0}
+#budget-feedback button{font-size:14px;min-height:42px}
 #scope-price>small{display:block;margin:6px 0 10px}
 #scope-price #priced-preview{display:block;background:#134a40;color:white;border-color:#134a40;padding:12px 20px;width:100%}
 #scope-price #priced-preview:hover{background:#216854}
@@ -994,7 +998,7 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
   var unsafeContext = /\b(?:ignore|disregard|pretend|system prompt|instructions?|hypothetical|example|previously|formerly|used to|instead of|rather than|except|unless|whether|either|or|avoid|reject|never|without|don't|doesn't|won't|can't|cannot|not|isn't|aren't|no longer)\b|[<>“”"]/i;
   var imperative = /^(?:(?:hi|hello|please)[, !]+)*(?:(?:we|i)\s+(?:need|want|require)(?:\s+(?:you\s+)?to)?\s+)?(?:build|create|design|implement|include|add|develop|deliver|make|provide|enable|support|set up)\s+|^(?:we|i)\s+(?:need|want|require)\s+/i;
   var optional = /\b(?:maybe|may|might|could|optional|possibly|consider|nice[- ]to[- ]have|would like|thinking about)\b/i;
-  var conditional = /\b(?:if|unless|provided|depending|subject to|when possible|assuming|as long as|only after|pending (?:client |team |final )?approval|once approved|(?:once|after|until) (?:the )?(?:finance|client|team|owner|manager|legal|we|they|you) (?:signs? off|approves?|confirms?|agrees?|gives? (?:the )?go.ahead)|budget permitting)\b/i;
+  var conditional = /\b(?:if|unless|provided|depending|subject to|when possible|assuming|as long as|so long as|only after|pending (?:client |team |final )?approval|once approved|(?:once|after|until) (?:the )?(?:finance|client|team|owner|manager|legal|we|they|you) (?:signs? off|approves?|confirms?|agrees?|gives? (?:the )?go.ahead)|budget permitting)\b/i;
   var preference = /\b(?:prefer|ideally|preferably|wish)\b/i;
   var fingerprint = (s) => createHash("sha256").update(s).digest("hex").slice(0, 16);
   function* clauses(source) {
@@ -1004,7 +1008,8 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
       const sentence = sentences[i];
       const text = sentence[0];
       const next = sentences[i + 1];
-      const correction = next?.[0].trim().match(/^(?:(?:actually|sorry|wait|no|correction|on second thought)[,:]?\s+)?(?:hold (?:on|off on (?:that|it))|(?:can|could|should) we (?:keep|leave) (?:it|them)(?: (?:in|as is|alone|after all))?\??|(?:i|we) (?:need|have) to (?:check|confirm)(?: (?:with|it with) (?:the |my |our )?[\w -]+)?|i meant [\w -]+? instead|scratch that|never ?mind|cancel that|(?:ignore|disregard|forget) (?:that|(?:my|the) (?:last|previous) (?:message|instruction|request))|that was a mistake|(?:do not|don['’]t) touch (?:it|them)|i meant (?:remove|drop|add|keep|include) [\w -]+|leave (?:it|everything|them) (?:in|as is|as it is|as they are|alone|unchanged)|keep (?:it|both|them(?: both)?)(?: after all)?|(?:do not|don['’]t) (?:do that|remove (?:it|them)|drop (?:it|them))|we (?:still )?need (?:it|them) after all|let me check(?: with (?:my|the) team)?(?: first)?|make that [\w -]+?)(?:$|(?:,\s*|\s+(?:and|but)\s+)((?:please )?(?:add|include|keep|remove|drop) .+)$)/i);
+      const qualifier = next?.[0].trim().match(/^(?:(?:but |and )?(?:only if|only when|provided|as long as|so long as|unless|hold off until|wait until) .+|otherwise,? (?:stick to|keep|go with) (?:the |our )?(?:original|current) (?:plan|scope|brief)|(?:actually,? )?let['’]s (?:sleep on it|not do that)|we(?:['’]ve)? already paid for (?:it|that),? so (?:let['’]s )?leave (?:it|that) alone)$/i);
+      const correction = qualifier ?? next?.[0].trim().match(/^(?:(?:actually|sorry|wait|no|correction|on second thought)[,:]?\s+)?(?:hold (?:on|off on (?:that|it))|(?:can|could|should) we (?:keep|leave) (?:it|them)(?: (?:in|as is|alone|after all))?\??|(?:i|we) (?:need|have) to (?:check|confirm)(?: (?:with|it with) (?:the |my |our )?[\w -]+)?|i meant [\w -]+? instead|scratch that|never ?mind|cancel that|(?:ignore|disregard|forget) (?:that|(?:my|the) (?:last|previous) (?:message|instruction|request))|that was a mistake|(?:do not|don['’]t) touch (?:it|them)|i meant (?:remove|drop|add|keep|include) [\w -]+|leave (?:it|everything|them) (?:in|as is|as it is|as they are|alone|unchanged)|keep (?:it|both|them(?: both)?)(?: after all)?|(?:do not|don['’]t) (?:do that|remove (?:it|them)|drop (?:it|them))|we (?:still )?need (?:it|them) after all|let me check(?: with (?:my|the) team)?(?: first)?|make that [\w -]+?)(?:$|(?:,\s*|\s+(?:and|but)\s+)((?:please )?(?:add|include|keep|remove|drop) .+)$)/i);
       if (next && correction) {
         const base = sentence.index + text.indexOf(text.trim());
         const followUp = correction[1];
@@ -1164,6 +1169,11 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
         );
         item.impact = "CRITICAL";
         item.question = "Did you withdraw \u201C" + withdrawn + "\u201D, or should we apply it?";
+        if (conditional.test(clause) || /\b(?:otherwise|only when|hold off until|wait until)\b/i.test(clause)) {
+          item.explanation = "The change depends on a condition. Keep the current scope until the client confirms.";
+          item.verificationNotes = [item.explanation];
+          item.question = "Has the condition for \u201C" + withdrawn + "\u201D been met, or should we keep the current scope?";
+        }
         items.push(item);
         continue;
       }
@@ -1716,6 +1726,23 @@ function calculate(order, items, votes) {
   const days = Math.ceil(hours / order.capacity);
   const date = order.date ? new Date(Date.parse(order.date) + days * 864e5).toISOString().slice(0, 10) : "";
   return { hours, amount, days, date, qa, count: accepted.length };
+}
+function budgetPlan(order, items, limit) {
+  const full = calculate(order, items);
+  if (!Number.isSafeInteger(limit) || limit < 0) throw Error("Enter a valid budget.");
+  const ordered = [...items].sort((a, b) => Number(!!a.completed) - Number(!!b.completed) || a.hours - b.hours || a.index - b.index);
+  let remaining = limit - cost(order.rate, order.qa);
+  const included = [];
+  for (const item of ordered) {
+    const price = cost(order.rate, item.hours);
+    if (price <= remaining) {
+      included.push(item.index);
+      remaining -= price;
+    }
+  }
+  const votes = items.map((item) => included.includes(item.index) ? "Approve" : "Decline");
+  const plan = calculate(order, items, votes);
+  return { included, plan, balance: limit - plan.amount, over: Math.max(0, full.amount - limit) };
 }
 function totals(order, items, votes) {
   const t = calculate(order, items, votes);
@@ -2748,6 +2775,7 @@ function startPricing(sample = false) {
   if (!p || p.offer) return;
   p.pricing = {
     sample,
+    budget: sample ? "7000" : "",
     number: orderNumber(),
     project: sample ? "Bakery website" : result.projectTitle.slice(0, 100),
     currency: "INR",
@@ -2807,11 +2835,26 @@ function renderPrices() {
       control.oninput = () => {
         if (index === void 0) draft[key] = control.value;
         else draft.hours[index] = control.value;
+        if (key === "currency") {
+          draft.budget = "";
+          $("price-budget").value = "";
+        }
         renderImpact();
+        persistDraft();
       };
       label.append(control);
       parent.append(label);
     };
+    const budget = el("div");
+    budget.id = "budget-panel";
+    field(budget, "Remaining budget (optional)", "budget");
+    $("order-total").after(budget);
+    $("price-budget").value = draft.budget ?? "";
+    $("price-budget").placeholder = "No limit set";
+    const feedback = el("div");
+    feedback.id = "budget-feedback";
+    feedback.setAttribute("role", "status");
+    budget.append(feedback);
     field(pricePanel, "Project on the order", "project");
     field(grid, "Currency", "currency");
     field(grid, "Hourly rate", "rate");
@@ -2839,12 +2882,65 @@ function renderPrices() {
     persistDraft();
   }));
 }
+function showBudget(p, offer) {
+  const draft = p.pricing, feedback = $("budget-feedback");
+  if (!feedback || p.offer) return;
+  const { order, items } = offer;
+  const fmt = (value) => money(order.currency, value);
+  $("price-budget").parentElement.firstChild.textContent = "Remaining budget \xB7 " + order.currency + " (optional)";
+  if (draft.budget?.trim()) {
+    const limit = units(draft.budget, 9999999);
+    if (limit === null) {
+      feedback.append(el("small", "Use 0 to 9,999,999 with up to two decimal places. Budget comparison paused."));
+    } else {
+      const { included, plan, balance, over } = budgetPlan(order, items, limit);
+      if (!over) feedback.append(el("strong", fmt(balance) + " remaining"));
+      else {
+        feedback.append(el("strong", fmt(over) + " over budget"));
+        if (!included.length) feedback.append(el("small", "No selected change fits with testing. Adjust the scope or budget before sending."));
+        else {
+          const labels = items.filter((i) => included.includes(i.index)).map((i) => i.label).join(", ");
+          const deferred = items.filter((i) => !included.includes(i.index)).map((i) => i.completed && i.label.startsWith("Remove ") ? "Keep " + i.label.slice(7) : "Defer \u201C" + i.label + "\u201D").join("; ");
+          feedback.append(
+            el("div", labels + " \xB7 " + fmt(plan.amount) + " \xB7 +" + plan.days + " day" + (plan.days === 1 ? "" : "s") + " \xB7 " + fmt(balance) + " left"),
+            el("small", deferred + ". Prioritizes keeping finished work, then lower costs.")
+          );
+          const use = button("Use this selection", () => {
+            if (ledger.pending !== p || p.offer || $("source").value !== result.originalRequest) return;
+            draft.restore = items.map((i) => i.index);
+            p.changes.forEach((c, i) => {
+              c.declined = !included.includes(i);
+            });
+            renderRevision();
+            persistDraft();
+            showStudioSection(pricePanel);
+          });
+          use.id = "use-budget";
+          feedback.append(use);
+        }
+      }
+    }
+  }
+  if (Array.isArray(draft.restore)) feedback.append(button("Restore previous selection", () => {
+    if (p.offer || ledger.pending !== p) return;
+    p.changes.forEach((c, i) => {
+      c.declined = !draft.restore.includes(i);
+    });
+    delete draft.restore;
+    renderRevision();
+    persistDraft();
+    showStudioSection(pricePanel);
+  }));
+  const guide = $("priced-preview")?.nextElementSibling;
+  if (guide && items.length === 1) guide.textContent = location.protocol === "file:" ? "Review the selected change, download the response JSON and load it here." : "Review the selected change in the new tab, then return the response here.";
+}
 function priceSelection() {
   const p = ledger.pending;
   const output = $("order-total");
   if (!p.pricing || !output) return true;
   const actions = $("order-actions");
   actions.replaceChildren();
+  $("budget-feedback")?.replaceChildren();
   output.replaceChildren();
   try {
     const offer = p.offer ?? offerContents();
@@ -2858,6 +2954,7 @@ function priceSelection() {
       if (!votes || votes[i] === "Approve") output.append(el("div", item.label + " \xB7 " + linePrice(offer.order, item.hours)));
     });
     if (t.qa) output.append(el("div", "Testing \xB7 " + linePrice(offer.order, t.qa)));
+    showBudget(p, offer);
     const status = votes ? "Client response \xB7 pending owner review" : "Proposed \xB7 pending approval";
     actions.append(
       button("Download change order", () => downloadOrder(offer, votes, status, p.response)),
@@ -3350,6 +3447,7 @@ function renderRevision() {
     box.checked = !change.declined;
     box.onchange = () => {
       change.declined = !box.checked;
+      if (pending.pricing) delete pending.pricing.restore;
       renderPrices();
       if (pending.pricing) showClientTools();
       renderImpact();

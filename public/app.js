@@ -1,5 +1,5 @@
 import {createLedger, downstreamTitles, propose, decide, currentAnalysis} from './revision.js';
-import {units,calculate,totals,orderText,downloadOrder,linePrice} from './order.js';
+import {money,budgetPlan,units,calculate,totals,orderText,downloadOrder,linePrice} from './order.js';
 import {reviewLink,readResponse,summaryText,authenticate,codeHash,freshCode,liveReturn,openReply,inbox} from './handoff.js';
 let stopLive;
 window.addEventListener('pagehide',()=>stopLive?.());
@@ -679,7 +679,7 @@ const orderNumber=()=>'CO-'+freshCode().slice(0,12).toUpperCase();
 function startPricing(sample=false){
   const p=ledger.pending;
   if(!p||p.offer)return;
-  p.pricing={sample,number:orderNumber(),project:sample?'Bakery website':result.projectTitle.slice(0,100),currency:'INR',rate:sample?'1000':'',capacity:'8',date:'',qa:sample?'2':'0',
+  p.pricing={sample,budget:sample?'7000':'',number:orderNumber(),project:sample?'Bakery website':result.projectTitle.slice(0,100),currency:'INR',rate:sample?'1000':'',capacity:'8',date:'',qa:sample?'2':'0',
     hours:p.changes.map((_,i)=>sample?(i?'4':'3'):'')};
   renderRevision();persistDraft();
 }
@@ -718,10 +718,17 @@ function renderPrices(){
       control.value=index===undefined?draft[key]:draft.hours[index];
       control.oninput=()=>{
         if(index===undefined)draft[key]=control.value;else draft.hours[index]=control.value;
-        renderImpact();
+        if(key==='currency'){draft.budget='';$('price-budget').value='';}
+        renderImpact();persistDraft();
       };
       label.append(control);parent.append(label);
     };
+    const budget=el('div');budget.id='budget-panel';
+    field(budget,'Remaining budget (optional)','budget');
+    $('order-total').after(budget);
+    $('price-budget').value=draft.budget??'';
+    $('price-budget').placeholder='No limit set';
+    const feedback=el('div');feedback.id='budget-feedback';feedback.setAttribute('role','status');budget.append(feedback);
     field(pricePanel,'Project on the order','project');
     field(grid,'Currency','currency');field(grid,'Hourly rate','rate');
     pricePanel.append(grid);
@@ -742,12 +749,53 @@ function renderPrices(){
   pricePanel.append(actions);
   if(!p.offer)pricePanel.append(button('Remove estimate',()=>{delete p.pricing;renderRevision();persistDraft();}));
 }
+function showBudget(p,offer){
+  const draft=p.pricing, feedback=$('budget-feedback');
+  if(!feedback || p.offer)return;
+  const {order,items}=offer;
+  const fmt=value=>money(order.currency,value);
+  $('price-budget').parentElement.firstChild.textContent='Remaining budget · '+order.currency+' (optional)';
+  if(draft.budget?.trim()){
+    const limit=units(draft.budget,9999999);
+    if(limit===null){
+      feedback.append(el('small','Use 0 to 9,999,999 with up to two decimal places. Budget comparison paused.'));
+    }else{
+      const {included,plan,balance,over}=budgetPlan(order,items,limit);
+      if(!over)feedback.append(el('strong',fmt(balance)+' remaining'));
+      else{
+        feedback.append(el('strong',fmt(over)+' over budget'));
+        if(!included.length)feedback.append(el('small','No selected change fits with testing. Adjust the scope or budget before sending.'));
+        else{
+          const labels=items.filter(i=>included.includes(i.index)).map(i=>i.label).join(', ');
+          const deferred=items.filter(i=>!included.includes(i.index)).map(i=>i.completed && i.label.startsWith('Remove ')?'Keep '+i.label.slice(7):'Defer “'+i.label+'”').join('; ');
+          feedback.append(el('div',labels+' · '+fmt(plan.amount)+' · +'+plan.days+' day'+(plan.days===1?'':'s')+' · '+fmt(balance)+' left'),
+            el('small',deferred+'. Prioritizes keeping finished work, then lower costs.'));
+          const use=button('Use this selection',()=>{
+            if(ledger.pending!==p||p.offer||$('source').value!==result.originalRequest)return;
+            draft.restore=items.map(i=>i.index);
+            p.changes.forEach((c,i)=>{c.declined=!included.includes(i);});
+            renderRevision();persistDraft();showStudioSection(pricePanel);
+          });
+          use.id='use-budget';feedback.append(use);
+        }
+      }
+    }
+  }
+  if(Array.isArray(draft.restore))feedback.append(button('Restore previous selection',()=>{
+    if(p.offer||ledger.pending!==p)return;
+    p.changes.forEach((c,i)=>{c.declined=!draft.restore.includes(i);});
+    delete draft.restore;renderRevision();persistDraft();showStudioSection(pricePanel);
+  }));
+  const guide=$('priced-preview')?.nextElementSibling;
+  if(guide && items.length===1)guide.textContent=location.protocol==='file:'?'Review the selected change, download the response JSON and load it here.':'Review the selected change in the new tab, then return the response here.';
+}
 function priceSelection(){
   const p=ledger.pending;
   const output=$('order-total');
   if(!p.pricing||!output)return true;
   const actions=$('order-actions');
   actions.replaceChildren();
+  $('budget-feedback')?.replaceChildren();
   output.replaceChildren();
   try{
     const offer=p.offer??offerContents();
@@ -759,6 +807,7 @@ function priceSelection(){
       if(!votes||votes[i]==='Approve')output.append(el('div',item.label+' · '+linePrice(offer.order,item.hours)));
     });
     if(t.qa)output.append(el('div','Testing · '+linePrice(offer.order,t.qa)));
+    showBudget(p,offer);
     const status=votes?'Client response · pending owner review':'Proposed · pending approval';
     actions.append(button('Download change order',()=>downloadOrder(offer,votes,status,p.response)),
       button('Copy change order',()=>copy(orderText(offer,votes,status,p.response))));
@@ -1154,6 +1203,7 @@ function renderRevision() {
     box.checked = !change.declined;
     box.onchange = () => {
       change.declined = !box.checked;
+      if(pending.pricing)delete pending.pricing.restore;
       renderPrices();
       if(pending.pricing)showClientTools();
       renderImpact();

@@ -27,6 +27,21 @@ export function calculate(order,items,votes){
   const date=order.date?new Date(Date.parse(order.date)+days*86400000).toISOString().slice(0,10):'';
   return {hours,amount,days,date,qa,count:accepted.length};
 }
+// Prefer changes that leave completed work intact, then cheaper lines.
+export function budgetPlan(order,items,limit){
+  const full=calculate(order,items);
+  if(!Number.isSafeInteger(limit)||limit<0)throw Error('Enter a valid budget.');
+  const ordered=[...items].sort((a,b)=>Number(!!a.completed)-Number(!!b.completed)||a.hours-b.hours||a.index-b.index);
+  let remaining=limit-cost(order.rate,order.qa);
+  const included=[];
+  for(const item of ordered){
+    const price=cost(order.rate,item.hours);
+    if(price<=remaining){included.push(item.index);remaining-=price;}
+  }
+  const votes=items.map(item=>included.includes(item.index)?'Approve':'Decline');
+  const plan=calculate(order,items,votes);
+  return {included,plan,balance:limit-plan.amount,over:Math.max(0,full.amount-limit)};
+}
 export function totals(order,items,votes){
   const t=calculate(order,items,votes);
   return money(order.currency,t.amount)+' · '+t.hours/100+' h · +'+t.days+' calendar day'+(t.days===1?'':'s')+
