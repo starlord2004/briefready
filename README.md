@@ -165,6 +165,18 @@ Try **Build a website. Include online payments.** then **Move payments to phase 
 
 The comparison reads the Round 2 engine from commit b962ce7. The source ZIP runs the product but lacks Git history for this comparison. The 50 requests and 20 single-event replies in scripts/review-cases.json are developer-authored regression cases. We tuned rules after observing misses. See [the product report](SUBMISSION.md) for first-pass results, repeat results and independent evaluation gaps.
 
+### Context-aware questions
+
+Run these from a full clone. The first command loads the engine before this ranking change. The second tests the same 16 developer scenarios after tuning. The third checks 10 more examples written after tuning.
+
+    node scripts/context-check.mjs --baseline
+    node scripts/context-check.mjs --check
+    node scripts/context-check.mjs --additional --check
+
+These checks look for the expected question wording in the top three or verify that an excluded or settled topic stays out of the five suggestions. Scores were 4/16 before tuning, 16/16 after, and 10/10 on the additional set. The original category comparison moved from 34/37 to 37/37. These are internal regression tests. They do not measure general accuracy on unseen client conversations.
+
+Questions now use the decisions they affect. Urgent wording raises the date question, subjective design raises the request for a visual reference, and a store raises payment integration unless excluded. Conflicts still take priority. To see approval behavior, ask for an online store, answer the provider question with “Use Razorpay”, then review and approve. Rejection keeps the question open.
+
 For a fresh evaluation, run node scripts/evaluate.mjs path/to/labels.json using the same schema. Record provenance. Each request contains the original text, lower-case expected checklist titles and optionally a critical category. Precision and recall use exact title matching. Unsupported counts excess predictions. Span validity checks all citations on each confirmed record. The top-three metric checks categories, a proxy for independently identified blockers. Each event has an initial message, a reply and one expected operation. Missing or additional operations count as misses. Retention checks the serialized original and source offsets.
 
 ## Independent review protocol

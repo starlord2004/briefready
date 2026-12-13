@@ -24,6 +24,8 @@ export interface Requirement {
   impact: Impact
   question?: string
   deferredSubject?: string
+  downstream?: string[]
+  contextReason?: string
   dependencies: string[]
 }
 export interface Candidate { quote: string; start?: number; end?: number }
@@ -400,24 +402,42 @@ function flagConflicts(items:Requirement[]) {
 }
 
 type Template = [string,string,string,number,string[]]
-function missing(items:Requirement[],type:string):Requirement[] {
+function missing(items:Requirement[],type:string,source:string):Requirement[] {
+  const singlePage=/\b(?:landing page|(?:single|one|1)[ -]page (?:site|website))\b/i.test(source)
+    && !/\b(?:multi[ -]page|(?:[2-9]|\d\d+|two|three|four|five|six|seven|eight|nine|ten)[ -]pages?)\b/i.test(source)
+  const excludedCheckout=items.some(r=>r.status==='CONFIRMED' && r.modality==='NEGATED' && /\b(?:payments?|checkout)\b/i.test(r.title))
+  const needsCheckout=type==='E-commerce platform'||items.some(r=>r.status==='CONFIRMED' && r.modality==='REQUIRED' && /\b(?:online payments?|checkout|shopping cart)\b/i.test(r.title))
+  // A concrete decision in the message takes precedence over routine intake questions.
+  for(const item of items){
+    if(item.status!=='UNCLEAR'||item.impact==='CRITICAL')continue
+    if(item.category==='Timeline' && /^(?:asap|soon|quickly)$/i.test(item.title)){
+      item.contextReason='The client signals urgency. A date determines what can ship and who needs to be available.'
+      item.downstream=['Project scope','Budget','Responsibilities','Deployment']
+    }else if(item.category==='Design' && /website|commerce|design|application/i.test(type)){
+      item.contextReason='The visual brief is subjective. Agree on a reference before estimating revisions.'
+      item.downstream=['Acceptance criteria','Responsibilities','Budget']
+    }
+    if(item.contextReason){item.impact='HIGH';item.question=questionText(item).trim()}
+  }
   const templates:Template[]=[
     ['Deliverables','Deliverable definition','What should the team hand over?',3,['Acceptance criteria','Timeline','Budget']],
     ['Timeline','Delivery deadline','What delivery date should the team plan for?',3,['Budget','Deployment']],
-    ['Budget','Budget limit','What budget range can the team plan around?',2,['Deliverables','Timeline']],
+    ['Budget','Budget limit','What budget range can the team plan around?',singlePage?3:2,singlePage?['Timeline','Responsibilities','Design','Deployment']:['Deliverables','Timeline']],
     ['Acceptance criteria','Acceptance criteria','What checks will you use to approve the finished work?',3,['Deliverables']],
   ]
   if(/website|commerce/i.test(type)) templates.push(
     ['Project scope','Page list','Which pages should the site include?',3,['Responsibilities','Acceptance criteria','Design']],
     ['Responsibilities','Content owner','Who will supply the copy and images?',2,['Timeline','Acceptance criteria']],
     ['Deployment','Hosting responsibility','Who will arrange hosting and publish the site?',2,['Timeline']])
-  if(type==='E-commerce platform') templates.push(['Technical constraints','Payment provider decision','Are payments in scope and, if so, which provider should be used?',2,['Functional requirements','Budget']])
+  if(needsCheckout && !excludedCheckout) templates.push(['Technical constraints','Payment provider decision','Are payments in scope and, if so, which provider should be used?',3,['Functional requirements','Budget','Timeline','Acceptance criteria']])
   return templates.flatMap(([category,title,question,criticality,downstream])=>{
     if(title==='Page list' && items.some(r=>pageList.test(r.title)||websitePageList.test(r.title))) return []
     if(title!=='Page list' && items.some(r=>r.category===category && r.modality!=='NEGATED')) return []
-    if(title==='Payment provider decision' && items.some(r=>r.modality==='NEGATED' && /payment/i.test(r.title))) return []
     const r=requirement(title,category,'MISSING','UNSPECIFIED',[],'Not specified in the original request.')
     r.question=question; r.impact=criticality===3?'HIGH':'MEDIUM'
+    if(singlePage && title==='Page list')r.question='Which sections and primary action should the page include?'
+    if(singlePage && title==='Budget limit')r.contextReason='For a single page, the budget shapes copy, design and launch support.'
+    if(title==='Payment provider decision')r.contextReason='Checkout choices affect integration effort, transaction testing and launch timing.'
     return [{...r, downstream}]
   })
 }
@@ -443,7 +463,7 @@ export function analyze(originalRequest:string,candidates?:Candidate[]) {
   }
   const requirements=merge(sourceItems)
   flagConflicts(requirements)
-  const missingDecisions=missing(requirements,projectType)
+  const missingDecisions=missing(requirements,projectType,originalRequest)
   requirements.push(...missingDecisions)
   const unresolved=requirements.filter(r=>r.status!=='CONFIRMED')
   const exclusions=requirements.filter(r=>r.status==='CONFIRMED' && r.modality==='NEGATED')
@@ -457,8 +477,8 @@ export function analyze(originalRequest:string,candidates?:Candidate[]) {
     const dependencyImpact=Math.min(3,dependents.length)
     const criticality=r.impact==='CRITICAL'||r.impact==='HIGH'?3:2
     // An explicit conflict must be resolved before downstream estimates can rely on it.
-    const priority=(r.impact==='CRITICAL'?18:0)+3*criticality+2*dependencyImpact+(r.impact==='CRITICAL'?3:r.status==='MISSING'?2:1)
-    return {id:'q-'+r.id,question:questionText(r).trim(),category:r.category,reason:r.impact==='CRITICAL'?r.explanation:dependents.length?`Informs ${[...new Set(dependents.map(x=>x.category.toLowerCase()))].join(', ')}.`:r.explanation,
+    const priority=(r.impact==='CRITICAL'?18:r.contextReason && r.status==='UNCLEAR'?2:0)+3*criticality+2*dependencyImpact+(r.impact==='CRITICAL'?3:r.status==='MISSING'?2:1)
+    return {id:'q-'+r.id,question:questionText(r).trim(),category:r.category,reason:r.impact==='CRITICAL'?r.explanation:r.contextReason??(dependents.length?`Informs ${[...new Set(dependents.map(x=>x.category.toLowerCase()))].join(', ')}.`:r.explanation),
       priority,relatedRequirementIds:[r.id,...r.dependencies],dependencyImpact,status:'OPEN'}
   }).sort((a,b)=>b.priority-a.priority)
   const top=questions.filter((q,i)=>questions.findIndex(x=>x.question===q.question)===i).slice(0,5)

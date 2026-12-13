@@ -1,5 +1,30 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+test('context questions resolve only after approval and preserve client evidence',()=>{
+  for(const [text,category,answer] of [
+    ['Build a landing page.','Budget','INR 25000'],
+    ['Create an online store.','Technical constraints','Use Razorpay'],
+    ['Design a clean website quickly.','Design','Follow our brand guidelines'],
+    ['Design a clean website quickly.','Timeline','2028-05-05']
+  ] as const){
+    const initial=analyze(text)
+    const target=initial.questions.slice(0,3).find(q=>q.category===category)!
+    assert.ok(target,text)
+    const proposal=propose(createLedger(initial),analyze(answer),target.id)
+    assert.equal(proposal.pending.resolvedQuestionId,target.id,category)
+    assert.deepEqual(currentAnalysis(decide(proposal,false)).questions,initial.questions)
+    const accepted=currentAnalysis(decide(proposal,true))
+    assert.ok(!accepted.questions.some((q:{id:string})=>q.id===target.id))
+    assert.ok(accepted.generatedBrief.includes(answer))
+  }
+})
+test('explicit checkout exclusions suppress provider questions until scope changes',()=>{
+  const first=analyze('Create an online store.')
+  const ledger=createLedger(first)
+  const after=decide(propose(ledger,analyze('No checkout.')),true)
+  assert.ok(!currentAnalysis(after).questions.some((q:{category:string})=>q.category==='Technical constraints'))
+  assert.ok(currentAnalysis(decide(propose(after,analyze('Include checkout.')),true)).questions.some((q:{category:string})=>q.category==='Technical constraints'))
+})
 test('approval holds, estimate requests and conditional timing do not authorize removal',()=>{
   const ledger=createLedger(analyze('Build a website. Include login and online payments.'))
   for(const text of ["Remove login. Wait for my confirmation first.", "Add search. Scratch that, keep payments.","Remove login. Don't change anything until I confirm.", "Remove login and add search when finance approves.", "Drop login. Actually just the icon.", "Remove login. Wait, don't.", "Remove login. Not yet.", "Remove login. Can you quote that first?", "Remove login. But don't do it yet.", "Remove login and add search if we get funding.", "Remove login. Wait, leave login alone.", "Drop login. Ignore that. Add search."]){

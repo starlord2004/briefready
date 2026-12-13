@@ -45,7 +45,9 @@ function applied(ledger) {
       items.set(change.after.id,copy(change.after))
     }
   }
-  return [...items.values()]
+  const active=[...items.values()]
+  if(active.some(r=>r.status==='CONFIRMED' && r.modality==='NEGATED' && /\b(?:payments?|checkout)\b/i.test(r.title)))return active.filter(r=>r.title!=='Payment provider decision'||r.status!=='MISSING')
+  return active
 }
 
 function contextualReply(text, target, current) {
@@ -63,12 +65,16 @@ function contextualReply(text, target, current) {
   const subject = removed?.[1] ?? takeOff?.[1]
   const removedItem = subject && current.find(r => r.status === 'CONFIRMED' && r.modality === 'REQUIRED' &&
     sameSubject(r,{title:subject,category:r.category}) && ['Functional requirements','Deliverables'].includes(r.category))
+  const providerAnswer=target?.title==='Payment provider decision' &&
+    /^(?:(?:use|go with|we chose|we will use) )?(?:stripe|razorpay|paypal|square|payu|cashfree)(?: for (?:checkout|payments))?$/i.test(phrase)
+  const visualAnswer=target?.category==='Design' &&
+    /^(?:use|follow|match) (?:the |our )?(?:existing |current )?(?:brand guide(?:lines)?|design system|style guide|approved mockup)$/i.test(phrase)
   const budgetAnswer = target?.category === 'Budget' && /^(?:[$£€₹]|(?:USD|EUR|GBP|INR)\s+)\s*\d[\d,]*(?:\.\d{1,2})?(?:\s+(?:total|maximum))?$/i.test(phrase)
   const dateAnswer = target?.category === 'Timeline' && /^\d{4}-\d{2}-\d{2}$/.test(phrase) &&
     !Number.isNaN(Date.parse(phrase)) && new Date(phrase).toISOString().startsWith(phrase)
-  if (!removedItem && !budgetAnswer && !dateAnswer) return null
+  if (!removedItem && !budgetAnswer && !dateAnswer && !providerAnswer && !visualAnswer) return null
   const base = removedItem || target
-  const title = removedItem ? 'No '+removedItem.title : (budgetAnswer ? 'Budget: ' : 'Delivery deadline: ')+phrase
+  const title = removedItem ? 'No '+removedItem.title : providerAnswer?'Payment provider: '+phrase:visualAnswer?'Design: '+phrase:(budgetAnswer ? 'Budget: ' : 'Delivery deadline: ')+phrase
   const explanation = removedItem ? 'The client explicitly requested removal of an existing item.' : 'Explicit answer to the selected decision.'
   const start = text.indexOf(phrase)
   return {...base,id:removedItem ? 'exclusion-'+base.id : 'answer-'+base.id,title,description:title,origin:'SOURCE',
@@ -162,7 +168,7 @@ export function propose(ledger, replyAnalysis, questionId = null) {
     const baseline=candidates.find(r=>r.status==='CONFIRMED')
     const missing = current.find(r => r.status === 'MISSING' && r.category === after.category &&
       (r.title !== 'Page list' || /\bpages?\b/i.test(after.title)))
-    const targeted = target?.category === after.category && (target.status === 'MISSING' ? target === missing : sameSubject(target,after))
+    const targeted = target?.category === after.category && (contextual && after.id==='answer-'+target.id || (target.status === 'MISSING' ? target === missing : sameSubject(target,after)))
     let previous = existing || (confirmed && (baseline || (candidates.length === 1 ? candidates[0] : targeted ? target : missing))) || null
     const duplicate=previous && changes.find(change => change.before?.id === previous.id)
     if(duplicate && previous.status==='MISSING')previous=null
@@ -219,9 +225,9 @@ export function currentAnalysis(ledger) {
     r.dependencies = dependents.map(other => other.id)
     const impact = Math.min(3, dependents.length)
     const original = result.questions.find(q => q.id === 'q-'+r.id)
-    return {id:'q-'+r.id,category:r.category,question:r.question || original?.question || 'What should the team agree about “'+r.title+'”?',
-      reason:dependents.length ? 'Informs '+[...new Set(dependents.map(x=>x.category.toLowerCase()))].join(', ')+'.' : r.explanation,
-      priority:(r.impact==='CRITICAL'?18:0)+(['HIGH','CRITICAL'].includes(r.impact)?9:6)+2*impact+(r.impact==='CRITICAL'?3:r.status==='MISSING'?2:1),
+    return {id:'q-'+r.id,category:r.category,question:r.question || original?.question || (r.impact==='CRITICAL'?'Which statement should govern '+r.category.toLowerCase()+'?':'What should the team agree about “'+r.title.slice(0,100)+'”?'),
+      reason:r.impact==='CRITICAL'?r.explanation:r.contextReason??(dependents.length ? 'Informs '+[...new Set(dependents.map(x=>x.category.toLowerCase()))].join(', ')+'.' : r.explanation),
+      priority:(r.impact==='CRITICAL'?18:r.contextReason && r.status==='UNCLEAR'?2:0)+(['HIGH','CRITICAL'].includes(r.impact)?9:6)+2*impact+(r.impact==='CRITICAL'?3:r.status==='MISSING'?2:1),
       relatedRequirementIds:[r.id,...r.dependencies],dependencyImpact:impact,status:'OPEN'}
   }).sort((a,b)=>b.priority-a.priority)
     .filter((q,index,all)=>all.findIndex(other=>other.question===q.question)===index).slice(0,5)

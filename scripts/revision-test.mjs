@@ -53,7 +53,12 @@ async function exercise(width, offline) {
 
     const payment = checklist.locator('label').filter({hasText:/payments/i}).locator('input');
     const customQuestion = 'What launch date works for the bakery?';
-    await page.locator('#questions textarea').first().fill(customQuestion);
+    const initialQuestions=page.locator('#questions textarea');
+    const originalTexts=await initialQuestions.evaluateAll(nodes=>nodes.map(node=>node.value));
+    const datePosition=originalTexts.findIndex(text=>/delivery date/i.test(text));
+    assert.ok(datePosition>=0);
+    assert.ok(originalTexts.slice(0,3).some(text=>/provider/i.test(text)));
+    await initialQuestions.nth(datePosition).fill(customQuestion);
     assert.ok((await page.locator('#brief').inputValue()).includes(customQuestion));
     await payment.check();
     await preview(page,'Move payments to phase 2.');
@@ -69,6 +74,7 @@ async function exercise(width, offline) {
     assert.doesNotMatch(await checklist.innerText(),/payments/i);
     assert.match(await page.locator('#brief').inputValue(),/phase 2/i);
     assert.ok((await page.locator('#brief').inputValue()).includes(customQuestion));
+    assert.ok(!(await page.locator('#questions textarea').evaluateAll(nodes=>nodes.map(node=>node.value))).some(text=>/provider/i.test(text)));
     assert.match(await history.locator('.decision-record').textContent(),/Remove completed work.*online payments/i);
     await preview(page,'Include online payments.');
     assert.match(await impactPanel.innerText(),/Previously completed.*verify before reuse/i);

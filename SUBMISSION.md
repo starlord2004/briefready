@@ -49,7 +49,7 @@ The public GitHub Pages site runs locally in the browser. Codex assisted with im
 The ledger derives current scope from approved revisions. Client links carry a readable snapshot in the URL fragment. Standard replies are unverified. Choose Require a review code before creating a link and send the code separately. HMAC-SHA-256 checks the proposal and decisions against the shared code. Either holder can reply. Names remain self-reported. Optional live return uses PeerJS signaling and a WebRTC data channel with AES-GCM. Live return needs both browsers online. The optional ntfy.sh inbox temporarily stores encrypted replies and sees network metadata.
 
 ## Verified on December 13, 2026
-All 73 automated tests passed, including 30 revision tests. Browser tests covered all nine vote pairs on a two-item quote. Zero approvals preserve scope. Missing prerequisites require owner acknowledgment. Two Chrome processes exchanged live replies. A separate test recovered an encrypted reply with the owner closed. Separate physical networks remain untested. Tests covered altered prices, leap days, invalid codes, shared testing, undo and conditional pauses. The demo opened at the top across six viewport sizes.
+All 75 automated tests passed, including 32 revision tests. Browser tests covered all nine vote pairs on a two-item quote. Zero approvals preserve scope. Missing prerequisites require owner acknowledgment. Two Chrome processes exchanged live replies. A separate test recovered an encrypted reply with the owner closed. Separate physical networks remain untested. Tests covered altered prices, leap days, invalid codes, shared testing, undo and conditional pauses. The demo opened at the top across six viewport sizes.
 
 Homepage tests covered invalid input, recovery after refresh and choices carried from the walkthrough. Profile tests covered both demo sign-in paths, wrong passwords, isolated encrypted saves and reopening. The offline suite matched the server brief with zero HTTP requests. Type checking, linting and production builds passed.
 
@@ -66,10 +66,10 @@ We promised 50 independently annotated requests. No independent labels were avai
 We compared the same 50 requests against Round 2 commit b962ce7. Unsupported means an extra checklist title relative to the expected set. All 46 Round 2 and 51 final confirmed records had exact source spans. Four later-phase items incorrectly entered the Round 2 checklist. The first Round 3 run missed three titles. We extended site and reservation wording and repeated the test.
 
 ## Interactive Decision Leverage
-Our target was 90% coverage of reviewer-labelled blockers in the first three questions. Both versions covered the developer-selected category in 34 of 37 cases (91.9%). The misses involved budget, payment provider and design. Category matching is a proxy. Independent blocker coverage remains unverified.
+Top-three category matches rose from 34/37 to 37/37 after tuning for single-page budgets, checkout and design. Separate wording and exclusion checks rose from 4/16 to 16/16. Ten further examples passed. These developer tests cannot establish the 90% independent blocker target.
 
 ## ScopeLedger
 The target was 90% revision classification accuracy. The first run correctly classified 19 of 20 developer-labelled replies. We added support for removing an item with "take it off the list" wording. The repeat run classified all 20 and preserved the original record after every approval and reload simulation.
 
 ## Reproduce the results
-Run node scripts/evaluate.mjs in a full clone. A separate blind review page contains 50 new requests and 20 revision events. The README describes how to score the returned files. Independent results are pending.
+Run node scripts/evaluate.mjs and node scripts/context-check.mjs --check in a full clone. See the README for the baseline, additional examples and blind review protocol.
