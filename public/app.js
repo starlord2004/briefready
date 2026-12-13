@@ -363,6 +363,7 @@ function showHistory() {
   });
 }
 $('history').onclick = showHistory;
+$('history').disabled=false;
 $('clear-history').onclick = async () => {
   if (!confirm(identity?.demo?'Clear this demo session’s saved projects?':'Clear saved projects for the current profile or guest workspace?')) return;
   try { if(identity) await saveList([]); else localStorage.removeItem(historyKey); savedId = null; showHistory(); }

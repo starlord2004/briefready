@@ -35,6 +35,7 @@ try{
   const link=(await owner.locator('#client-tools a').getAttribute('href')).split('&preview=')[0];
   await owner.getByText('Save pending review',{exact:true}).click();
   await owner.getByText('Project saved on this device.',{exact:true}).waitFor();
+  assert.equal(await owner.evaluate(()=>JSON.parse(localStorage.getItem('briefready.projects.v1')).length),1);
   await owner.close();
   await office.setOffline(true);
   const client=await mobile.newPage();
@@ -69,7 +70,10 @@ try{
   const page=await office.newPage();
   await page.goto(start);
   await page.getByRole('link',{name:'Analyze a request'}).click();
+  await page.waitForLoadState('load');
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('briefready.projects.v1')||'[]').length),1);
   await page.click('#history');
+  await page.locator('#history-dialog[open]').waitFor();
   await page.getByRole('button',{name:'Open',exact:true}).click();
   await page.click('#client-tools summary');
   const code=page.getByLabel('Original review code');
