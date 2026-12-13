@@ -49,6 +49,10 @@ try{
     await client.locator('#finish-review').click();
     assert.equal(await client.locator('#client-result').isVisible(),false);
     await client.locator('#feedback').fill('Please add a reservation calendar instead.');
+    await client.locator('#confirm-decisions').check();
+    await rows.nth(0).getByLabel('Approve',{exact:true}).check();
+    assert.equal(await client.locator('#confirm-decisions').isChecked(),false);
+    await rows.nth(0).getByLabel('Decline',{exact:true}).check();
     await client.reload();
     assert.match(await client.locator('#feedback').inputValue(),/reservation calendar/);
     await client.locator('#confirm-decisions').check();
@@ -92,7 +96,14 @@ try{
       await tools.getByText(/verification failed/).waitFor();
       assert.ok(await owner.locator('#approve-reply').isDisabled());
     }
-    await tools.locator('input[type=file]').setInputFiles(file);
+    await paste.fill(response);
+    const upload=tools.locator('input[type=file]');
+    for(const [buffer,warning] of [[Buffer.alloc(100001),/too large/],[Buffer.from('{'),/File not loaded/]]){
+      await upload.setInputFiles({name:'broken.json',mimeType:'application/json',buffer});
+      await tools.getByRole('status').filter({hasText:warning}).waitFor();
+      assert.equal(await paste.inputValue(),response);
+    }
+    await upload.setInputFiles(file);
     await tools.getByText(/File loaded/).waitFor();
     await check.click();
     if(secret)await tools.getByText(/Review code verified/).first().waitFor();
@@ -100,8 +111,10 @@ try{
     assert.match(await owner.locator('#checklist').innerText(),/payments/);
     assert.doesNotMatch(await owner.locator('#checklist').innerText(),/search/);
     assert.equal(await owner.locator('#scope-choices input').first().isDisabled(),true);
-    await owner.locator('#approve-reply').click();
+    await owner.locator('#approve-reply').evaluate(button=>{button.click();button.click();});
+    assert.equal(await owner.locator('#revision-history > details').count(),1);
     await owner.reload();
+    assert.equal(await owner.locator('#revision-history > details').count(),1);
     const list=await owner.locator('#checklist').innerText();
     assert.match(list,/payments/i);
     assert.match(list,/search/i);

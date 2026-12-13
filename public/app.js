@@ -16,7 +16,7 @@ function draftStorage() {
 }
 let ledger, questionId, revisionBusy = false;
 const $ = id => document.getElementById(id);
-const requestService = window.briefReadyRequest ?? window.fetch.bind(window);
+const requestService = window.briefReadyRequest ?? ((url,options)=>window.fetch(url,{...options,signal:AbortSignal.timeout?.(20000)}));
 const samples = {
   bakery: 'Build a bakery website. Include online payments.',
   web: 'Build a modern five-page website with a contact form. Maybe add online payments. Need it ASAP. No user accounts.',
@@ -293,7 +293,7 @@ $('input-form').onsubmit = async event => {
     } else if (window.matchMedia('(max-width:1000px)').matches) {
       $('review-panel').scrollIntoView({block:'start'});
     }
-  } catch (err) { notice(err.message || 'Analysis failed. Please retry.'); }
+  } catch (err) { notice(err.name==='TimeoutError'?'Analysis timed out. Your request is still here. Try again.':err.message || 'Analysis failed. Please retry.'); }
   finally {
     busy = false;
     $('studio').inert = false;
@@ -862,12 +862,19 @@ function showClientTools(){
   actions.append(button('Copy review link',()=>copy(link)),preview);
   const input=el('textarea');input.rows=3;input.maxLength=50000;input.placeholder='Paste the client’s response here';input.setAttribute('aria-label','Client response');
   const file=el('input');file.type='file';file.accept='.json,application/json';file.setAttribute('aria-label','Load client response file');
+  let importVersion=0;
+  input.oninput=()=>{importVersion++;file.value='';error.textContent='';};
   file.onchange=async()=>{
     const selected=file.files[0];if(!selected)return;
-    input.value='';
+    const version=++importVersion;
+    file.value='';
     if(selected.size>100000){error.textContent='Response file too large.';return;}
-    try{input.value=await selected.text();error.textContent='File loaded. Check the response below.';}
-    catch{error.textContent='Cannot read this file. Try pasting the response.';}
+    try{
+      const text=await selected.text();
+      if(version!==importVersion || !file.isConnected)return;
+      readResponse(text,pending.offer);
+      input.value=text;error.textContent='File loaded. Check the response below.';
+    }catch(e){if(version===importVersion)error.textContent='File not loaded. '+e.message;}
   };
   const code=el('input');code.type='password';code.autocomplete='off';
   code.setAttribute('aria-label','Original review code');
@@ -904,6 +911,7 @@ function showClientTools(){
     bus.onmessage=({data})=>{
       if(channel!==bus || ledger?.pending!==pending || pending.response || typeof data!=='string' || $('source').value!==result.originalRequest)return;
       try{readResponse(data,pending.offer);}catch{return;}
+      importVersion++;
       input.value=data;
       toolsPanel.open=true;
       error.textContent='Response received from the preview. Select Check response to review the choices.';
@@ -991,6 +999,7 @@ async function previewReply() {
   if(!text || text.length>maxLength) return notice('Enter a clarification between 1 and '+maxLength+' characters.');
   if($('source').value!==result.originalRequest) return notice('Reanalyze the changed request before adding a clarification.');
   const startingLedger=ledger;
+  const startingQuestion=questionId;
   revisionBusy=true;
   renderRevision();
   try {
@@ -998,6 +1007,8 @@ async function previewReply() {
     const data=await response.json();
     if(!response.ok) throw Error(data.error || 'Could not analyze clarification.');
     if(ledger!==startingLedger) return;
+    if(questionId!==startingQuestion || $('reply').value.trim()!==text || $('source').value!==result.originalRequest)
+      return notice('The request or question changed. Preview the reply again.');
     const next=propose(ledger,data,questionId);
     if(!next.pending) return notice('No new evidence found. Use a specific requirement, budget, date or exclusion. Previously reviewed replies are already in history.');
     ledger=next;
@@ -1051,7 +1062,15 @@ try {
     $('source').value=result.originalRequest; $('reply').value=saved.reply ?? '';
     render(saved.brief,saved.notes);
   }
-} catch { notice('Unable to restore the guest revision. Start a new request.'); }
+} catch {
+  ledger=null;result=null;savedId=null;questionId=null;
+  for(const id of ['summary','controls','studio','evidence-wrap','stale-note']) $(id).hidden=true;
+  $('studio-empty').hidden=false;
+  $('requirements').replaceChildren(...reviewExample.cloneNode(true).childNodes);
+  reviewBaseline='';
+  $('reply').value='';
+  notice('Unable to restore the guest revision. Start a new request.');
+}
 
 if (intakeKey && !ledger) {
   try {

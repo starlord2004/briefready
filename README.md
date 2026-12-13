@@ -23,6 +23,10 @@ Before creating a link, select **Get client approval → Require a review code**
 
 The browser generates 128 random bits. Only the SHA-256 digest travels in the offer. HMAC-SHA-256 covers the offer, name, time, comment and ordered decisions. A wrong code or changed vote blocks approval. Both parties know the secret, so either can generate a valid response. This verifies possession, not legal identity. Code verification needs Web Crypto on HTTPS, localhost or a supported local file.
 
+### Recovery checks
+
+Run `node scripts/browser-test.mjs` to exercise a damaged guest draft and an interrupted analysis followed by retry. Run `node scripts/client-test.mjs` to verify that changing a vote clears confirmation, an invalid or oversized file preserves the pasted response, and approving twice produces one history entry after reload. These checks cover recovery of a usable workspace. A damaged local record may still lose edits.
+
 ### Test the language rules
 
 After **Build a website. Include login.**, try **Hey, let's ditch login and go with search.** or **Login hata do aur search add karo.** Check that both actions are proposed and the evidence preserves the original words. BriefReady recognizes selected English, Hindi, Hinglish and romanized Kannada expressions with known English feature names. It does not translate arbitrary messages. Review unfamiliar wording manually.

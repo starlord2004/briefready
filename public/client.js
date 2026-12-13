@@ -71,7 +71,10 @@ function open(offer){
     form.hidden=true;$('client-result').hidden=false;status('');
     $('client-result').querySelector('h2').focus();
   }
-  form.oninput=()=>{
+  let editVersion=0;
+  form.oninput=event=>{
+    editVersion++;
+    if(event && event.target!==code && event.target!==$('confirm-decisions'))$('confirm-decisions').checked=false;
     $('reviewer').setCustomValidity('');$('feedback').setCustomValidity('');
     $('feedback').required=fields.some(row=>row.querySelector(':checked')?.value==='Request edits');
     remember({name:$('reviewer').value,comment:$('feedback').value,votes:votes()});
@@ -80,6 +83,7 @@ function open(offer){
     const saved=sessionStorage.getItem(storageKey);
     const draft=JSON.parse(saved);
     if(draft && JSON.stringify(draft.offer)===JSON.stringify(offer)){
+      if(!Array.isArray(draft.votes) || draft.votes.length!==fields.length || typeof draft.name!=='string' || typeof draft.comment!=='string')throw Error();
       $('reviewer').value=draft.name;$('feedback').value=draft.comment;
       fields.forEach((row,i)=>{
         for(const input of row.querySelectorAll('input'))input.checked=input.value===draft.votes[i];
@@ -90,6 +94,7 @@ function open(offer){
   }catch{status('Could not restore the response. Please check all choices.');}
   form.onsubmit=async event=>{
     event.preventDefault();
+    if(form.hidden || $('finish-review').disabled)return;
     const name=$('reviewer').value.trim(),comment=$('feedback').value.trim();
     if(!name || ($('feedback').required&&!comment)){
       const field=$(name?'feedback':'reviewer');
@@ -97,8 +102,12 @@ function open(offer){
     }
     const response={name,at:new Date().toISOString(),comment,votes:votes()};
     if(offer.codeHash){
+      const version=editVersion;
+      $('finish-review').disabled=true;
       try{response.proof=await authenticate(offer,response,code.value);}
-      catch(error){code.setCustomValidity(error.message);code.reportValidity();return;}
+      catch(error){if(version===editVersion){code.setCustomValidity(error.message);code.reportValidity();}return;}
+      finally{$('finish-review').disabled=false;}
+      if(version!==editVersion){status('Your answers changed. Check them and prepare the response again.');return;}
       code.value='';
     }
     present(response);remember(response);

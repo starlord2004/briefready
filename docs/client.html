@@ -647,7 +647,10 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
       status("");
       $("client-result").querySelector("h2").focus();
     }
-    form.oninput = () => {
+    let editVersion = 0;
+    form.oninput = (event) => {
+      editVersion++;
+      if (event && event.target !== code && event.target !== $("confirm-decisions")) $("confirm-decisions").checked = false;
       $("reviewer").setCustomValidity("");
       $("feedback").setCustomValidity("");
       $("feedback").required = fields.some((row) => row.querySelector(":checked")?.value === "Request edits");
@@ -657,6 +660,7 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
       const saved = sessionStorage.getItem(storageKey);
       const draft = JSON.parse(saved);
       if (draft && JSON.stringify(draft.offer) === JSON.stringify(offer)) {
+        if (!Array.isArray(draft.votes) || draft.votes.length !== fields.length || typeof draft.name !== "string" || typeof draft.comment !== "string") throw Error();
         $("reviewer").value = draft.name;
         $("feedback").value = draft.comment;
         fields.forEach((row, i) => {
@@ -670,6 +674,7 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
     }
     form.onsubmit = async (event) => {
       event.preventDefault();
+      if (form.hidden || $("finish-review").disabled) return;
       const name = $("reviewer").value.trim(), comment = $("feedback").value.trim();
       if (!name || $("feedback").required && !comment) {
         const field = $(name ? "feedback" : "reviewer");
@@ -679,11 +684,21 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
       }
       const response = { name, at: (/* @__PURE__ */ new Date()).toISOString(), comment, votes: votes() };
       if (offer.codeHash) {
+        const version = editVersion;
+        $("finish-review").disabled = true;
         try {
           response.proof = await authenticate(offer, response, code.value);
         } catch (error) {
-          code.setCustomValidity(error.message);
-          code.reportValidity();
+          if (version === editVersion) {
+            code.setCustomValidity(error.message);
+            code.reportValidity();
+          }
+          return;
+        } finally {
+          $("finish-review").disabled = false;
+        }
+        if (version !== editVersion) {
+          status("Your answers changed. Check them and prepare the response again.");
           return;
         }
         code.value = "";
