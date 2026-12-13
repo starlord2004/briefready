@@ -67,18 +67,19 @@ function* clauses(source:string) {
     const sentence=sentences[i]!
     const text=sentence[0]
     const next=sentences[i+1]
-    if(next && /^(?:(?:actually|sorry|wait|on second thought)[,:]?\s+)?(?:scratch that|never ?mind|cancel that|ignore (?:that|my last (?:message|instruction))|disregard that|leave it (?:in|as is)|keep it|don['’]t do that)$/i.test(next[0].trim())){
+    if(next && /^(?:(?:actually|sorry|wait|on second thought)[,:]?\s+)?(?:scratch that|never ?mind|cancel that|ignore (?:that|my last (?:message|instruction))|disregard that|leave it (?:in|as is)|keep it|(?:do not|don['’]t) (?:do that|remove it|drop it)|we (?:still )?need it after all|leave it alone)$/i.test(next[0].trim())){
       const base=sentence.index!+text.indexOf(text.trim())
       const end=next.index!+next[0].trimEnd().length
       yield {clause:source.slice(base,end),base,withdrawn:text.trim()}
       i++
       continue
     }
-    const canSplit=/^\s*(?:(?:please|let['’]s|actually,?|also,?|(?:hi|hey|hello)(?: team)?,)\s+)*(?:leave|build|create|add|include|exclude|no|do not|keep|retain|remove|drop|skip|replace|swap|ditch|scrap|take out|hold off on|we don['’]t need)\b/i.test(text)
+    const canSplit=/^\s*(?:(?:please|let['’]s|actually,?|also,?|(?:hi|hey|hello)(?: team)?,)\s+)*(?:we no longer need|get rid of|leave|build|create|add|include|exclude|no|do not|keep|retain|remove|drop|skip|replace|swap|ditch|scrap|take out|hold off on|we don['’]t need)\b/i.test(text)
       && !/[?"“”<>]/.test(text) && !conditional.test(text) && !optional.test(text) && !preference.test(text)
     // Split only at an independently stated directive. Disjunctions and qualifications stay intact.
     const mixedLanguage=/\b(?:hata do|add karo|rakho|chahiye|beku|beda)\s+aur\s+/i.test(text) && !/[?"“”<>]/.test(text) && !/\b(?:agar|if|maybe|shayad)\b/i.test(text)
-    const breaks=canSplit?[...text.matchAll(/(?:,\s*(?:(?:but|and)\s+)?|\s+(?:but|and)\s+|:\s+)(?=(?:please\s+|let['’]s\s+)?(?:add|include|exclude|no|do not|keep|retain|remove|drop|skip|replace|swap|ditch|scrap|go with|take out|hold off on)\s+)/gi)]:
+    const linkedSwap=/^(?:(?:please|let['’]s)\s+)?(?:remove|drop|scrap)\s+.+?\s+and\s+replace\s+it\s+with\s+/i.test(text.trim())
+    const breaks=linkedSwap?[]:canSplit?[...text.matchAll(/(?:,\s*(?:(?:but|and)\s+)?|\s+(?:but|and)\s+|:\s+)(?=(?:please\s+|let['’]s\s+)?(?:add|include|exclude|no|do not|keep|retain|remove|drop|skip|replace|swap|ditch|scrap|go with|take out|hold off on)\s+)/gi)]:
       mixedLanguage?[...text.matchAll(/\s+aur\s+/gi)]:[]
     let offset=0
     for(const boundary of [...breaks,{index:text.length,0:''}]) {
@@ -168,6 +169,10 @@ function directChanges(clause:string, evidence:Evidence):Requirement[] | undefin
   let command=clause.replace(/^(?:(?:actually|also|on second thought|correction|(?:hi|hey|hello)(?: team)?)[,:]?\s+|please\s+|let['’]s\s+)+/i,'')
   if (/[?"“”<>]/.test(command) || /\b(?:if|maybe|unless|provided|depending|possibly|shayad|agar)\b/i.test(command))return
   command=command
+    .replace(/^(?:drop|remove|scrap) (.+?) and replace it with (.+)$/i,'replace $1 with $2')
+    .replace(/^(replace|swap|switch) (.+?) instead$/i,'$1 $2')
+    .replace(/^get rid of (.+)$/i,'remove $1')
+    .replace(/^no changes to (.+)$/i,'keep $1')
     .replace(/^(?:there['’]s |there is )?no need for (.+?)(?: anymore)?$/i,'remove $1')
     .replace(/^(?:we(?:['’]ve| have)? decided against|we are dropping|we['’]re dropping) (.+)$/i,'remove $1')
     .replace(/^(?:we are keeping|we['’]re keeping|we['’]ll keep) (.+?)(?: after all)?$/i,'keep $1')

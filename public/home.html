@@ -24,12 +24,32 @@
     <section class="hero">
       <div class="pitch">
         <h1>Catch scope<br>creep <em>early.</em></h1>
-        <p class="lead">See what a client’s latest message changes, protect work you’ve finished and get approval before you update the brief.</p>
+        <p class="lead">See when a client’s change undoes finished work. Review each request and get approval from their phone.</p>
         <div class="actions">
-          <a class="primary" href="/workspace">Analyze a request <span class="arrow" aria-hidden="true"></span></a>
-          <a class="sample" href="/workspace?demo=approval#login">Try client approval</a>
+          <a class="primary" href="/workspace?demo=approval#login">Try client approval <span class="arrow" aria-hidden="true"></span></a>
+          <a class="sample" href="/workspace">Analyze a request</a>
         </div>
       </div>
+      <section class="proof" aria-label="Interactive bakery example">
+        <div class="proof-head"><strong>Bakery website</strong><span>Choose what stays</span></div>
+        <blockquote>“Please drop <span>online payments</span>. Add a newsletter signup.”</blockquote>
+        <div class="choice">
+          <div><strong>Online payments</strong><small>Already built</small></div>
+          <div role="group" aria-label="Online payments">
+            <button data-choice="remove" data-value="0" aria-pressed="true">Keep</button><button data-choice="remove" data-value="1" aria-pressed="false">Remove</button>
+          </div>
+        </div>
+        <div class="choice">
+          <div><strong>Newsletter signup</strong><small>New request</small></div>
+          <div role="group" aria-label="Newsletter signup">
+            <button data-choice="add" data-value="1" aria-pressed="true">Add</button><button data-choice="add" data-value="0" aria-pressed="false">Defer</button>
+          </div>
+        </div>
+        <p id="impact" role="status">Keep the finished checkout. Add newsletter signup.</p>
+        <a id="carry" href="/workspace?sample=bakery&amp;review=01&amp;built=1">Review my choices <span class="arrow" aria-hidden="true"></span></a>
+      </section>
+    </section>
+    <section class="intake" aria-labelledby="intake-title">
       <section class="theatre" aria-label="Animated example of a bakery website brief">
         <div class="scene" data-frame="0">
           <div class="folder">
@@ -55,13 +75,9 @@
         </div>
         <a class="example-link" href="/workspace?sample=bakery">Try a client scope change</a>
       </section>
-    </section>
-    <section class="intake" aria-labelledby="intake-title">
-      <div>
-        <h2 id="intake-title">What did your<br> client send?</h2>
-        <p>Paste their message as it came in. You can check each finding against the original wording.</p>
-      </div>
       <form id="intake">
+        <h2 id="intake-title">What did your client send?</h2>
+        <p>Paste their message as it came in. You can check each finding against the original wording.</p>
         <label for="client-text">Client message</label>
         <textarea id="client-text" rows="4" aria-describedby="intake-status" placeholder="We’re opening a second café in May. Could you update the website and add a booking form?"></textarea>
         <div class="intake-actions">

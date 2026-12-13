@@ -1,5 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+test('linked replacements wait for a known target and respect later corrections',()=>{
+  const ledger=createLedger(analyze('Build a website. Include login.'))
+  const titles=(reply:string)=>currentAnalysis(decide(propose(ledger,analyze(reply)),true)).checklist.map((x:{title:string})=>x.title)
+  for(const text of ['Drop login. Wait, do not remove it.', 'Remove login. Actually we need it after all.', 'Remove login and replace it with something else.', 'Drop login and replace it with search if feasible.'])
+    assert.deepEqual(titles(text),['website','login'])
+  for(const text of ['Remove login and replace it with search.', 'Let’s replace login with search instead.'])
+    assert.deepEqual(titles(text),['website','search'])
+  assert.deepEqual(titles('Get rid of login.'),['website'])
+})
 test('withdrawals hold the whole preceding sentence, preserving other changes and exact evidence',()=>{
   const ledger=createLedger(analyze('Build a website. Include login.'))
   for(const clause of ['Remove login. Scratch that.', 'Replace login with search. Never mind.', 'Remove login and add search. Ignore that.', 'Remove login... actually leave it in.']){

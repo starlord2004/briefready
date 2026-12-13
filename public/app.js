@@ -283,6 +283,10 @@ $('input-form').onsubmit = async event => {
     if (walkthrough && originalRequest === samples.bakery) {
       const choices = walkthrough;
       walkthrough = null;
+      if(launch.get('built')==='1'){
+        const task=result.checklist.find(item=>/^online payments$/i.test(item.title));
+        if(task){task.completed=true;render();}
+      }
       $('example-reply').click();
       await previewReply();
       if (ledger?.pending) {

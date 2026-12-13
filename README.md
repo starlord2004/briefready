@@ -8,6 +8,8 @@ You can also paste a request into the homepage and choose **Build my brief**. Th
 
 ## Round 3 judge walkthrough
 
+Try **Remove** on the bakery example. Switch to **Keep** and **Add**, then open **Review my choices**. The workspace carries both decisions forward and shows the original evidence. Changing a selection previews the impact. Approval is a separate step. To test an incomplete replacement, start with “Include login.” and preview “Remove login and replace it with something else.” Login stays in scope pending clarification.
+
 ### Return a decision from another device
 
 1. Open **Try client approval → Review on another device**. For your own project, preview a reply, expand **Get client approval** and create a review link. Use a separate code for protected reviews.

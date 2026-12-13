@@ -533,6 +533,42 @@ mark.selected {background:#ffd598}
   @keyframes highlight-change {from {clip-path:inset(0 100% 0 0)} to {clip-path:inset(0)}}
   @keyframes stamp {from {scale:1.9;opacity:0} to {scale:1;opacity:1}}
 }
+.proof{position:relative;isolation:isolate;margin:12px 12px 12px 3%;padding:clamp(22px,3vw,46px);background:#fffef9;border:1px solid #d8d7ca;border-radius:5px 18px 5px 5px;box-shadow:8px 9px 0 #155145,10px 18px 38px #13392b18}
+.proof::before{content:"";position:absolute;top:-11px;right:46%;width:16px;height:39px;border:3px solid #bc9049;border-radius:15px;transform:rotate(-11deg);box-shadow:2px 2px 2px #36240024}
+.proof-head,.choice{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.proof-head{font-size:14px;color:#52685c}
+.proof-head span{font-style:italic}
+.proof blockquote{margin:24px 0 26px;font:500 clamp(26px,2.35vw,40px)/1.2 var(--serif);letter-spacing:-.04em;text-wrap:pretty}
+.proof blockquote span{background:linear-gradient(transparent 71%,#f5d5aa 71%,#f5d5aa 95%,transparent 95%)}
+.choice{padding:16px 0;border-top:1px solid #d9ded5}
+.choice small{display:block;color:#546a5f;font-size:14px}
+.choice:nth-of-type(2) small{color:#a43a1a}
+.choice [role=group]{display:flex;border:1px solid #cbd4cb;border-radius:7px;background:#f4f5ef;padding:3px}
+.choice button{min-width:76px;padding:9px;font-size:14px;border-radius:5px;font-weight:600;transition:background .18s,color .18s}
+.choice button[aria-pressed=true]{color:#fff;background:#175144}
+.choice button[data-choice=remove][data-value="1"][aria-pressed=true]{background:#a93d22}
+.choice button[aria-pressed=false]:hover{background:#e4e9dd}
+#impact{margin:8px 0 18px;padding:13px 15px;background:#ebf2e8;border-left:3px solid #518060;font-size:15px;line-height:1.5}
+#impact.risk{color:#833016;background:#fff1df;border-color:#b44223}
+#carry{display:inline-flex;align-items:center;gap:12px;font-weight:700;text-decoration:underline;text-underline-offset:5px;padding:6px 0}
+#carry:hover{color:var(--rust)}
+.intake{align-items:center;grid-template-columns:44% 1fr}
+.intake .memo p{font:580 3.85cqw/1.02 Caveat,cursive;color:#273934;margin:0}
+@media(prefers-reduced-motion:no-preference){.proof{animation:rise .45s ease-out}}
+@media(max-width:820px){
+ .hero{padding:26px 0 34px;gap:20px}
+ .lead{margin:16px auto;font-size:16px;line-height:1.4}
+ .proof{margin:4px auto 8px;width:min(calc(100% - 8px),540px);padding:20px}
+ .proof::before{display:none}.proof blockquote{padding:10px 12px;font-size:24px;margin:14px 0 16px}
+ .choice{padding:12px 0;font-size:15px}
+ .choice button{min-width:58px;padding:9px 7px;font-size:13px}
+ .choice small,.proof-head{font-size:13px}
+ #impact{font-size:14px;margin:5px 0 8px;padding:9px 12px}
+ .intake{grid-template-columns:1fr}
+ .intake form{order:-1}
+}
+@media(max-width:420px){.actions{font-size:14px;gap:12px}.actions .primary{padding:12px 14px;gap:10px}.proof{padding:17px 14px}.choice{gap:4px;font-size:14px}}
+@media(max-width:360px){.choice button{min-width:46px;padding-inline:5px}.actions .arrow{display:none}.actions{font-size:13px}}
 </style>
   
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%3E%3Crect%20width%3D%2240%22%20height%3D%2240%22%20rx%3D%228%22%20fill%3D%22%23143f36%22%2F%3E%3Cpath%20fill%3D%22%23fffaf2%22%20d%3D%22M10%207h11a7%207%200%200%201%204%2013%207%207%200%200%201-4%2013H10zm5%204v7h6a3.5%203.5%200%200%200%200-7zm0%2011v7h6a3.5%203.5%200%200%200%200-7z%22%2F%3E%3C%2Fsvg%3E"></head>
@@ -550,12 +586,32 @@ mark.selected {background:#ffd598}
     <section class="hero">
       <div class="pitch">
         <h1>Catch scope<br>creep <em>early.</em></h1>
-        <p class="lead">See what a client’s latest message changes, protect work you’ve finished and get approval before you update the brief.</p>
+        <p class="lead">See when a client’s change undoes finished work. Review each request and get approval from their phone.</p>
         <div class="actions">
-          <a class="primary" href="BriefReady.html">Analyze a request <span class="arrow" aria-hidden="true"></span></a>
-          <a class="sample" href="BriefReady.html?demo=approval#login">Try client approval</a>
+          <a class="primary" href="BriefReady.html?demo=approval#login">Try client approval <span class="arrow" aria-hidden="true"></span></a>
+          <a class="sample" href="BriefReady.html">Analyze a request</a>
         </div>
       </div>
+      <section class="proof" aria-label="Interactive bakery example">
+        <div class="proof-head"><strong>Bakery website</strong><span>Choose what stays</span></div>
+        <blockquote>“Please drop <span>online payments</span>. Add a newsletter signup.”</blockquote>
+        <div class="choice">
+          <div><strong>Online payments</strong><small>Already built</small></div>
+          <div role="group" aria-label="Online payments">
+            <button data-choice="remove" data-value="0" aria-pressed="true">Keep</button><button data-choice="remove" data-value="1" aria-pressed="false">Remove</button>
+          </div>
+        </div>
+        <div class="choice">
+          <div><strong>Newsletter signup</strong><small>New request</small></div>
+          <div role="group" aria-label="Newsletter signup">
+            <button data-choice="add" data-value="1" aria-pressed="true">Add</button><button data-choice="add" data-value="0" aria-pressed="false">Defer</button>
+          </div>
+        </div>
+        <p id="impact" role="status">Keep the finished checkout. Add newsletter signup.</p>
+        <a id="carry" href="BriefReady.html?sample=bakery&amp;review=01&amp;built=1">Review my choices <span class="arrow" aria-hidden="true"></span></a>
+      </section>
+    </section>
+    <section class="intake" aria-labelledby="intake-title">
       <section class="theatre" aria-label="Animated example of a bakery website brief">
         <div class="scene" data-frame="0">
           <div class="folder">
@@ -581,13 +637,9 @@ mark.selected {background:#ffd598}
         </div>
         <a class="example-link" href="BriefReady.html?sample=bakery">Try a client scope change</a>
       </section>
-    </section>
-    <section class="intake" aria-labelledby="intake-title">
-      <div>
-        <h2 id="intake-title">What did your<br> client send?</h2>
-        <p>Paste their message as it came in. You can check each finding against the original wording.</p>
-      </div>
       <form id="intake">
+        <h2 id="intake-title">What did your client send?</h2>
+        <p>Paste their message as it came in. You can check each finding against the original wording.</p>
         <label for="client-text">Client message</label>
         <textarea id="client-text" rows="4" aria-describedby="intake-status" placeholder="We’re opening a second café in May. Could you update the website and add a booking form?"></textarea>
         <div class="intake-actions">
@@ -709,6 +761,15 @@ function summarize() {
   const target = new URL(select('#launch').href);
   target.searchParams.set('review', String(Number(remove)) + String(Number(add)));
   select('#launch').href = target.href;
+  target.searchParams.set('built','1');
+  select('#carry').href=target.href;
+  const impact=select('#impact');
+  impact.classList.toggle('risk',remove);
+  impact.textContent=(remove?'This removes a finished checkout. ':'Keep the finished checkout. ')+(add?'Add newsletter signup.':'Defer newsletter signup.');
+  all('[data-choice]').forEach(button=>{
+    const selected=select('#'+button.dataset.choice).checked===Boolean(Number(button.dataset.value));
+    button.setAttribute('aria-pressed',String(selected));
+  });
   const tasks = ['Website'];
   if (!remove) tasks.push('online payments');
   if (add) tasks.push('newsletter signup');
@@ -718,6 +779,14 @@ function summarize() {
   select('#draft').textContent = payment + ' ' + newsletter + '\n\nDoes that match your expectations?';
 }
 select('#add').onchange = select('#remove').onchange = summarize;
+all('[data-choice]').forEach(button=>button.onclick=()=>{
+  const field=select('#'+button.dataset.choice);
+  if(field.checked===Boolean(Number(button.dataset.value)))return;
+  field.checked=!field.checked;
+  summarize();
+  if(!motion.matches)select('#impact').animate([{opacity:.45,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:220});
+});
+summarize();
 function navigate(index) {
   step = index;
   summarize();

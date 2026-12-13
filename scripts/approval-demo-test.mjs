@@ -15,6 +15,17 @@ try{
     page.on('pageerror',err=>errors.push(err.message));
     await page.goto(start);
     const press=locator=>width===390?locator.tap():locator.click();
+    const remove=page.getByRole('button',{name:'Remove',exact:true});
+    assert.ok(await remove.evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
+    await press(remove);
+    assert.match(await page.locator('#impact').innerText(),/removes a finished checkout/);
+    await press(page.getByRole('button',{name:'Defer',exact:true}));
+    await press(page.locator('#carry'));
+    await page.locator('#approve-reply:not(:disabled)').waitFor();
+    assert.ok(await page.locator('#scope-choices input').first().isChecked());
+    assert.equal(await page.locator('#scope-choices input').last().isChecked(),false);
+    assert.match(await page.locator('#impact-preview').innerText(),/Remove completed work/);
+    await page.goto(start);
     await press(page.getByRole('link',{name:'Try client approval'}));
     await page.locator('#client-launch').waitFor();
     assert.equal(await page.evaluate(()=>scrollY),0);

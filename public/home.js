@@ -77,6 +77,15 @@ function summarize() {
   const target = new URL(select('#launch').href);
   target.searchParams.set('review', String(Number(remove)) + String(Number(add)));
   select('#launch').href = target.href;
+  target.searchParams.set('built','1');
+  select('#carry').href=target.href;
+  const impact=select('#impact');
+  impact.classList.toggle('risk',remove);
+  impact.textContent=(remove?'This removes a finished checkout. ':'Keep the finished checkout. ')+(add?'Add newsletter signup.':'Defer newsletter signup.');
+  all('[data-choice]').forEach(button=>{
+    const selected=select('#'+button.dataset.choice).checked===Boolean(Number(button.dataset.value));
+    button.setAttribute('aria-pressed',String(selected));
+  });
   const tasks = ['Website'];
   if (!remove) tasks.push('online payments');
   if (add) tasks.push('newsletter signup');
@@ -86,6 +95,14 @@ function summarize() {
   select('#draft').textContent = payment + ' ' + newsletter + '\n\nDoes that match your expectations?';
 }
 select('#add').onchange = select('#remove').onchange = summarize;
+all('[data-choice]').forEach(button=>button.onclick=()=>{
+  const field=select('#'+button.dataset.choice);
+  if(field.checked===Boolean(Number(button.dataset.value)))return;
+  field.checked=!field.checked;
+  summarize();
+  if(!motion.matches)select('#impact').animate([{opacity:.45,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:220});
+});
+summarize();
 function navigate(index) {
   step = index;
   summarize();

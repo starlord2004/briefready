@@ -2,7 +2,7 @@
 Team QUANTIX | CodeCrafters India 2026
 
 ## Which part of the reply would you accept?
-Checkout is already built. The bakery now wants to drop payments and add a newsletter. Can you accept the signup without undoing finished work?
+On the homepage, choose Remove to see the risk to finished work. Switch back to Keep, select Add and open Review my choices. Only the newsletter is selected. Nothing changes until you approve.
 
 ## Try it on the live site
 Choose Try client approval on the homepage, then Review as client. Leave the workspace open. In the new tab, decline the payment removal and approve the newsletter.
@@ -46,7 +46,7 @@ The public GitHub Pages site runs locally in the browser. Codex assisted with im
 The ledger derives current scope from approved revisions. Client links carry a readable snapshot in the URL fragment. Standard replies are unverified. Choose Require a review code before creating a link and send the code separately. HMAC-SHA-256 checks the proposal and decisions against the shared code. Either holder can reply. Names remain self-reported. Optional live return uses PeerJS signaling and a WebRTC data channel with AES-GCM. Both browsers must stay online. Use text or file return if the connection fails.
 
 ## Verified on December 13, 2026
-All 61 API and engine tests passed, including 24 revision tests. Two Chrome processes exchanged standard and protected replies on one computer. Separate physical networks remain untested. Separate browser sessions tested wrong codes, altered votes, stale responses, private notes and review recovery. Twelve scenarios checked conflicts, replacements, tentative wording and invalid dates. The demo opened at the top across six viewport sizes.
+All 62 API and engine tests passed, including 25 revision tests. Two Chrome processes exchanged standard and protected replies on one computer. Separate physical networks remain untested. Separate browser sessions tested wrong codes, altered votes, stale responses, private notes and review recovery. Twelve scenarios checked conflicts, replacements, tentative wording and invalid dates. The demo opened at the top across six viewport sizes.
 
 Homepage tests covered invalid input, recovery after refresh and choices carried from the walkthrough. Profile tests covered both demo sign-in paths, wrong passwords, isolated encrypted saves and reopening. The offline suite matched the server brief with zero HTTP requests. Type checking, linting and production builds passed.
 
