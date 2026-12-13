@@ -18,6 +18,8 @@ input:not([type=checkbox]),select,button{max-width:100%;font:inherit;border-radi
 <main hidden id="review"><div tabindex="-1" id="count"></div><progress id="progress"></progress>
 <blockquote id="prompt"></blockquote><blockquote hidden id="reply"></blockquote>
 <form id="entry"><div id="request">
+<button type="button" id="capture">Add selected words</button>
+<small id="selection" role="status">Highlight a phrase in the message above and add it, or type below.</small>
 <label>Confirmed work for this release
 <small>Copy the shortest specific noun phrases exactly, separated by commas. Keep size and feature qualifiers. For “Build a two-page website with search” enter “two-page website, search”. Exclude deadlines, budgets, optional, future, conflicting and excluded work.</small>
 <input id="titles" autocomplete="off"></label>

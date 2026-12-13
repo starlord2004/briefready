@@ -17,6 +17,7 @@ try {
     page.setDefaultTimeout(8000);
     const errors=[];
     page.on('pageerror',e=>errors.push(e.message));
+    page.on('dialog',dialog=>dialog.accept());
     if(!process.env.RELEASE_URL) await page.route('https://review.test/**',route=>{
       const name=new URL(route.request().url()).pathname.slice(1);
       if(!['review.html','review.js','review-v1.json'].includes(name))return route.abort();
@@ -40,6 +41,17 @@ try {
     });
     await page.locator('#next').click();
     assert.match(await page.locator('#count').innerText(),/^1 /);
+    const phrase=await page.locator('#prompt').evaluate(el=>{
+      const range=document.createRange();
+      range.setStart(el.firstChild,0);
+      range.setEnd(el.firstChild,el.textContent.indexOf(' '));
+      window.getSelection().removeAllRanges();
+      window.getSelection().addRange(range);
+      return range.toString();
+    });
+    await page.waitForFunction(()=>document.querySelector('#selection').textContent.startsWith('Selected'));
+    await page.locator('#capture').click();
+    assert.equal(await page.locator('#titles').inputValue(),phrase);
     await answer();
     await page.reload();
     await begin();

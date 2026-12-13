@@ -61,5 +61,11 @@ for (const [input,reply,label] of events) {
     output.originalRequest===input && changes.every(c=>c.after.evidence.every(e=>
       (e.sourceText ?? input).slice(e.start,e.end)===e.quote))) retained++;
 }
-console.log(JSON.stringify({labels:suite.provenance,...(blind?{commit:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim()}:{}),count:requests.length,round2:evaluate(round2.analyze),
-  round3:evaluate(analyze),events:events.length,correct,accuracy:percent(correct,events.length),retained,errors},null,2));
+const round3=evaluate(analyze);
+const targets={
+  blockerCoverage90:round3.blockers?10*round3.hits>=9*round3.blockers:null,
+  revisionAccuracy90:10*correct>=9*events.length,
+  sourcePreservedEveryTime:retained===events.length
+};
+console.log(JSON.stringify({labels:suite.provenance,...(blind?{commit:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),targets}:{}),count:requests.length,round2:evaluate(round2.analyze),
+  round3,events:events.length,correct,accuracy:percent(correct,events.length),retained,errors},null,2));

@@ -15,13 +15,36 @@ async function run(){
   $('status').textContent='';
   let state={version:1,part,answers:{}};
   try {state=JSON.parse(localStorage.getItem(key))||state;} catch { $('status').textContent='Local saving unavailable. Keep this tab open.'; }
-  let index=state.index || 0;
+  let index=state.index || 0, selected='';
+  const hint=$('selection').textContent;
+  document.addEventListener('selectionchange',()=>{
+    const range=window.getSelection();
+    if(range && !range.isCollapsed && $('prompt').contains(range.anchorNode) && $('prompt').contains(range.focusNode)){
+      selected=range.toString().trim().replace(/[.,!?;:]+$/,'').trim();
+      $('selection').textContent=selected?'Selected “'+selected+'”':hint;
+    }
+  });
+  $('capture').onclick=()=>{
+    if(!selected || selected.includes(',') || !$('prompt').textContent.includes(selected)){
+      $('selection').textContent='Select one phrase in the message first. Add separate items one at a time.';
+      return;
+    }
+    const items=$('empty').checked?[]:$('titles').value.split(',').map(t=>t.trim()).filter(Boolean);
+    if(!items.some(t=>t.toLowerCase()===selected.toLowerCase())) items.push(selected);
+    $('empty').checked=false;
+    $('titles').disabled=false;
+    $('titles').value=items.join(', ');
+    $('selection').textContent='Added “'+selected+'”. Select another phrase if needed.';
+    selected='';
+    window.getSelection()?.removeAllRanges();
+  };
   if(state.code){$('code').value=state.code;$('begin').textContent='Resume review';}
   function save(){
     state.index=index;
     try {localStorage.setItem(key,JSON.stringify(state));} catch { $('status').textContent='Unable to save locally. Keep this tab open.'; }
   }
   function show(){
+    selected='';$('selection').textContent=hint;
     $('done').hidden=index!==size;
     $('review').hidden=index===size;
     if(index===size){$('download').focus();return;}
@@ -45,6 +68,7 @@ async function run(){
   }
   $('intro').onsubmit=e=>{
     e.preventDefault();
+    if(/^qa-/i.test($('code').value) && !confirm('QA- files are excluded from scoring. Continue as a test only?')) return;
     if(state.code && state.code!==$('code').value){$('status').textContent='Another code has saved work. Use your own browser profile.';return;}
     state.code=$('code').value;state.attested=true;state.startedAt??=new Date().toISOString();
     $('start').hidden=true;save();show();
