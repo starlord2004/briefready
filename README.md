@@ -8,14 +8,25 @@ You can also paste a request into the homepage and choose **Build my brief**. Th
 
 ## Round 3 judge walkthrough
 
+### Return a decision from another device
+
+1. Open **Try client approval → Review on another device**. For your own project, preview a reply, expand **Get client approval** and create a review link. Use a separate code for protected reviews.
+2. Click **Receive live**. Once listening, use **Copy review link** and send it privately. Leave the workspace open. Listening lasts 15 minutes.
+3. Open the link on the second device, decide each item, confirm, then **Prepare response → Send live**. Wait for delivery confirmation.
+4. On the original device, **Check response** before applying. Delivery alone cannot change the scope. If a connection fails, use text or file return. Do not close the workspace before checking.
+
+Live return is optional on HTTPS or localhost. A locally bundled PeerJS client loads on demand. It uses public PeerJS signaling and WebRTC, which may expose network addresses to the connection services and the other browser. The address and AES-GCM key are derived separately from a random review identifier. Anyone holding the link can read the proposal and derive the transfer key. Use a separate review code to authenticate decisions. This is a one-response transfer, without persistent cloud storage or automatic project sync. Offline files use manual return.
+
+For a network test with synthetic decisions, set TEST_LIVE=1 and run node scripts/client-test.mjs. Two independent Chromium processes test standard and protected replies. Set RELEASE_URL to the deployed base URL with a trailing slash to test Pages. Unset TEST_LIVE to test file return. The approval demo test also blocks live module loading to exercise fallback.
+
 ### Try a client decision in two tabs
 
 1. Select **Try client approval** on the homepage and **Review as client**. Keep the workspace tab open.
 2. For a separate device, use **Get client approval** in the change preview and share the full review link including the fragment.
-3. Decline the payment removal and approve the newsletter. Enter initials, confirm, choose **Prepare response**, then **Return to workspace tab**. On another device, copy or download the response. A request for edits requires a comment.
+3. Decline the payment removal and approve the newsletter. Enter initials, confirm, choose **Prepare response**, then **Return to workspace tab**. On another device, send live or copy or download the response. A request for edits requires a comment.
 4. Switch back to the original tab. If the response did not transfer, paste it or load the file. Choose **Check response**, verify who sent it, then **Apply client approvals**. Payments stay on the checklist. Revision history records the decisions, comments and time. Use **Review client comments** to start another proposed revision.
 
-Only share with intended reviewers. The link is a readable snapshot with the project title, deliverable names, proposed items, prior values and completion flags. It includes unchecked items. Private notes, profile details and the full project ledger stay out. Anyone holding the link can read it. Standard responses are unverified. Replacing the link invalidates earlier responses for that project but cannot recall distributed copies. The return step is manual. A matching response binds choices to the proposal, but does not verify identity or constitute an electronic signature. No background sync or account is required. Use a saved personal project for longer reviews. Demo data resets on reload. On a fresh checkout run `npm ci`, `npm run build:offline`, `npx playwright install chromium`, then `node scripts/client-test.mjs` to exercise both sides in separate browser contexts.
+Only share with intended reviewers. The link is a readable snapshot with the project title, deliverable names, proposed items, prior values and completion flags. It includes unchecked items. Private notes, profile details and the full project ledger stay out. Anyone holding the link can read it. Standard responses are unverified. Replacing the link invalidates earlier responses for that project but cannot recall distributed copies. The owner checks every returned decision. A matching response binds choices to the proposal, but does not verify identity or constitute an electronic signature. No background sync or account is required. Use a saved personal project for longer reviews. Demo data resets on reload. On a fresh checkout run `npm ci`, `npm run build:offline`, `npx playwright install chromium`, then `node scripts/client-test.mjs` to exercise both sides in separate browser contexts.
 
 ### Require a code for client approvals
 
@@ -96,7 +107,7 @@ A single provider call proposes quotations, with at most one retry on transient 
 - public/ contains the responsive browser workspace. User edits affect the brief separately from source evidence.
 - tests/ contains engine and API/provider tests. scripts/browser-test.mjs exercises the workflow at desktop and mobile widths.
 
-The implementation uses native TypeScript execution in Node, browser JavaScript and CSS. This departs from the proposed Next.js/React/Zod stack to keep the runnable package dependency-free. Runtime input and provider validation are implemented directly. Development dependencies are TypeScript, Node types, ESLint, Playwright, esbuild and @noble/hashes (SHA-256 for the offline edition). Codex generated the implementation, tests and documentation from the supplied plans. Human contribution records have not been provided.
+The implementation uses native TypeScript execution in Node, browser JavaScript and CSS. This departs from the proposed Next.js/React/Zod stack to keep the runnable package free of runtime npm installation. PeerJS is bundled for optional live return. Runtime input and provider validation are implemented directly. Development dependencies are TypeScript, Node types, ESLint, Playwright, esbuild and @noble/hashes (SHA-256 for the offline edition). Codex generated the implementation, tests and documentation from the supplied plans. Human contribution records have not been provided.
 
 ## Build and deployment
 

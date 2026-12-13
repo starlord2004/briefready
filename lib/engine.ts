@@ -62,9 +62,19 @@ const fingerprint = (s:string) => createHash('sha256').update(s).digest('hex').s
 function* clauses(source:string) {
   // Mask only recognized chat headers. Keep UTF-16 offsets aligned to the untouched source.
   const body=source.replace(/^[ \t]*(?:\[[\d/:, .apm-]{4,45}\][ \t]*)?(?:client|customer|owner)[ \t]*:[ \t]*/gim,header=>' '.repeat(header.length))
-  for(const sentence of body.matchAll(/(?:[^.!?;\r\n]|\.(?=\d))+[?]?/g)) {
+  const sentences=[...body.matchAll(/(?:[^.!?;\r\n]|\.(?=\d))+[?]?/g)].filter(row=>row[0].trim())
+  for(let i=0;i<sentences.length;i++){
+    const sentence=sentences[i]!
     const text=sentence[0]
-    const canSplit=/^\s*(?:(?:please|let['’]s|actually,?|also,?|(?:hi|hey|hello)(?: team)?,)\s+)*(?:build|create|add|include|exclude|no|do not|keep|retain|remove|drop|skip|replace|swap|ditch|scrap|take out|hold off on|we don['’]t need)\b/i.test(text)
+    const next=sentences[i+1]
+    if(next && /^(?:(?:actually|sorry|wait|on second thought)[,:]?\s+)?(?:scratch that|never ?mind|cancel that|ignore (?:that|my last (?:message|instruction))|disregard that|leave it (?:in|as is)|keep it|don['’]t do that)$/i.test(next[0].trim())){
+      const base=sentence.index!+text.indexOf(text.trim())
+      const end=next.index!+next[0].trimEnd().length
+      yield {clause:source.slice(base,end),base,withdrawn:text.trim()}
+      i++
+      continue
+    }
+    const canSplit=/^\s*(?:(?:please|let['’]s|actually,?|also,?|(?:hi|hey|hello)(?: team)?,)\s+)*(?:leave|build|create|add|include|exclude|no|do not|keep|retain|remove|drop|skip|replace|swap|ditch|scrap|take out|hold off on|we don['’]t need)\b/i.test(text)
       && !/[?"“”<>]/.test(text) && !conditional.test(text) && !optional.test(text) && !preference.test(text)
     // Split only at an independently stated directive. Disjunctions and qualifications stay intact.
     const mixedLanguage=/\b(?:hata do|add karo|rakho|chahiye|beku|beda)\s+aur\s+/i.test(text) && !/[?"“”<>]/.test(text) && !/\b(?:agar|if|maybe|shayad)\b/i.test(text)
@@ -75,7 +85,7 @@ function* clauses(source:string) {
       if(boundary.index<text.length && /^\s*(?:actually|also|(?:hi|hey|hello)(?: team)?)\s*$/i.test(text.slice(0,boundary.index)))continue
       const raw=text.slice(offset,boundary.index)
       const clause=raw.trim()
-      if(clause) yield {clause,base:sentence.index!+offset+raw.indexOf(clause)}
+      if(clause) yield {clause,withdrawn:undefined,base:sentence.index!+offset+raw.indexOf(clause)}
       offset=boundary.index!+boundary[0].length
     }
   }
@@ -158,6 +168,11 @@ function directChanges(clause:string, evidence:Evidence):Requirement[] | undefin
   let command=clause.replace(/^(?:(?:actually|also|on second thought|correction|(?:hi|hey|hello)(?: team)?)[,:]?\s+|please\s+|let['’]s\s+)+/i,'')
   if (/[?"“”<>]/.test(command) || /\b(?:if|maybe|unless|provided|depending|possibly|shayad|agar)\b/i.test(command))return
   command=command
+    .replace(/^(?:there['’]s |there is )?no need for (.+?)(?: anymore)?$/i,'remove $1')
+    .replace(/^(?:we(?:['’]ve| have)? decided against|we are dropping|we['’]re dropping) (.+)$/i,'remove $1')
+    .replace(/^(?:we are keeping|we['’]re keeping|we['’]ll keep) (.+?)(?: after all)?$/i,'keep $1')
+    .replace(/^leave (.+?) (?:as is|unchanged)$/i,'keep $1')
+    .replace(/^(add|include) (.+?) instead$/i,'$1 $2')
     .replace(/^(?:we still need|we still want|we have decided to keep|stick with|leave in) (.+)$/i,'keep $1')
     .replace(/^(.+?) (?:stays|should stay|must stay|is still required|is still needed|is back in scope)$/i,'keep $1')
     .replace(/^(?:we have decided to remove|we can do without|leave out) (.+)$/i,'remove $1')
@@ -197,7 +212,17 @@ function directChanges(clause:string, evidence:Evidence):Requirement[] | undefin
 function extract(source:string):Requirement[] {
   const items:Requirement[]=[]
   // Avoid breaking decimal values, dates or fragments within a clause at conjunctions.
-  for(const {clause,base} of clauses(source)) {
+  for(const {clause,base,withdrawn} of clauses(source)) {
+    if(withdrawn){
+      const quote=clause
+      const item=requirement(quote,'Project scope','UNCLEAR','UNSPECIFIED',
+        [verifyEvidence(source,{quote,start:base,end:base+quote.length})],
+        'The client appears to have withdrawn this instruction. Keep the current scope until they confirm.')
+      item.impact='CRITICAL'
+      item.question='Did you withdraw “'+withdrawn+'”, or should we apply it?'
+      items.push(item)
+      continue
+    }
     if(/^(?:hey|hello|hi|thanks|thank you)(?: team)?$/i.test(clause) && clause.length<source.trim().length)continue
     function add(quote:string,offset:number,category:string,status:Status,modality:Modality,why:string) {
       const evidence=verifyEvidence(source,{quote,start:base+offset,end:base+offset+quote.length})

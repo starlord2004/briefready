@@ -1,9 +1,16 @@
 import { build } from 'esbuild';
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 const root = new URL('../', import.meta.url);
 const read = name => readFile(new URL(name,root),'utf8');
+const peer=await build({stdin:{contents:"export {Peer} from 'peerjs'",resolveDir:fileURLToPath(root)},bundle:true,platform:'browser',format:'esm',minify:true,write:false});
+const notices=await Promise.all(['peerjs','@msgpack/msgpack','eventemitter3','peerjs-js-binarypack','webrtc-adapter','sdp'].map(async name=>
+  name+'\n'+await read('node_modules/'+name+'/LICENSE'+(name==='webrtc-adapter'?'.md':''))));
+for(const dir of ['public/vendor','docs/vendor']){
+  await mkdir(new URL(dir+'/',root),{recursive:true});
+  await writeFile(new URL(dir+'/peer.js',root),'/*! '+notices.join('\n').replaceAll('*/','* /')+' */\n'+peer.outputFiles[0].text);
+}
 const bundle = await build({
   absWorkingDir:fileURLToPath(root),
   stdin:{resolveDir:fileURLToPath(root),contents:`

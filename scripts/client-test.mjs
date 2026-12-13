@@ -7,15 +7,18 @@ const server=createApp();
 server.listen(0,'127.0.0.1');
 await once(server,'listening');
 const browser=await chromium.launch(process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:{});
+const second=process.env.TEST_LIVE==='1'?await chromium.launch(process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:{}):null;
 const starts=process.env.RELEASE_URL?[process.env.RELEASE_URL]:['http://127.0.0.1:'+server.address().port+'/',new URL('../Start.html',import.meta.url).href];
 try{
-  for(const start of starts)for(const protectedMode of [true,false]){
+  const live=process.env.TEST_LIVE==='1';
+  for(const start of live?starts.slice(0,1):starts)for(const protectedMode of [true,false]){
     const owner=await browser.newPage({viewport:{width:1440,height:900}});
-    const client=await browser.newPage({viewport:{width:390,height:844}});
+    const client=await (second??browser).newPage({viewport:{width:390,height:844}});
     const errors=[];
     for(const p of [owner,client]){
       p.setDefaultTimeout(14000);
       p.on('pageerror',e=>errors.push(e.message));
+      if(live)p.on('console',msg=>{if(msg.type()==='error')console.log(msg.text().slice(0,150));});
     }
     await owner.goto(start);
     await owner.locator('#client-text').fill('Build a website. Include online payments. We will supply the images.');
@@ -103,8 +106,18 @@ try{
       await tools.getByRole('status').filter({hasText:warning}).waitFor();
       assert.equal(await paste.inputValue(),response);
     }
-    await upload.setInputFiles(file);
-    await tools.getByText(/File loaded/).waitFor();
+    if(live){
+      await paste.fill('');
+      await tools.getByText('Receive live',{exact:true}).click();
+      await tools.getByText(/Listening for 15/).waitFor({timeout:22000});
+      await client.getByText('Send live',{exact:true}).click();
+      await client.getByText(/Delivered to the workspace/).waitFor({timeout:24000});
+      assert.equal(await paste.inputValue(),response);
+      console.log('Cross-context WebRTC delivery acknowledged',protectedMode);
+    }else{
+      await upload.setInputFiles(file);
+      await tools.getByText(/File loaded/).waitFor();
+    }
     await check.click();
     if(secret)await tools.getByText(/Review code verified/).first().waitFor();
     assert.match(await tools.innerText(),/Reviewer R/);
@@ -130,4 +143,4 @@ try{
     console.log('Two isolated browser contexts: mixed votes, private notes, file import, stale and invalid responses, confirmation and reload passed',start);
     await client.close();await owner.close();
   }
-}finally{await browser.close();server.closeAllConnections();server.close();}
+}finally{await second?.close();await browser.close();server.closeAllConnections();server.close();}

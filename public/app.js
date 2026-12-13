@@ -1,5 +1,7 @@
 import {createLedger, downstreamTitles, propose, decide, currentAnalysis} from './revision.js';
-import {reviewLink,readResponse,summaryText,authenticate,codeHash,freshCode} from './handoff.js';
+import {reviewLink,readResponse,summaryText,authenticate,codeHash,freshCode,liveReturn} from './handoff.js';
+let stopLive;
+window.addEventListener('pagehide',()=>stopLive?.());
 const launch = new URLSearchParams(location.search);
 const approvalDemo=launch.get('demo')==='approval' && location.hash==='#login';
 const launchSample = !history.state?.blankRequest && ['bakery','web'].includes(launch.get('sample')) ? launch.get('sample') : null;
@@ -96,6 +98,7 @@ function updateSource() {
   $('review-shortcut').textContent = bakeryDemo ? 'Review 2 changes →' : ledger?.pending ? 'Resume review' : 'Review client changes';
   const clientLaunch=$('client-launch');
   if(clientLaunch)clientLaunch.hidden=!bakeryDemo || Boolean(ledger.pending.response) || $('source').value!==result.originalRequest;
+  if(clientLaunch)remoteLaunch.hidden=clientLaunch.hidden || location.protocol==='file:' || !window.isSecureContext || !window.RTCPeerConnection;
   count();
   const changed = result && $('source').value !== result.originalRequest;
   $('analyze').textContent = ledger?.pending && !changed ? 'Review pending changes →' : result ? 'Reanalyze request →' : 'Analyze request →';
@@ -365,6 +368,7 @@ $('close').onclick = () => $('history-dialog').close();
 const reviewExample = $('requirements').cloneNode(true);
 $('new').onclick = () => {
   if ($('source').value && !confirm('Start a new request? Unsaved edits will be cleared.')) return;
+  stopLive?.();channel?.close();
   clearDraft(); ledger=null; questionId=null; $('reply').value=''; result=null; savedId=null; reviewBaseline='';
   $('input-form').reset();
   for(const id of ['brief','notes']) $(id).value='';
@@ -432,6 +436,7 @@ function accountScreen(){
   $('account-open').hidden=visible;
   $('workspace-main').hidden=visible;
   $('workspace-nav').hidden=visible;
+  if(visible)stopLive?.();
   if(!visible)return;
   const create=mode==='register' && !identity;
   $('demo-card').hidden=create || Boolean(identity);
@@ -457,7 +462,7 @@ function accountScreen(){
   $('auth-title').focus({preventScroll:true});
   window.scrollTo({top:0,behavior:'instant'});
 }
-$('account-open').onclick=()=>{location.hash=identity?'profile':'login';};
+$('account-open').onclick=()=>{location.hash=identity?'profile':'login';accountScreen();};
 $('auth-switch').onclick=()=>{$('auth-password').value='';location.hash=location.hash==='#register'?'login':'register';};
 $('guest-return').onclick=()=>{
   location.hash='workspace';
@@ -788,7 +793,16 @@ clientLaunch.target='_blank';
 clientLaunch.rel='noopener noreferrer';
 const demoActions=el('div',undefined,'demo-actions');
 $('review-shortcut').before(demoActions);
-demoActions.append($('review-shortcut'),clientLaunch);
+const remoteLaunch=button('Review on another device',()=>{
+  const pending=ledger?.pending;
+  if(!pending || pending.response || !identity?.demo)return;
+  if(!pending.offer)prepareOffer(pending);
+  toolsPanel.open=true;
+  showStudioSection(toolsPanel);
+  toolsPanel.querySelector('#listen-live')?.focus({preventScroll:true});
+});
+remoteLaunch.hidden=true;
+demoActions.append($('review-shortcut'),clientLaunch,remoteLaunch);
 let channel;
 let previewToken;
 function prepareOffer(pending,digest){
@@ -821,6 +835,7 @@ function offerContents(){
     })),...(ledger.pending.offer?.codeHash?{codeHash:ledger.pending.offer.codeHash}:{})};
 }
 function showClientTools(){
+  stopLive?.();
   const pending=ledger?.pending;
   channel?.close();
   channel=null;
@@ -860,6 +875,35 @@ function showClientTools(){
   preview.href=link;preview.target='_blank';preview.rel='noopener noreferrer';
   const actions=el('div',undefined,'actions');
   actions.append(button('Copy review link',()=>copy(link)),preview);
+  if(location.protocol!=='file:' && window.isSecureContext && window.RTCPeerConnection){
+    const status=el('p','Select Receive live, then copy the link to the other device. After preparing a reply there, choose Send live. PeerJS connects the browsers and may expose network addresses to each other.');
+    status.setAttribute('aria-live','polite');
+    let cancel;
+    const start=button('Receive live',()=>{
+      if(cancel){stopLive();return;}
+      if(input.value.trim() && !confirm('Replace the current response when a live reply arrives?'))return;
+      const prior=input.value;
+      status.textContent='Connecting…';start.textContent='Stop listening';
+      cancel=liveReturn(pending.offer,null,text=>{
+        if(ledger?.pending!==pending || pending.response || !start.isConnected || input.value!==prior ||
+          $('workspace-main').hidden || $('source').value!==result.originalRequest)return false;
+        readResponse(text,pending.offer);
+        importVersion++;input.value=text;toolsPanel.open=true;
+        error.textContent='A live reply arrived. Check the response before applying any change.';
+        notice('Client reply received. Open the review to check it.');
+        return true;
+      },(message,done)=>{
+        status.textContent=message;
+        if(done){cancel=null;start.textContent='Receive live';}
+      });
+    });
+    stopLive=()=>{
+      if(!cancel)return;
+      cancel();cancel=null;start.textContent='Receive live';status.textContent='Listening stopped.';
+    };
+    start.id='listen-live';
+    actions.append(start,status);
+  }
   const input=el('textarea');input.rows=3;input.maxLength=50000;input.placeholder='Paste the client’s response here';input.setAttribute('aria-label','Client response');
   const file=el('input');file.type='file';file.accept='.json,application/json';file.setAttribute('aria-label','Load client response file');
   let importVersion=0;
@@ -899,7 +943,7 @@ function showClientTools(){
     delete pending.offer;renderImpact();persistDraft();showClientTools();
   });
   toolsPanel.append(actions,el('small',local?'Local preview only. Use the public site to share across devices.':identity?.demo?'Keep this demo tab open until the response returns.': 'Save the project now so you can reopen the same review.'),
-    el('p','Ask the client to return their response by chat or email. Paste it or load their file.'),input,file,
+    el('p','Check the received reply here, or paste a response or load a file from the client.'),input,file,
     ...(pending.offer.codeHash?[el('small','Enter the original review code to verify the sender and decisions.'),code]:[]),apply,reset,error);
   if(location.protocol!=='file:' && typeof BroadcastChannel==='function'){
     previewToken??=crypto.randomUUID();

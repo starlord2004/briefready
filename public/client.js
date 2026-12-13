@@ -1,4 +1,4 @@
-import {decodeOffer,summaryText,readResponse,authenticate} from './handoff.js';
+import {decodeOffer,summaryText,readResponse,authenticate,liveReturn} from './handoff.js';
 const $=id=>document.getElementById(id);
 const node=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;return el;};
 const status=text=>{$('client-status').textContent=text;};
@@ -33,6 +33,26 @@ function open(offer){
     code.oninput=()=>code.setCustomValidity('');
   }
   const token=location.hash.split('&preview=')[1];
+  let cancelLive;
+  if(location.protocol!=='file:' && window.isSecureContext && window.RTCPeerConnection){
+    const send=node('button','Send live');
+    send.type='button';
+    const hint=node('p','Ask the owner to select Receive live first. PeerJS connects the browsers and may expose network addresses to each other.');
+    hint.setAttribute('aria-live','polite');
+    $('client-summary').after(hint);
+    $('copy-response').before(send);
+    send.onclick=()=>{
+      if(cancelLive){cancelLive();return;}
+      hint.textContent='Connecting to the workspace…';send.textContent='Cancel transfer';
+      const stop=liveReturn(offer,$('return-text').value,null,(message,done)=>{
+        hint.textContent=message;
+        if(done){cancelLive=null;send.textContent='Send live';}
+      });
+      cancelLive=()=>{stop();send.textContent='Send live';hint.textContent='Transfer stopped. Check with the owner before retrying.';cancelLive=null;};
+    };
+    window.addEventListener('pagehide',()=>cancelLive?.());
+    $('edit-response').addEventListener('click',()=>{cancelLive?.();hint.textContent='Ask the owner to select Receive live before sending.';});
+  }
   if(token && /^[a-f0-9-]{36}$/.test(token) && typeof BroadcastChannel==='function'){
     const bus=new BroadcastChannel('briefready:'+offer.id+':'+token);
     const send=node('button','Return to workspace tab');

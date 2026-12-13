@@ -63,6 +63,7 @@ const assets = new Map([
   ["/style.css", ["style.css", "text/css"]],
   ["/client.html", ["client.html", "text/html"]], ["/client.js", ["client.js", "text/javascript"]],
   ["/handoff.js", ["handoff.js", "text/javascript"]],
+  ["/vendor/peer.js", ["vendor/peer.js", "text/javascript"]],
 ]);
 
 export function createHandler(env: NodeJS.ProcessEnv = process.env, transport: typeof fetch = fetch) {
@@ -88,7 +89,7 @@ export function createHandler(env: NodeJS.ProcessEnv = process.env, transport: t
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "no-referrer");
-    res.setHeader("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+    res.setHeader("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
     try {
       const path = req.url?.split("?")[0] || "/";
       if (req.method === "GET" && path === "/api/config") {

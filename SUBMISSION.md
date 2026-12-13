@@ -2,7 +2,7 @@
 Team QUANTIX | CodeCrafters India 2026
 
 ## Which part of the reply would you accept?
-A freelancer has already built checkout for a bakery website. The owner asks to drop payments and add a newsletter. Agreeing to both would undo finished work. BriefReady lets the freelancer accept the signup and flag the payment change for a conversation about work already done.
+Checkout is already built. The bakery now wants to drop payments and add a newsletter. Can you accept the signup without undoing finished work?
 
 ## Try it on the live site
 Choose Try client approval on the homepage, then Review as client. Leave the workspace open. In the new tab, decline the payment removal and approve the newsletter.
@@ -10,11 +10,14 @@ Choose Try client approval on the homepage, then Review as client. Leave the wor
 ## Return a client decision
 Enter initials, confirm and choose Prepare response, then Return to workspace tab. Switch back, choose Check response and Apply client approvals. Payments stay on the checklist and newsletter signup is added. Refresh resets the demo.
 
+## Review on two devices
+Choose Review on another device, then Receive live. Copy the review link to the second device. After preparing decisions, select Send live. Check the reply on the first device before applying it.
+
 ## Try a message of your own
-Paste a request on the homepage and select Build my brief. The browser retrieves the text from tab storage using a random reference. The client message stays out of the URL. Save on this device to keep a copy after closing the tab.
+Paste a message on the homepage and select Build my brief. The message stays out of the URL. Save on this device to keep a copy.
 
 ## From Round 2 to Round 3
-Round 2 turned one request into an editable brief, checklist and ranked questions with source highlights. Round 3 extends that workflow through the next client conversation. Each proposed revision requires a reviewer decision before it changes accepted scope.
+Round 2 built a brief from one message. Round 3 traces later changes to their source and requires approval before they change the agreed scope.
 
 ---
 ## The three product improvements
@@ -40,17 +43,17 @@ Paste a client request or load a sample. Inspect evidence, edit the brief and qu
 ## Architecture and implementation
 The public GitHub Pages site runs locally in the browser. Codex assisted with implementation, tests and documentation. The Node edition exposes an analysis API. The TypeScript rules engine extracts requirements with stable identifiers and exact quotation ranges. The browser edition bundles that engine with esbuild. Both editions use the same JavaScript interface and revision logic.
 
-The ledger derives current scope from approved revisions. Client links carry a readable snapshot in the URL fragment. Standard replies are unverified. Choose Require a review code before creating a link and send the code separately. HMAC-SHA-256 checks the proposal and decisions against the shared code. Either holder can reply. Names remain self-reported. The optional Node edition supports consent-based Groq extraction.
+The ledger derives current scope from approved revisions. Client links carry a readable snapshot in the URL fragment. Standard replies are unverified. Choose Require a review code before creating a link and send the code separately. HMAC-SHA-256 checks the proposal and decisions against the shared code. Either holder can reply. Names remain self-reported. Optional live return uses PeerJS signaling and a WebRTC data channel with AES-GCM. Both browsers must stay online. Use text or file return if the connection fails.
 
 ## Verified on December 13, 2026
-All 59 API and engine tests passed, including 22 revision tests. Phone and desktop layouts passed the two-tab demo. Separate browser sessions tested wrong codes, altered votes, stale responses, private notes and review recovery. Twelve scenarios checked conflicts, replacements, tentative wording and invalid dates. The demo opened at the top across six viewport sizes.
+All 61 API and engine tests passed, including 24 revision tests. Two Chrome processes exchanged standard and protected replies on one computer. Separate physical networks remain untested. Separate browser sessions tested wrong codes, altered votes, stale responses, private notes and review recovery. Twelve scenarios checked conflicts, replacements, tentative wording and invalid dates. The demo opened at the top across six viewport sizes.
 
 Homepage tests covered invalid input, recovery after refresh and choices carried from the walkthrough. Profile tests covered both demo sign-in paths, wrong passwords, isolated encrypted saves and reopening. The offline suite matched the server brief with zero HTTP requests. Type checking, linting and production builds passed.
 
 ## Limitations and roadmap
 Rules can miss unfamiliar paraphrases. Mixed-language support covers selected phrases with English feature names. Projects are device-local. Independent reviewer accuracy and live Groq performance remain unverified.
 
-Next, collect independently labelled conversations and measure contradiction accuracy, top-three blocker coverage and revision classification. Use the missed cases to improve extraction. Then pilot permission-based shared review and test recovery across devices before offering team sync.
+Next, collect independently labelled conversations and measure contradiction accuracy, top-three blocker coverage and revision classification. Use the missed cases to improve extraction. Next test across mobile networks and pilot persistent team workspaces.
 
 ---
 ## Verification against Round 2

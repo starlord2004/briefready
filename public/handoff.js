@@ -33,6 +33,74 @@ export function readResponse(text,offer){
   return {name:name.trim(),at,comment:comment.trim(),votes};
 }
 const bytesOf=value=>new TextEncoder().encode(value);
+// Both browsers derive a rendezvous address and a separate encryption key.
+// The signaling service receives neither the review fragment nor the response.
+export function liveReturn(offer,sendText,receive,update){
+  let peer,closed=false,finished=false;
+  const sending=typeof sendText==='string';
+  let timer=setTimeout(()=>finish('Connection timed out. Retry or use the response file.'),20000);
+  function stop(){
+    if(closed)return;
+    closed=true;clearTimeout(timer);peer?.destroy();
+  }
+  function finish(message,delay=0){
+    if(closed||finished)return;
+    finished=true;clearTimeout(timer);
+    timer=setTimeout(stop,delay);
+    update(message,true);
+  }
+  const fail=()=>finish('Live connection unavailable. Check that the workspace is listening, or use the response file.');
+  async function start(){
+    const moduleURL=new URL('vendor/peer.js',location.href).href;
+    const {Peer}=await import(moduleURL);
+    const id='br-'+await codeHash('address:'+offer.id);
+    const key=await crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',bytesOf('return:'+offer.id)),'AES-GCM',false,['encrypt','decrypt']);
+    const nonce=freshCode();
+    if(closed||finished)return;
+    peer=new Peer(sending?'br-'+freshCode():id,{secure:true,debug:0});
+    async function transmit(conn,data){
+      const iv=crypto.getRandomValues(new Uint8Array(12));
+      const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,bytesOf(JSON.stringify(data)));
+      if(!closed && !finished && conn.open)conn.send(new Blob([iv,encrypted]));
+    }
+    function bind(conn){
+      conn.on('error',()=>{if(sending)fail();});
+      conn.on('data',async packet=>{
+        try{
+          if(closed||finished)return;
+          if(packet instanceof Blob)packet=await packet.arrayBuffer();
+          if(!(packet instanceof ArrayBuffer)||packet.byteLength>180000)return;
+          const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:packet.slice(0,12)},key,packet.slice(12));
+          const data=JSON.parse(new TextDecoder().decode(plain));
+          if(closed||finished)return;
+          if(sending){
+            if(data.ack===nonce)finish('Delivered to the workspace. The owner still needs to check and apply your decisions.');
+          }else if(typeof data.text==='string' && typeof data.nonce==='string' && receive(data.text)){
+            await transmit(conn,{ack:data.nonce});
+            finish('Response received. Select Check response below.',1500);
+          }
+        }catch{conn.close();if(sending)fail();}
+      });
+    }
+    peer.on('error',fail);
+    peer.on('disconnected',fail);
+    peer.on('connection',conn=>sending?conn.close():bind(conn));
+    peer.on('open',()=>{
+      if(sending){
+        const conn=peer.connect(id,{reliable:true});
+        if(!conn)return fail();
+        bind(conn);
+        conn.on('open',()=>transmit(conn,{text:sendText,nonce}).catch(fail));
+      }else{
+        clearTimeout(timer);
+        timer=setTimeout(()=>finish('Listening expired. Start again to accept a response.'),900000);
+        update('Listening for 15 minutes. Share the review link and keep this tab open.',false);
+      }
+    });
+  }
+  start().catch(fail);
+  return stop;
+}
 const hexOf=buffer=>Array.from(new Uint8Array(buffer),v=>v.toString(16).padStart(2,'0')).join('');
 export function freshCode(){return hexOf(crypto.getRandomValues(new Uint8Array(16)));}
 export async function codeHash(code){

@@ -486,7 +486,7 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
   #summary progress {animation:fill-coverage .6s ease-out;transform-origin:left}
   @keyframes fill-coverage {from {transform:scaleX(0)}}
 }
-</style></head>
+</style><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%3E%3Crect%20width%3D%2240%22%20height%3D%2240%22%20rx%3D%228%22%20fill%3D%22%23143f36%22%2F%3E%3Cpath%20fill%3D%22%23fffaf2%22%20d%3D%22M10%207h11a7%207%200%200%201%204%2013%207%207%200%200%201-4%2013H10zm5%204v7h6a3.5%203.5%200%200%200%200-7zm0%2011v7h6a3.5%203.5%200%200%200%200-7z%22%2F%3E%3C%2Fsvg%3E"></head>
 <body><header><a href="./" class="brand">Brief<i>Ready</i></a><span class="divider"></span><span class="workspace-label">Workspace</span><button id="account-open">Sign in</button><nav id="workspace-nav"><button id="history">Local history</button><button id="new">New request</button></nav></header>
 <main id="account-page" hidden><section class="account-card"><h1 id="auth-title" tabindex="-1">Sign in</h1>
 <section id="demo-card" hidden aria-label="Demo account">
@@ -974,9 +974,19 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
   var fingerprint = (s) => createHash("sha256").update(s).digest("hex").slice(0, 16);
   function* clauses(source) {
     const body = source.replace(/^[ \t]*(?:\[[\d/:, .apm-]{4,45}\][ \t]*)?(?:client|customer|owner)[ \t]*:[ \t]*/gim, (header) => " ".repeat(header.length));
-    for (const sentence of body.matchAll(/(?:[^.!?;\r\n]|\.(?=\d))+[?]?/g)) {
+    const sentences = [...body.matchAll(/(?:[^.!?;\r\n]|\.(?=\d))+[?]?/g)].filter((row) => row[0].trim());
+    for (let i = 0; i < sentences.length; i++) {
+      const sentence = sentences[i];
       const text = sentence[0];
-      const canSplit = /^\s*(?:(?:please|let['’]s|actually,?|also,?|(?:hi|hey|hello)(?: team)?,)\s+)*(?:build|create|add|include|exclude|no|do not|keep|retain|remove|drop|skip|replace|swap|ditch|scrap|take out|hold off on|we don['’]t need)\b/i.test(text) && !/[?"“”<>]/.test(text) && !conditional.test(text) && !optional.test(text) && !preference.test(text);
+      const next = sentences[i + 1];
+      if (next && /^(?:(?:actually|sorry|wait|on second thought)[,:]?\s+)?(?:scratch that|never ?mind|cancel that|ignore (?:that|my last (?:message|instruction))|disregard that|leave it (?:in|as is)|keep it|don['’]t do that)$/i.test(next[0].trim())) {
+        const base = sentence.index + text.indexOf(text.trim());
+        const end = next.index + next[0].trimEnd().length;
+        yield { clause: source.slice(base, end), base, withdrawn: text.trim() };
+        i++;
+        continue;
+      }
+      const canSplit = /^\s*(?:(?:please|let['’]s|actually,?|also,?|(?:hi|hey|hello)(?: team)?,)\s+)*(?:leave|build|create|add|include|exclude|no|do not|keep|retain|remove|drop|skip|replace|swap|ditch|scrap|take out|hold off on|we don['’]t need)\b/i.test(text) && !/[?"“”<>]/.test(text) && !conditional.test(text) && !optional.test(text) && !preference.test(text);
       const mixedLanguage = /\b(?:hata do|add karo|rakho|chahiye|beku|beda)\s+aur\s+/i.test(text) && !/[?"“”<>]/.test(text) && !/\b(?:agar|if|maybe|shayad)\b/i.test(text);
       const breaks = canSplit ? [...text.matchAll(/(?:,\s*(?:(?:but|and)\s+)?|\s+(?:but|and)\s+|:\s+)(?=(?:please\s+|let['’]s\s+)?(?:add|include|exclude|no|do not|keep|retain|remove|drop|skip|replace|swap|ditch|scrap|go with|take out|hold off on)\s+)/gi)] : mixedLanguage ? [...text.matchAll(/\s+aur\s+/gi)] : [];
       let offset = 0;
@@ -984,7 +994,7 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
         if (boundary.index < text.length && /^\s*(?:actually|also|(?:hi|hey|hello)(?: team)?)\s*$/i.test(text.slice(0, boundary.index))) continue;
         const raw = text.slice(offset, boundary.index);
         const clause = raw.trim();
-        if (clause) yield { clause, base: sentence.index + offset + raw.indexOf(clause) };
+        if (clause) yield { clause, withdrawn: void 0, base: sentence.index + offset + raw.indexOf(clause) };
         offset = boundary.index + boundary[0].length;
       }
     }
@@ -1071,7 +1081,7 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
   function directChanges(clause, evidence) {
     let command = clause.replace(/^(?:(?:actually|also|on second thought|correction|(?:hi|hey|hello)(?: team)?)[,:]?\s+|please\s+|let['’]s\s+)+/i, "");
     if (/[?"“”<>]/.test(command) || /\b(?:if|maybe|unless|provided|depending|possibly|shayad|agar)\b/i.test(command)) return;
-    command = command.replace(/^(?:we still need|we still want|we have decided to keep|stick with|leave in) (.+)$/i, "keep $1").replace(/^(.+?) (?:stays|should stay|must stay|is still required|is still needed|is back in scope)$/i, "keep $1").replace(/^(?:we have decided to remove|we can do without|leave out) (.+)$/i, "remove $1").replace(/^(.+?) (?:is out of scope|should be removed|must be removed)$/i, "remove $1").replace(/^(.+?) (?:should|must|needs to) be replaced (?:with|by) (.+)$/i, "replace $1 with $2").replace(/^(?:use|go with) (.+?) (?:rather than|in place of) (.+)$/i, "replace $2 with $1").replace(/^(.+?) (?:ki jagah|की जगह) (.+?) (?:add karo|chahiye|जोड़ दो)$/i, "replace $1 with $2").replace(/^(.+?) (?:hata do|nahi chahiye|nahin chahiye|beda|हटा दो|नहीं चाहिए)$/i, "remove $1").replace(/^(.+?) (?:add karo|chahiye|beku|जोड़ दो|चाहिए)$/i, "add $1").replace(/^(.+?) (?:rakho|रखो)$/i, "keep $1").replace(/^(.+?) (?:is|are) no longer (?:needed|required)$/i, "remove $1").replace(/^(?:ditch|scrap|take out|we (?:don['’]t|do not) need)\s+(.+?)(?: anymore)?$/i, "remove $1").replace(/^instead of (.+?),\s*(?:please |let['’]s )?(?:use|add|include|go with) (.+)$/i, "replace $1 with $2").replace(/^(?:hold off on|pause|postpone|put off) (.+?) (?:for now|until after launch|until after the launch)$/i, "skip $1 for now").replace(/^(.+?) (?:can wait until after launch|is on hold for now|baad mein)$/i, "skip $1 for now");
+    command = command.replace(/^(?:there['’]s |there is )?no need for (.+?)(?: anymore)?$/i, "remove $1").replace(/^(?:we(?:['’]ve| have)? decided against|we are dropping|we['’]re dropping) (.+)$/i, "remove $1").replace(/^(?:we are keeping|we['’]re keeping|we['’]ll keep) (.+?)(?: after all)?$/i, "keep $1").replace(/^leave (.+?) (?:as is|unchanged)$/i, "keep $1").replace(/^(add|include) (.+?) instead$/i, "$1 $2").replace(/^(?:we still need|we still want|we have decided to keep|stick with|leave in) (.+)$/i, "keep $1").replace(/^(.+?) (?:stays|should stay|must stay|is still required|is still needed|is back in scope)$/i, "keep $1").replace(/^(?:we have decided to remove|we can do without|leave out) (.+)$/i, "remove $1").replace(/^(.+?) (?:is out of scope|should be removed|must be removed)$/i, "remove $1").replace(/^(.+?) (?:should|must|needs to) be replaced (?:with|by) (.+)$/i, "replace $1 with $2").replace(/^(?:use|go with) (.+?) (?:rather than|in place of) (.+)$/i, "replace $2 with $1").replace(/^(.+?) (?:ki jagah|की जगह) (.+?) (?:add karo|chahiye|जोड़ दो)$/i, "replace $1 with $2").replace(/^(.+?) (?:hata do|nahi chahiye|nahin chahiye|beda|हटा दो|नहीं चाहिए)$/i, "remove $1").replace(/^(.+?) (?:add karo|chahiye|beku|जोड़ दो|चाहिए)$/i, "add $1").replace(/^(.+?) (?:rakho|रखो)$/i, "keep $1").replace(/^(.+?) (?:is|are) no longer (?:needed|required)$/i, "remove $1").replace(/^(?:ditch|scrap|take out|we (?:don['’]t|do not) need)\s+(.+?)(?: anymore)?$/i, "remove $1").replace(/^instead of (.+?),\s*(?:please |let['’]s )?(?:use|add|include|go with) (.+)$/i, "replace $1 with $2").replace(/^(?:hold off on|pause|postpone|put off) (.+?) (?:for now|until after launch|until after the launch)$/i, "skip $1 for now").replace(/^(.+?) (?:can wait until after launch|is on hold for now|baad mein)$/i, "skip $1 for now");
     const swap = /^(?:replace|swap(?: out)?|switch(?: from)?|trade)\s+(.+?)\s+(?:with|for|to)\s+(.+)$/i.exec(command);
     const instead = /^(?:add|use|include)\s+(.+?)\s+instead of\s+(.+)$/i.exec(command);
     const skip = /^(?:skip|leave out|drop|remove|exclude)\s+(.+?)\s+(?:for|at|from)\s+(?:the |this )?(?:launch|first release|release|mvp|now)$/i.exec(command);
@@ -1100,12 +1110,27 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
   }
   function extract(source) {
     const items = [];
-    for (const { clause, base } of clauses(source)) {
+    for (const { clause, base, withdrawn } of clauses(source)) {
       let add2 = function(quote, offset, category, status, modality2, why) {
         const evidence = verifyEvidence(source, { quote, start: base + offset, end: base + offset + quote.length });
         items.push(requirement(quote, category, status, modality2, [evidence], why));
       };
       var add = add2;
+      if (withdrawn) {
+        const quote = clause;
+        const item = requirement(
+          quote,
+          "Project scope",
+          "UNCLEAR",
+          "UNSPECIFIED",
+          [verifyEvidence(source, { quote, start: base, end: base + quote.length })],
+          "The client appears to have withdrawn this instruction. Keep the current scope until they confirm."
+        );
+        item.impact = "CRITICAL";
+        item.question = "Did you withdraw \u201C" + withdrawn + "\u201D, or should we apply it?";
+        items.push(item);
+        continue;
+      }
       if (/^(?:hey|hello|hi|thanks|thank you)(?: team)?$/i.test(clause) && clause.length < source.trim().length) continue;
       const direct = directChanges(clause, verifyEvidence(source, { quote: clause, start: base, end: base + clause.length }));
       if (direct) {
@@ -1650,6 +1675,80 @@ function readResponse(text, offer) {
   return { name: name.trim(), at, comment: comment.trim(), votes };
 }
 var bytesOf = (value) => new TextEncoder().encode(value);
+function liveReturn(offer, sendText, receive, update) {
+  let peer, closed = false, finished = false;
+  const sending = typeof sendText === "string";
+  let timer2 = setTimeout(() => finish("Connection timed out. Retry or use the response file."), 2e4);
+  function stop() {
+    if (closed) return;
+    closed = true;
+    clearTimeout(timer2);
+    peer?.destroy();
+  }
+  function finish(message, delay = 0) {
+    if (closed || finished) return;
+    finished = true;
+    clearTimeout(timer2);
+    timer2 = setTimeout(stop, delay);
+    update(message, true);
+  }
+  const fail = () => finish("Live connection unavailable. Check that the workspace is listening, or use the response file.");
+  async function start() {
+    const moduleURL = new URL("vendor/peer.js", location.href).href;
+    const { Peer } = await import(moduleURL);
+    const id = "br-" + await codeHash("address:" + offer.id);
+    const key = await crypto.subtle.importKey("raw", await crypto.subtle.digest("SHA-256", bytesOf("return:" + offer.id)), "AES-GCM", false, ["encrypt", "decrypt"]);
+    const nonce = freshCode();
+    if (closed || finished) return;
+    peer = new Peer(sending ? "br-" + freshCode() : id, { secure: true, debug: 0 });
+    async function transmit(conn, data) {
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, bytesOf(JSON.stringify(data)));
+      if (!closed && !finished && conn.open) conn.send(new Blob([iv, encrypted]));
+    }
+    function bind(conn) {
+      conn.on("error", () => {
+        if (sending) fail();
+      });
+      conn.on("data", async (packet) => {
+        try {
+          if (closed || finished) return;
+          if (packet instanceof Blob) packet = await packet.arrayBuffer();
+          if (!(packet instanceof ArrayBuffer) || packet.byteLength > 18e4) return;
+          const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: packet.slice(0, 12) }, key, packet.slice(12));
+          const data = JSON.parse(new TextDecoder().decode(plain));
+          if (closed || finished) return;
+          if (sending) {
+            if (data.ack === nonce) finish("Delivered to the workspace. The owner still needs to check and apply your decisions.");
+          } else if (typeof data.text === "string" && typeof data.nonce === "string" && receive(data.text)) {
+            await transmit(conn, { ack: data.nonce });
+            finish("Response received. Select Check response below.", 1500);
+          }
+        } catch {
+          conn.close();
+          if (sending) fail();
+        }
+      });
+    }
+    peer.on("error", fail);
+    peer.on("disconnected", fail);
+    peer.on("connection", (conn) => sending ? conn.close() : bind(conn));
+    peer.on("open", () => {
+      if (sending) {
+        const conn = peer.connect(id, { reliable: true });
+        if (!conn) return fail();
+        bind(conn);
+        conn.on("open", () => transmit(conn, { text: sendText, nonce }).catch(fail));
+      } else {
+        clearTimeout(timer2);
+        timer2 = setTimeout(() => finish("Listening expired. Start again to accept a response."), 9e5);
+        update("Listening for 15 minutes. Share the review link and keep this tab open.", false);
+      }
+    });
+  }
+  start().catch(fail);
+  return stop;
+}
 var hexOf = (buffer) => Array.from(new Uint8Array(buffer), (v) => v.toString(16).padStart(2, "0")).join("");
 function freshCode() {
   return hexOf(crypto.getRandomValues(new Uint8Array(16)));
@@ -1677,6 +1776,8 @@ function summaryText(offer, response) {
 }
 
 // public/app.js
+var stopLive;
+window.addEventListener("pagehide", () => stopLive?.());
 var launch = new URLSearchParams(location.search);
 var approvalDemo = launch.get("demo") === "approval" && location.hash === "#login";
 var launchSample = !history.state?.blankRequest && ["bakery", "web"].includes(launch.get("sample")) ? launch.get("sample") : null;
@@ -1787,6 +1888,7 @@ function updateSource() {
   $("review-shortcut").textContent = bakeryDemo ? "Review 2 changes \u2192" : ledger?.pending ? "Resume review" : "Review client changes";
   const clientLaunch2 = $("client-launch");
   if (clientLaunch2) clientLaunch2.hidden = !bakeryDemo || Boolean(ledger.pending.response) || $("source").value !== result.originalRequest;
+  if (clientLaunch2) remoteLaunch.hidden = clientLaunch2.hidden || location.protocol === "file:" || !window.isSecureContext || !window.RTCPeerConnection;
   count();
   const changed = result && $("source").value !== result.originalRequest;
   $("analyze").textContent = ledger?.pending && !changed ? "Review pending changes \u2192" : result ? "Reanalyze request \u2192" : "Analyze request \u2192";
@@ -2143,6 +2245,8 @@ $("close").onclick = () => $("history-dialog").close();
 var reviewExample = $("requirements").cloneNode(true);
 $("new").onclick = () => {
   if ($("source").value && !confirm("Start a new request? Unsaved edits will be cleared.")) return;
+  stopLive?.();
+  channel?.close();
   clearDraft();
   ledger = null;
   questionId = null;
@@ -2219,6 +2323,7 @@ function accountScreen() {
   $("account-open").hidden = visible;
   $("workspace-main").hidden = visible;
   $("workspace-nav").hidden = visible;
+  if (visible) stopLive?.();
   if (!visible) return;
   const create = mode === "register" && !identity;
   $("demo-card").hidden = create || Boolean(identity);
@@ -2246,6 +2351,7 @@ function accountScreen() {
 }
 $("account-open").onclick = () => {
   location.hash = identity ? "profile" : "login";
+  accountScreen();
 };
 $("auth-switch").onclick = () => {
   $("auth-password").value = "";
@@ -2581,7 +2687,16 @@ clientLaunch.target = "_blank";
 clientLaunch.rel = "noopener noreferrer";
 var demoActions = el("div", void 0, "demo-actions");
 $("review-shortcut").before(demoActions);
-demoActions.append($("review-shortcut"), clientLaunch);
+var remoteLaunch = button("Review on another device", () => {
+  const pending = ledger?.pending;
+  if (!pending || pending.response || !identity?.demo) return;
+  if (!pending.offer) prepareOffer(pending);
+  toolsPanel.open = true;
+  showStudioSection(toolsPanel);
+  toolsPanel.querySelector("#listen-live")?.focus({ preventScroll: true });
+});
+remoteLaunch.hidden = true;
+demoActions.append($("review-shortcut"), clientLaunch, remoteLaunch);
 var channel;
 var previewToken;
 function prepareOffer(pending, digest) {
@@ -2624,6 +2739,7 @@ function offerContents() {
   };
 }
 function showClientTools() {
+  stopLive?.();
   const pending = ledger?.pending;
   channel?.close();
   channel = null;
@@ -2680,6 +2796,46 @@ function showClientTools() {
   preview.rel = "noopener noreferrer";
   const actions = el("div", void 0, "actions");
   actions.append(button("Copy review link", () => copy2(link)), preview);
+  if (location.protocol !== "file:" && window.isSecureContext && window.RTCPeerConnection) {
+    const status = el("p", "Select Receive live, then copy the link to the other device. After preparing a reply there, choose Send live. PeerJS connects the browsers and may expose network addresses to each other.");
+    status.setAttribute("aria-live", "polite");
+    let cancel;
+    const start = button("Receive live", () => {
+      if (cancel) {
+        stopLive();
+        return;
+      }
+      if (input.value.trim() && !confirm("Replace the current response when a live reply arrives?")) return;
+      const prior = input.value;
+      status.textContent = "Connecting\u2026";
+      start.textContent = "Stop listening";
+      cancel = liveReturn(pending.offer, null, (text) => {
+        if (ledger?.pending !== pending || pending.response || !start.isConnected || input.value !== prior || $("workspace-main").hidden || $("source").value !== result.originalRequest) return false;
+        readResponse(text, pending.offer);
+        importVersion++;
+        input.value = text;
+        toolsPanel.open = true;
+        error.textContent = "A live reply arrived. Check the response before applying any change.";
+        notice("Client reply received. Open the review to check it.");
+        return true;
+      }, (message, done) => {
+        status.textContent = message;
+        if (done) {
+          cancel = null;
+          start.textContent = "Receive live";
+        }
+      });
+    });
+    stopLive = () => {
+      if (!cancel) return;
+      cancel();
+      cancel = null;
+      start.textContent = "Receive live";
+      status.textContent = "Listening stopped.";
+    };
+    start.id = "listen-live";
+    actions.append(start, status);
+  }
   const input = el("textarea");
   input.rows = 3;
   input.maxLength = 5e4;
@@ -2751,7 +2907,7 @@ function showClientTools() {
   toolsPanel.append(
     actions,
     el("small", local ? "Local preview only. Use the public site to share across devices." : identity?.demo ? "Keep this demo tab open until the response returns." : "Save the project now so you can reopen the same review."),
-    el("p", "Ask the client to return their response by chat or email. Paste it or load their file."),
+    el("p", "Check the received reply here, or paste a response or load a file from the client."),
     input,
     file,
     ...pending.offer.codeHash ? [el("small", "Enter the original review code to verify the sender and decisions."), code] : [],

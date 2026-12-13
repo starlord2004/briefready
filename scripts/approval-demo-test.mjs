@@ -19,6 +19,12 @@ try{
     await page.locator('#client-launch').waitFor();
     assert.equal(await page.evaluate(()=>scrollY),0);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await press(page.getByRole('button',{name:'Review on another device'}));
+    assert.ok(await page.locator('#listen-live').isVisible());
+    await page.route('**/vendor/peer.js',route=>route.abort());
+    await press(page.locator('#listen-live'));
+    await page.getByText(/Live connection unavailable/).waitFor();
+    assert.ok(await page.getByText('Copy review link',{exact:true}).isEnabled());
     const [client]=await Promise.all([page.waitForEvent('popup'),press(page.locator('#client-launch'))]);
     client.setDefaultTimeout(12000);
     client.on('pageerror',err=>errors.push(err.message));

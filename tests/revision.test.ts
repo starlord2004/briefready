@@ -1,5 +1,22 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+test('withdrawals hold the whole preceding sentence, preserving other changes and exact evidence',()=>{
+  const ledger=createLedger(analyze('Build a website. Include login.'))
+  for(const clause of ['Remove login. Scratch that.', 'Replace login with search. Never mind.', 'Remove login and add search. Ignore that.', 'Remove login... actually leave it in.']){
+    const proposal=propose(ledger,analyze(clause+' Add a booking form.'))
+    const open=proposal.pending.changes.find((row:{after:{status:string}})=>row.after.status==='UNCLEAR')
+    assert.equal(open.after.evidence[0].quote,clause.slice(0,-1))
+    assert.deepEqual(currentAnalysis(decide(proposal,true)).checklist.map((x:{title:string})=>x.title),['website','login','booking form'])
+  }
+})
+test('conversational decisions are separated from tentative replacements',()=>{
+  const ledger=createLedger(analyze('Build a website. Include login.'))
+  const titles=(reply:string)=>currentAnalysis(decide(propose(ledger,analyze(reply)),true)).checklist.map((x:{title:string})=>x.title)
+  assert.deepEqual(titles('No need for login anymore.'),['website'])
+  assert.deepEqual(titles('Scrap login, add search instead.'),['website','search'])
+  assert.deepEqual(titles('We decided against login.'),['website'])
+  assert.deepEqual(titles('Can we replace login with search?'),['website','login'])
+})
 test('passive replacements, corrections and conditional changes preserve the right scope',()=>{
   const ledger=createLedger(analyze('Build a website. Include login.'))
   const applied=(text:string)=>currentAnalysis(decide(propose(ledger,analyze(text)),true)).checklist.map((x:{title:string})=>x.title)

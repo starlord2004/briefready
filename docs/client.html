@@ -489,7 +489,7 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
   #summary progress {animation:fill-coverage .6s ease-out;transform-origin:left}
   @keyframes fill-coverage {from {transform:scaleX(0)}}
 }
-</style></head>
+</style><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%3E%3Crect%20width%3D%2240%22%20height%3D%2240%22%20rx%3D%228%22%20fill%3D%22%23143f36%22%2F%3E%3Cpath%20fill%3D%22%23fffaf2%22%20d%3D%22M10%207h11a7%207%200%200%201%204%2013%207%207%200%200%201-4%2013H10zm5%204v7h6a3.5%203.5%200%200%200%200-7zm0%2011v7h6a3.5%203.5%200%200%200%200-7z%22%2F%3E%3C%2Fsvg%3E"></head>
 <body><main class="client-sheet"><div class="brand">Brief<i>Ready</i></div>
 <h1>Review scope changes</h1><p id="client-status" role="status">Opening review…</p>
 <form id="client-form" hidden>
@@ -531,7 +531,84 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
     return { name: name.trim(), at, comment: comment.trim(), votes };
   }
   var bytesOf = (value) => new TextEncoder().encode(value);
+  function liveReturn(offer, sendText, receive, update) {
+    let peer, closed = false, finished = false;
+    const sending = typeof sendText === "string";
+    let timer = setTimeout(() => finish("Connection timed out. Retry or use the response file."), 2e4);
+    function stop() {
+      if (closed) return;
+      closed = true;
+      clearTimeout(timer);
+      peer?.destroy();
+    }
+    function finish(message, delay = 0) {
+      if (closed || finished) return;
+      finished = true;
+      clearTimeout(timer);
+      timer = setTimeout(stop, delay);
+      update(message, true);
+    }
+    const fail = () => finish("Live connection unavailable. Check that the workspace is listening, or use the response file.");
+    async function start() {
+      const moduleURL = new URL("vendor/peer.js", location.href).href;
+      const { Peer } = await import(moduleURL);
+      const id = "br-" + await codeHash("address:" + offer.id);
+      const key = await crypto.subtle.importKey("raw", await crypto.subtle.digest("SHA-256", bytesOf("return:" + offer.id)), "AES-GCM", false, ["encrypt", "decrypt"]);
+      const nonce = freshCode();
+      if (closed || finished) return;
+      peer = new Peer(sending ? "br-" + freshCode() : id, { secure: true, debug: 0 });
+      async function transmit(conn, data) {
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, bytesOf(JSON.stringify(data)));
+        if (!closed && !finished && conn.open) conn.send(new Blob([iv, encrypted]));
+      }
+      function bind(conn) {
+        conn.on("error", () => {
+          if (sending) fail();
+        });
+        conn.on("data", async (packet) => {
+          try {
+            if (closed || finished) return;
+            if (packet instanceof Blob) packet = await packet.arrayBuffer();
+            if (!(packet instanceof ArrayBuffer) || packet.byteLength > 18e4) return;
+            const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: packet.slice(0, 12) }, key, packet.slice(12));
+            const data = JSON.parse(new TextDecoder().decode(plain));
+            if (closed || finished) return;
+            if (sending) {
+              if (data.ack === nonce) finish("Delivered to the workspace. The owner still needs to check and apply your decisions.");
+            } else if (typeof data.text === "string" && typeof data.nonce === "string" && receive(data.text)) {
+              await transmit(conn, { ack: data.nonce });
+              finish("Response received. Select Check response below.", 1500);
+            }
+          } catch {
+            conn.close();
+            if (sending) fail();
+          }
+        });
+      }
+      peer.on("error", fail);
+      peer.on("disconnected", fail);
+      peer.on("connection", (conn) => sending ? conn.close() : bind(conn));
+      peer.on("open", () => {
+        if (sending) {
+          const conn = peer.connect(id, { reliable: true });
+          if (!conn) return fail();
+          bind(conn);
+          conn.on("open", () => transmit(conn, { text: sendText, nonce }).catch(fail));
+        } else {
+          clearTimeout(timer);
+          timer = setTimeout(() => finish("Listening expired. Start again to accept a response."), 9e5);
+          update("Listening for 15 minutes. Share the review link and keep this tab open.", false);
+        }
+      });
+    }
+    start().catch(fail);
+    return stop;
+  }
   var hexOf = (buffer) => Array.from(new Uint8Array(buffer), (v) => v.toString(16).padStart(2, "0")).join("");
+  function freshCode() {
+    return hexOf(crypto.getRandomValues(new Uint8Array(16)));
+  }
   async function codeHash(code) {
     if (!crypto.subtle) throw Error("Code verification requires HTTPS or localhost.");
     return hexOf(await crypto.subtle.digest("SHA-256", bytesOf(code.trim())));
@@ -604,6 +681,41 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
       code.oninput = () => code.setCustomValidity("");
     }
     const token = location.hash.split("&preview=")[1];
+    let cancelLive;
+    if (location.protocol !== "file:" && window.isSecureContext && window.RTCPeerConnection) {
+      const send = node("button", "Send live");
+      send.type = "button";
+      const hint = node("p", "Ask the owner to select Receive live first. PeerJS connects the browsers and may expose network addresses to each other.");
+      hint.setAttribute("aria-live", "polite");
+      $("client-summary").after(hint);
+      $("copy-response").before(send);
+      send.onclick = () => {
+        if (cancelLive) {
+          cancelLive();
+          return;
+        }
+        hint.textContent = "Connecting to the workspace\u2026";
+        send.textContent = "Cancel transfer";
+        const stop = liveReturn(offer, $("return-text").value, null, (message, done) => {
+          hint.textContent = message;
+          if (done) {
+            cancelLive = null;
+            send.textContent = "Send live";
+          }
+        });
+        cancelLive = () => {
+          stop();
+          send.textContent = "Send live";
+          hint.textContent = "Transfer stopped. Check with the owner before retrying.";
+          cancelLive = null;
+        };
+      };
+      window.addEventListener("pagehide", () => cancelLive?.());
+      $("edit-response").addEventListener("click", () => {
+        cancelLive?.();
+        hint.textContent = "Ask the owner to select Receive live before sending.";
+      });
+    }
     if (token && /^[a-f0-9-]{36}$/.test(token) && typeof BroadcastChannel === "function") {
       const bus = new BroadcastChannel("briefready:" + offer.id + ":" + token);
       const send = node("button", "Return to workspace tab");
