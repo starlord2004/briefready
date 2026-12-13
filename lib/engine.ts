@@ -55,7 +55,7 @@ const metaContext = /\b(?:instead|sample|examples?|tutorial|mockup|wireframe|pro
 const unsafeContext = /\b(?:ignore|disregard|pretend|system prompt|instructions?|hypothetical|example|previously|formerly|used to|instead of|rather than|except|unless|whether|either|or|avoid|reject|never|without|don't|doesn't|won't|can't|cannot|not|isn't|aren't|no longer)\b|[<>“”"]/i
 const imperative = /^(?:(?:hi|hello|please)[, !]+)*(?:(?:we|i)\s+(?:need|want|require)(?:\s+(?:you\s+)?to)?\s+)?(?:build|create|design|implement|include|add|develop|deliver|make|provide|enable|support|set up)\s+|^(?:we|i)\s+(?:need|want|require)\s+/i
 const optional = /\b(?:maybe|may|might|could|optional|possibly|consider|nice[- ]to[- ]have|would like|thinking about)\b/i
-const conditional = /\b(?:if|unless|provided|depending|subject to|when possible|assuming|as long as|only after|pending (?:client |team |final )?approval|once approved)\b/i
+const conditional = /\b(?:if|unless|provided|depending|subject to|when possible|assuming|as long as|only after|pending (?:client |team |final )?approval|once approved|(?:once|after|until) (?:the )?(?:finance|client|team|owner|manager|legal|we|they|you) (?:signs? off|approves?|confirms?|agrees?|gives? (?:the )?go.ahead)|budget permitting)\b/i
 const preference = /\b(?:prefer|ideally|preferably|wish)\b/i
 const fingerprint = (s:string) => createHash('sha256').update(s).digest('hex').slice(0,16)
 
@@ -67,7 +67,7 @@ function* clauses(source:string) {
     const sentence=sentences[i]!
     const text=sentence[0]
     const next=sentences[i+1]
-    const correction=next?.[0].trim().match(/^(?:(?:actually|sorry|wait|no|correction|on second thought)[,:]?\s+)?(?:scratch that|never ?mind|cancel that|(?:ignore|disregard|forget) (?:that|(?:my|the) (?:last|previous) (?:message|instruction|request))|that was a mistake|(?:do not|don['’]t) touch (?:it|them)|i meant (?:remove|drop|add|keep|include) [\w -]+|leave (?:it|everything|them) (?:in|as is|alone|unchanged)|keep (?:it|both|them(?: both)?)(?: after all)?|(?:do not|don['’]t) (?:do that|remove (?:it|them)|drop (?:it|them))|we (?:still )?need (?:it|them) after all|let me check(?: with (?:my|the) team)?(?: first)?|make that [\w -]+?)(?:$|(?:,\s*|\s+(?:and|but)\s+)((?:please )?(?:add|include|keep|remove|drop) .+)$)/i)
+    const correction=next?.[0].trim().match(/^(?:(?:actually|sorry|wait|no|correction|on second thought)[,:]?\s+)?(?:hold (?:on|off on (?:that|it))|(?:can|could|should) we (?:keep|leave) (?:it|them)(?: (?:in|as is|alone|after all))?\??|(?:i|we) (?:need|have) to (?:check|confirm)(?: (?:with|it with) (?:the |my |our )?[\w -]+)?|i meant [\w -]+? instead|scratch that|never ?mind|cancel that|(?:ignore|disregard|forget) (?:that|(?:my|the) (?:last|previous) (?:message|instruction|request))|that was a mistake|(?:do not|don['’]t) touch (?:it|them)|i meant (?:remove|drop|add|keep|include) [\w -]+|leave (?:it|everything|them) (?:in|as is|as it is|as they are|alone|unchanged)|keep (?:it|both|them(?: both)?)(?: after all)?|(?:do not|don['’]t) (?:do that|remove (?:it|them)|drop (?:it|them))|we (?:still )?need (?:it|them) after all|let me check(?: with (?:my|the) team)?(?: first)?|make that [\w -]+?)(?:$|(?:,\s*|\s+(?:and|but)\s+)((?:please )?(?:add|include|keep|remove|drop) .+)$)/i)
     if(next && correction){
       const base=sentence.index!+text.indexOf(text.trim())
       const followUp=correction[1]
@@ -75,6 +75,14 @@ function* clauses(source:string) {
       yield {clause:source.slice(base,end).replace(/(?:,\s*|\s+(?:and|but)\s+)$/i,''),base,withdrawn:text.trim()}
       if(followUp)yield {clause:followUp,base:end,withdrawn:undefined}
       i++
+      continue
+    }
+    // Separate a missing reference from a distinct conditional request without approving either.
+    const reference=text.match(/^\s*(keep everything else except (?:what we discussed|the changes we discussed)[^,]*),\s*and\s+((?:squeeze in|add|include) .+)$/i)
+    if(reference && conditional.test(reference[2]!)){
+      for(const clause of [reference[1]!,reference[2]!]){
+        yield {clause,base:sentence.index!+text.indexOf(clause),withdrawn:undefined}
+      }
       continue
     }
     const canSplit=/^\s*(?:(?:please|let['’]s|actually,?|also,?|(?:hi|hey|hello)(?: team)?,)\s+)*(?:we no longer need|get rid of|leave|build|create|add|include|exclude|no|do not|keep|retain|remove|drop|skip|replace|swap|ditch|scrap|take out|hold off on|we don['’]t need)\b/i.test(text)
@@ -240,6 +248,11 @@ function extract(source:string):Requirement[] {
     function add(quote:string,offset:number,category:string,status:Status,modality:Modality,why:string) {
       const evidence=verifyEvidence(source,{quote,start:base+offset,end:base+offset+quote.length})
       items.push(requirement(quote,category,status,modality,[evidence],why))
+    }
+    if(/^(?:keep everything else except )?(?:what we discussed|the changes we discussed)\b/i.test(clause)){
+      add(clause,0,'Project scope','UNCLEAR','UNSPECIFIED','The referenced conversation is missing from this message.')
+      items[items.length-1]!.question='Which exact items from the earlier conversation should change?'
+      continue
     }
     const direct=directChanges(clause,verifyEvidence(source,{quote:clause,start:base,end:base+clause.length}))
     if(direct){items.push(...direct);continue}

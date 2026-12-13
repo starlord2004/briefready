@@ -697,6 +697,11 @@ function renderPrices(){
   pricePanel.append(el('h4','Scope impact calculator'));
   const output=el('div');output.id='order-total';output.setAttribute('aria-live','polite');
   pricePanel.append(output);
+  if(identity?.demo && draft.sample && !p.offer && result.analysisId===identity.sampleId){
+    const preview=button('Review as client ↗',()=>clientLaunch.click());
+    preview.id='priced-preview';
+    pricePanel.append(preview,el('small',location.protocol==='file:'?'Decline payment removal and approve signup. Prepare the response, download JSON and load that file here.':'In the new tab, decline payment removal and approve signup. Return here to check the total.'));
+  }
   if(p.offer){
     pricePanel.append(el('small',p.response?'Totals reflect client approvals.':'Prices locked for this review. Replace the link to edit.'));
   }else{
@@ -790,6 +795,7 @@ function renderImpact() {
   const skipped = ledger.pending.changes.length - selected.length;
   const waiting=(ledger.pending.offer?.codeHash && !ledger.pending.response?.verified)||(ledger.pending.offer?.order&&!ledger.pending.response);
   const priced=priceSelection();
+  if($('priced-preview'))$('priced-preview').disabled=!priced || stale;
   $('approve-reply').disabled = !selected.length || Boolean(waiting) || !priced;
   const questionsOnly=selected.length>0 && selected.every(change=>change.after.status!=='CONFIRMED');
   $('approve-reply').textContent = ledger.pending.response ? 'Apply client approvals ('+selected.length+')' : questionsOnly ? 'Save for clarification' : skipped ? 'Approve selected (' + selected.length + ')' : 'Approve revision';

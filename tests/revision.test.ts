@@ -1,5 +1,18 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+test('conversational pauses and missing context never silently change the approved scope',()=>{
+  const ledger=createLedger(analyze('Build a website. Include login and online payments.'))
+  const unchanged=['website','login','online payments']
+  for(const reply of ['Remove login. Wait, I need to check with finance.', 'Drop login. Actually, leave it as it is.',
+    'Remove login. Actually, can we keep it?', 'Add search and remove login once finance signs off.',
+    'Remove login. Sorry, I meant payments instead.', 'Drop login. On second thought, hold off on that. Add search.',
+    "Actually, let's park the payment gateway for now unless finance approves it. Keep everything else except what we discussed yesterday, and squeeze in WhatsApp integration if the budget permits."]){
+    const proposal=propose(ledger,analyze(reply))
+    const expected=reply.endsWith('Add search.')?[...unchanged,'search']:unchanged
+    assert.deepEqual(currentAnalysis(decide(proposal,true)).checklist.map((x:{title:string})=>x.title),expected,reply)
+    if(reply.includes('WhatsApp'))assert.equal(proposal.pending.changes.length,3)
+  }
+})
 test('late corrections keep prior commitments and independent follow-up work',()=>{
   const ledger=createLedger(analyze('Build a website. Include login and online payments.'))
   const titles=(reply:string)=>currentAnalysis(decide(propose(ledger,analyze(reply)),true)).checklist.map((x:{title:string})=>x.title)

@@ -1,11 +1,11 @@
 # BriefReady | Round 3 product report
 Team QUANTIX | CodeCrafters India 2026
 
-## Which part of the reply would you accept?
-On the homepage, choose Remove to see the risk to finished work. Switch back to Keep, select Add and open Review my choices. Only the newsletter is selected. Nothing changes until you approve.
+## Agree on the price before work begins
+A bakery wants to undo a finished checkout and add a newsletter. BriefReady lets freelancers quote each change and record exactly what the client accepts.
 
-## Price the change
-Select Try a priced change order, then Review as client. Decline payment removal and approve signup. The sample falls from INR 9,000 to INR 6,000 at INR 1,000 per hour, including two hours of testing.
+## Try the sample order
+Select Try client approval, then Review as client. Decline removal and approve signup. At INR 1,000 per hour, signup takes four hours and testing adds two. Keeping checkout avoids three hours of rework.
 
 ## Return a client decision
 Enter initials, confirm and choose Prepare response, then Return to workspace tab. Switch back, choose Check response and Apply client approvals. Payments stay on the checklist and newsletter signup is added. Refresh resets the demo.
@@ -49,7 +49,7 @@ The public GitHub Pages site runs locally in the browser. Codex assisted with im
 The ledger derives current scope from approved revisions. Client links carry a readable snapshot in the URL fragment. Standard replies are unverified. Choose Require a review code before creating a link and send the code separately. HMAC-SHA-256 checks the proposal and decisions against the shared code. Either holder can reply. Names remain self-reported. Optional live return uses PeerJS signaling and a WebRTC data channel with AES-GCM. Live return needs both browsers online. The optional ntfy.sh inbox temporarily stores encrypted replies and sees network metadata.
 
 ## Verified on December 13, 2026
-All 66 automated tests passed, including 26 revision tests. Two Chrome processes exchanged live replies. A separate test recovered an encrypted reply with the owner closed. Separate physical networks remain untested. Tests covered price tampering, partial approvals, rounding, leap days, wrong codes and recovery. Twelve scenarios checked conflicts, replacements, tentative wording and invalid dates. The demo opened at the top across six viewport sizes.
+All 67 automated tests passed, including 27 revision tests. Two Chrome processes exchanged live replies. A separate test recovered an encrypted reply with the owner closed. Separate physical networks remain untested. Tests covered price tampering, partial approvals, rounding, leap days, wrong codes and recovery. Tests also covered corrections, conditional requests and missing references. The demo opened at the top across six viewport sizes.
 
 Homepage tests covered invalid input, recovery after refresh and choices carried from the walkthrough. Profile tests covered both demo sign-in paths, wrong passwords, isolated encrypted saves and reopening. The offline suite matched the server brief with zero HTTP requests. Type checking, linting and production builds passed.
 

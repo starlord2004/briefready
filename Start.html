@@ -557,8 +557,7 @@ mark.selected {background:#ffd598}
 #impact.risk{color:#833016;background:#fff1df;border-color:#b44223}
 #carry{display:inline-flex;align-items:center;gap:12px;font-weight:700;text-decoration:underline;text-underline-offset:5px;padding:6px 0}
 #carry:hover{color:var(--rust)}
-#estimate-demo{display:inline-block;margin:6px 0 0 18px;color:#285748;text-decoration:underline;text-underline-offset:4px;font-size:14px}
-@media(max-width:1100px){#estimate-demo{display:block;margin:10px 0 0}}
+
 .intake{align-items:center;grid-template-columns:44% 1fr}
 .intake .memo p{font:580 3.85cqw/1.02 Caveat,cursive;color:#273934;margin:0}
 @media(prefers-reduced-motion:no-preference){.proof{animation:rise .45s ease-out}}
@@ -593,9 +592,9 @@ mark.selected {background:#ffd598}
     <section class="hero">
       <div class="pitch">
         <h1>Catch scope<br>creep <em>early.</em></h1>
-        <p class="lead">Price a client’s changes, flag work you’ll have to redo and get approval before you start.</p>
+        <p class="lead">Price extra work before you agree. Try the ₹9,000 proposal and see what happens when the client approves only the newsletter.</p>
         <div class="actions">
-          <a class="primary" href="BriefReady.html?demo=approval#login">Try client approval <span class="arrow" aria-hidden="true"></span></a>
+          <a class="primary" id="estimate-demo" href="BriefReady.html?demo=approval&amp;estimate=1#login">Try client approval <span class="arrow" aria-hidden="true"></span></a>
           <a class="sample" href="BriefReady.html">Analyze a request</a>
         </div>
       </div>
@@ -620,7 +619,7 @@ mark.selected {background:#ffd598}
         </div>
         <p id="impact" role="status">Keep the finished checkout. Add newsletter signup.</p>
         <a id="carry" href="BriefReady.html?sample=bakery&amp;review=01&amp;built=1">Review my choices <span class="arrow" aria-hidden="true"></span></a>
-        <a id="estimate-demo" href="BriefReady.html?demo=approval&amp;estimate=1#login">Try a priced change order · both changes</a>
+
       </section>
     </section>
     <section class="intake" aria-labelledby="intake-title">
