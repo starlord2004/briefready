@@ -1,4 +1,5 @@
 import {createLedger, downstreamTitles, propose, decide, currentAnalysis} from './revision.js';
+import {units,calculate,totals,orderText,downloadOrder,linePrice} from './order.js';
 import {reviewLink,readResponse,summaryText,authenticate,codeHash,freshCode,liveReturn,openReply,inbox} from './handoff.js';
 let stopLive;
 window.addEventListener('pagehide',()=>stopLive?.());
@@ -35,6 +36,7 @@ let reviewBaseline = '';
 function reviewState() {
   if (!result) return '';
   return JSON.stringify([$('brief').value, $('notes').value,
+    ledger?.pending?.pricing,
     ledger?.history.length, ledger?.pending?.text, ledger?.pending?.offer?.id, ledger?.pending?.response, ledger?.pending?.changes.map(change => !!change.declined), $('reply').value, result.questions.map(q => [q.question, q.status]),result.checklist.map(c => c.completed)]);
 }
 function confirmReplace() {
@@ -507,6 +509,10 @@ async function openDemo(){
   accountScreen();
   render();
   showWorkspaceStart();
+  if(launch.get('estimate')==='1'){
+    startPricing(true);
+    showStudioSection(pricePanel);
+  }
 }
 $('demo-open').onclick=()=>signIn(true);
 $('auth-form').onsubmit=event=>{
@@ -666,13 +672,98 @@ function impactList(receipt) {
   return list;
 }
 
+const pricePanel=el('section');
+pricePanel.id='scope-price';
+$('scope-options').after(pricePanel);
+const orderNumber=()=>'CO-'+freshCode().slice(0,12).toUpperCase();
+function startPricing(sample=false){
+  const p=ledger.pending;
+  if(!p||p.offer)return;
+  p.pricing={number:orderNumber(),project:sample?'Bakery website':result.projectTitle.slice(0,100),currency:'INR',rate:sample?'1000':'',capacity:'8',date:'',qa:sample?'2':'0',
+    hours:p.changes.map((_,i)=>sample?(i?'4':'3'):'')};
+  renderRevision();persistDraft();
+}
+function renderPrices(){
+  pricePanel.replaceChildren();
+  const p=ledger?.pending;
+  if(!p)return;
+  const draft=p.pricing;
+  if(!draft){
+    if(!p.offer && p.changes.some(c=>c.after.status==='CONFIRMED')){
+      pricePanel.append(button('Estimate cost & delivery',()=>startPricing(Boolean(identity?.demo && result.analysisId===identity.sampleId && !ledger.history.length))));
+    }
+    return;
+  }
+  pricePanel.append(el('h4','Scope impact calculator'));
+  const output=el('div');output.id='order-total';output.setAttribute('aria-live','polite');
+  pricePanel.append(output);
+  if(p.offer){
+    pricePanel.append(el('small',p.response?'Totals reflect client approvals.':'Prices locked for this review. Replace the link to edit.'));
+  }else{
+    pricePanel.append(el('small',identity?.demo?'Example figures only. Edit any value.':'Enter the hourly rate and extra hours per change. Use 0 for included work.'));
+    const grid=el('div',undefined,'price-grid');
+    const field=(parent,title,key,index)=>{
+      const label=el('label',title);
+      const control=el(key==='currency'?'select':'input');
+      if(key==='currency')for(const c of ['INR','USD','EUR','GBP'])control.add(new Option(c,c));
+      else if(key==='project'){control.maxLength=100;control.placeholder='Project name';}
+      else if(key==='date'){control.type='date';control.min='1900-01-01';control.max='2199-12-31';}
+      else {control.inputMode='decimal';control.placeholder='0.00';control.maxLength=10;}
+      control.id='price-'+key+(index??'');
+      control.value=index===undefined?draft[key]:draft.hours[index];
+      control.oninput=()=>{
+        if(index===undefined)draft[key]=control.value;else draft.hours[index]=control.value;
+        renderImpact();
+      };
+      label.append(control);parent.append(label);
+    };
+    field(pricePanel,'Project on the order','project');
+    field(grid,'Currency','currency');field(grid,'Hourly rate','rate');
+    field(grid,'Hours per day','capacity');field(grid,'Testing hours','qa');
+    pricePanel.append(grid);
+    field(pricePanel,'Original delivery date (optional)','date');
+    p.changes.forEach((change,i)=>{
+      if(!change.declined && change.after.status==='CONFIRMED')field(pricePanel,describeChange(change)+' · hours','hours',i);
+    });
+    pricePanel.append(el('small','Testing is added once. Extra time rounds up to whole calendar days. Estimates do not edit deadlines in the brief.'));
+  }
+  const actions=el('div',undefined,'actions');actions.id='order-actions';
+  pricePanel.append(actions);
+  if(!p.offer)pricePanel.append(button('Remove estimate',()=>{delete p.pricing;renderRevision();persistDraft();}));
+}
+function priceSelection(){
+  const p=ledger.pending;
+  const output=$('order-total');
+  if(!p.pricing||!output)return true;
+  const actions=$('order-actions');
+  actions.replaceChildren();
+  output.replaceChildren();
+  try{
+    const offer=p.offer??offerContents();
+    const votes=p.response?.votes;
+    const t=calculate(offer.order,offer.items,votes);
+    output.append(el('small',offer.order.number+' · '+(votes?'Client selection':'Proposed change order')),
+      el('strong',totals(offer.order,offer.items,votes)));
+    offer.items.forEach((item,i)=>{
+      if(!votes||votes[i]==='Approve')output.append(el('div',item.label+' · '+linePrice(offer.order,item.hours)));
+    });
+    if(t.qa)output.append(el('div','Testing · '+linePrice(offer.order,t.qa)));
+    const status=votes?'Client response · pending owner review':'Proposed · pending approval';
+    actions.append(button('Download change order',()=>downloadOrder(offer,votes,status,p.response)),
+      button('Copy change order',()=>copy(orderText(offer,votes,status,p.response))));
+    if(!p.offer)actions.append(button('Request client approval',()=>{toolsPanel.open=true;showStudioSection(toolsPanel);}));
+    actions.append(el('small','Open the downloaded HTML file and print or save as PDF.'));
+    return true;
+  }catch(error){output.append(el('p',error.message,'conflict-warning'));return false;}
+}
 function renderImpact() {
   const panel = $('impact-preview');
   const expanded = panel.querySelector('details')?.open;
   panel.replaceChildren();
   if (!ledger?.pending) return;
   const stale = $('source').value !== result.originalRequest;
-  $('scope-options').disabled = stale || Boolean(ledger.pending.response);
+  $('scope-options').disabled = stale || Boolean(ledger.pending.response || ledger.pending.offer?.order);
+  pricePanel.hidden=stale;
   $('client-tools').hidden=stale;
   if (stale) {
     $('approve-reply').disabled = true;
@@ -686,12 +777,14 @@ function renderImpact() {
   }
   const selected = ledger.pending.changes.filter(change => !change.declined);
   const skipped = ledger.pending.changes.length - selected.length;
-  const waiting=ledger.pending.offer?.codeHash && !ledger.pending.response?.verified;
-  $('approve-reply').disabled = !selected.length || Boolean(waiting);
+  const waiting=(ledger.pending.offer?.codeHash && !ledger.pending.response?.verified)||(ledger.pending.offer?.order&&!ledger.pending.response);
+  const priced=priceSelection();
+  $('approve-reply').disabled = !selected.length || Boolean(waiting) || !priced;
   const questionsOnly=selected.length>0 && selected.every(change=>change.after.status!=='CONFIRMED');
   $('approve-reply').textContent = ledger.pending.response ? 'Apply client approvals ('+selected.length+')' : questionsOnly ? 'Save for clarification' : skipped ? 'Approve selected (' + selected.length + ')' : 'Approve revision';
   $('reject-reply').textContent=ledger.pending.response?'Record without changing scope':'Reject revision';
-  if(waiting)$('approve-reply').textContent='Awaiting verified response';
+  if(waiting)$('approve-reply').textContent=ledger.pending.offer.codeHash?'Awaiting verified response':'Awaiting client response';
+  if(!priced)$('approve-reply').textContent='Finish or remove the estimate';
   if (!selected.length) {
     panel.append(el('p',ledger.pending.response?'No approvals. Record the response below to keep the current scope.':'Select a change to preview it, or reject the entire reply.'));
     return;
@@ -720,6 +813,10 @@ function renderImpact() {
     })
   ];
   const removed = receipt.removed.filter(task => task.completed);
+  if(priced && ledger.pending.pricing){
+    const offered=offerContents();
+    message.push('Estimated change · '+totals(offered.order,offered.items,ledger.pending.response?.votes));
+  }
   if (removed.length) message.push('', 'We have already completed ' + removed.map(task => task.title).join(', ') +
     '. How should we handle that work?');
   message.push('', questionsOnly?'We’ll keep the current scope until we hear from you.':'Please confirm before we update the brief.');
@@ -744,6 +841,16 @@ function decisionRecord(entry, number) {
     ...(entry.declined ?? []).map(change => 'Deferred · ' + describeChange(change))
   ];
   const summary = [heading,time,...decisions];
+  if(entry.orderSnapshot){
+    const snapshot=entry.orderSnapshot;
+    const votes=entry.response?.votes;
+    const state=entry.status==='approved'?(entry.response?'Applied after client review':'Owner approved · no client confirmation'):'Not applied';
+    const label=state+' · '+time;
+    const amount=totals(snapshot.order,snapshot.items,votes);
+    record.append(el('h4',snapshot.order.number+' · '+state),el('p',(entry.status==='approved'?'Applied estimate · ':'Proposed only · ')+amount),
+      button('Download recorded order',()=>downloadOrder(snapshot,votes,label,entry.response)));
+    summary.push(orderText(snapshot,votes,label,entry.response));
+  }
   record.append(el('small',time),...decisions.map(text => el('p',text)));
   if (receipt) {
     if (receipt.preservedDraft) record.append(el('p','Manual draft kept at approval. Check the wording before sharing.'));
@@ -801,7 +908,7 @@ $('review-shortcut').before(demoActions);
 const remoteLaunch=button('Review on another device',()=>{
   const pending=ledger?.pending;
   if(!pending || pending.response || !identity?.demo)return;
-  if(!pending.offer)prepareOffer(pending);
+  try{if(!pending.offer)prepareOffer(pending);}catch(e){notice(e.message);return;}
   toolsPanel.open=true;
   showStudioSection(toolsPanel);
   toolsPanel.querySelector('#listen-live')?.focus({preventScroll:true});
@@ -816,6 +923,7 @@ function prepareOffer(pending,digest){
   if(digest)offer.codeHash=digest;
   reviewLink(offer);
   pending.offer=offer;
+  renderPrices();
   renderImpact();
   persistDraft();
   showClientTools();
@@ -831,13 +939,34 @@ clientLaunch.onclick=event=>{
   }catch(e){event.preventDefault();notice(e.message);}
 };
 function offerContents(){
-  return {title:result.projectTitle,scope:result.checklist.map(t=>t.title),
+  const contents={title:result.projectTitle,scope:result.checklist.map(t=>t.title),
     items:ledger.pending.changes.map(change=>({
       label:describeChange(change),
       before:change.before?.status==='CONFIRMED'?change.before.title:'',
       open:change.after.status!=='CONFIRMED',
       completed:result.checklist.some(t=>t.requirementId===change.before?.id && t.completed)
-    })),...(ledger.pending.offer?.codeHash?{codeHash:ledger.pending.offer.codeHash}:{})};
+    }))};
+  const p=ledger.pending;
+  if(p.pricing){
+    const d=p.pricing;
+    contents.title=(d.project??result.projectTitle).trim();
+    if(!contents.title)throw Error('Enter a project name for the change order.');
+    const indices=p.offer?.order?p.offer.items.map(item=>item.index):p.changes.flatMap((c,i)=>c.declined?[]:[i]);
+    if(!indices.length)throw Error('Select at least one change to estimate.');
+    if(indices.some(i=>contents.items[i].open))throw Error('Deselect unclear changes before pricing them.');
+    contents.items=indices.map(i=>{
+      const change=p.changes[i];
+      const quote=change.after.evidence.filter(e=>e.sourceText===p.text).map(e=>e.quote).join(' / ');
+      return {...contents.items[i],index:i,hours:units(d.hours[i],1000),quote};
+    });
+    contents.order={number:d.number,currency:d.currency,rate:units(d.rate,1000000),capacity:units(d.capacity,24),qa:units(d.qa,1000),date:d.date};
+    if(contents.order.rate===null)throw Error('Enter an hourly rate from 0 to 1,000,000 with up to two decimals.');
+    if(contents.order.capacity<100)throw Error('Enter 1 to 24 hours per day.');
+    if(contents.order.qa===null||contents.items.some(item=>item.hours===null))throw Error('Enter 0 to 1,000 hours for each line, including testing. Use up to two decimals.');
+    calculate(contents.order,contents.items);
+  }
+  if(p.offer?.codeHash)contents.codeHash=p.offer.codeHash;
+  return contents;
 }
 function showClientTools(){
   stopLive?.();
@@ -855,7 +984,7 @@ function showClientTools(){
     return;
   }
   const local=location.protocol==='file:' || ['localhost','127.0.0.1'].includes(location.hostname);
-  toolsPanel.append(el('p','The link includes all proposed changes and current deliverables, even unchecked items. Anyone with the link can read them. Check the preview before sharing.'));
+  toolsPanel.append(el('p',pending.pricing?'The link shares selected changes, quotes, rates, dates and current deliverables. Anyone with it can read them.':'The link includes all proposed changes and current deliverables, even unchecked items. Anyone with the link can read them. Check the preview before sharing.'));
   if(!pending.offer){
     const protect=button('Require a review code',()=>{
       const generated=el('input');generated.readOnly=true;generated.value=freshCode();
@@ -959,13 +1088,17 @@ function showClientTools(){
       }
       if(JSON.stringify(pending.offer)!==JSON.stringify({version:1,id:pending.offer.id,...offerContents()}))throw Error('The checklist changed. Restore it or create a new link.');
       pending.response=response;
-      pending.changes.forEach((change,i)=>{change.declined=response.votes[i]!=='Approve';});
+      pending.changes.forEach((change,i)=>{
+        const position=pending.offer.order?pending.offer.items.findIndex(item=>item.index===i):i;
+        change.declined=response.votes[position]!=='Approve';
+      });
       renderRevision();updateSource();persistDraft();toolsPanel.querySelector('summary').focus();
     }catch(e){error.textContent=e.message;}
   });
   const reset=button('Replace link',()=>{
     if(!confirm('Earlier links remain readable, but their responses will no longer match. Continue?'))return;
-    delete pending.offer;renderImpact();persistDraft();showClientTools();
+    delete pending.offer;if(pending.pricing)pending.pricing.number=orderNumber();
+    renderRevision();persistDraft();
   });
   toolsPanel.append(actions,el('small',local?'Local preview only. Use the public site to share across devices.':identity?.demo?'Keep this demo tab open until the response returns.': 'Save the project now so you can reopen the same review.'),
     el('p','Check the received reply here, or paste a response or load a file from the client.'),input,file,
@@ -991,6 +1124,7 @@ function showClientTools(){
 }
 function renderRevision() {
   syncSampleWork();
+  renderPrices();
   showClientTools();
   renderImpact();
   const pending=ledger.pending;
@@ -1002,6 +1136,8 @@ function renderRevision() {
     box.checked = !change.declined;
     box.onchange = () => {
       change.declined = !box.checked;
+      renderPrices();
+      if(pending.pricing)showClientTools();
       renderImpact();
       persistDraft();
     };
@@ -1095,6 +1231,11 @@ async function previewReply() {
 function reviewRevision(approve) {
   if(approve && ledger?.pending?.offer?.codeHash && !ledger.pending.response?.verified)return notice('Verify the client response first.');
   if(!ledger?.pending || busy) return;
+  if(approve && ledger.pending.offer?.order && !ledger.pending.response)return notice('Check the client response first.');
+  let snapshot;
+  if(ledger.pending.pricing){
+    try{snapshot=ledger.pending.offer??offerContents();}catch(e){if(approve)return notice(e.message);}
+  }
   if(approve && ledger.pending.response && JSON.stringify(ledger.pending.offer)!==JSON.stringify({version:1,id:ledger.pending.offer.id,...offerContents()}))
     return notice('The checklist changed. Restore its completion status or record the response without changing scope.');
   if (approve && $('source').value !== result.originalRequest) return notice('Reanalyze the changed source before approval.');
@@ -1102,6 +1243,7 @@ function reviewRevision(approve) {
   const custom=hasCustomDraft() || !approve ? $('brief').value : undefined;
   const reviewed = decide(ledger,approve);
   if (reviewed === ledger) return;
+  if(snapshot)reviewed.history.at(-1).orderSnapshot=snapshot;
   if (approve) {
     const next = projectedScope(reviewed);
     const entry = reviewed.history.at(-1);

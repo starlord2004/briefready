@@ -1,4 +1,5 @@
 import {decodeOffer,summaryText,readResponse,authenticate,liveReturn,sealReply,openReply,inbox} from './handoff.js';
+import {totals,linePrice,money,downloadOrder} from './order.js';
 const $=id=>document.getElementById(id);
 const node=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;return el;};
 const status=text=>{$('client-status').textContent=text;};
@@ -13,6 +14,7 @@ function open(offer){
     row.append(node('legend',(index+1)+'. '+item.label));
     if(item.before)row.append(node('p','Previously agreed · '+item.before));
     if(item.completed)row.append(node('strong','This work is already complete.'));
+    if(offer.order)row.append(node('blockquote','“'+item.quote+'”'),node('p',linePrice(offer.order,item.hours)));
     if(item.open)row.append(node('p','This point needs clarification. Describe your decision below or decline it.'));
     const options=item.open?['Request edits','Decline']:['Approve','Decline','Request edits'];
     const list=node('div','');list.className='actions';
@@ -149,6 +151,23 @@ function open(offer){
     catch{status('Tab storage unavailable. Keep this page open until you return the response.');}
   }
   const votes=()=>fields.map(row=>row.querySelector(':checked')?.value||'');
+  const orderSelection=node('strong','');
+  const refreshTotal=()=>{if(offer.order)orderSelection.textContent='Selected · '+totals(offer.order,offer.items,votes());};
+  if(offer.order){
+    const order=offer.order;
+    project.append(node('h3','Change order '+order.number),node('p','All changes · '+totals(order,offer.items)),
+      node('p',money(order.currency,order.rate)+'/h · '+order.capacity/100+' h per calendar day. Shared testing ('+linePrice(order,order.qa)+') applies once if any item is approved.'));
+    orderSelection.id='selected-price';orderSelection.setAttribute('aria-live','polite');
+    $('client-items').after(orderSelection);
+    $('confirm-decisions').parentElement.append(' I have reviewed the selected fees and schedule.');
+    const download=node('button','Download reviewed order');
+    download.type='button';
+    download.onclick=()=>{
+      const response=readResponse($('return-text').value,offer);
+      downloadOrder(offer,response.votes,'Client response · pending owner review',response);
+    };
+    $('client-summary').after(download);
+  }
   function present({backup:packet,...response}){
     backup=packet;
     archive.hidden=!backup;
@@ -159,6 +178,7 @@ function open(offer){
   }
   let editVersion=0;
   form.oninput=event=>{
+    refreshTotal();
     editVersion++;
     if(event && event.target!==code && event.target!==$('confirm-decisions'))$('confirm-decisions').checked=false;
     $('reviewer').setCustomValidity('');$('feedback').setCustomValidity('');
@@ -178,6 +198,7 @@ function open(offer){
       if(draft.at)present({...readResponse(saved,offer),proof:draft.proof,backup:draft.backup});
     }
   }catch{status('Could not restore the response. Please check all choices.');}
+  refreshTotal();
   form.onsubmit=async event=>{
     event.preventDefault();
     if(form.hidden || $('finish-review').disabled)return;

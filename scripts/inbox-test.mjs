@@ -28,6 +28,13 @@ try{
   await owner.getByRole('button',{name:'Build my brief'}).click();
   await owner.fill('#reply','Add search.');
   await owner.click('#preview-reply');
+  if(process.env.TEST_ORDER){
+    await owner.getByText('Estimate cost & delivery',{exact:true}).click();
+    assert.ok(await owner.isDisabled('#approve-reply'));
+    await owner.fill('#price-rate','1200');
+    await owner.fill('#price-hours0','2.5');
+    assert.match(await owner.innerText('#order-total'),/3,000/);
+  }
   await owner.click('#client-tools summary');
   await owner.getByText('Require a review code').click();
   const secret=await owner.getByLabel('New review code').inputValue();
@@ -93,6 +100,7 @@ try{
   await page.getByText(/Review code verified/).first().waitFor();
   assert.doesNotMatch(await page.innerText('#checklist'),/search/i);
   await page.click('#approve-reply');
+  if(process.env.TEST_ORDER)assert.match(await page.innerText('#revision-history'),/3,000/);
   assert.match(await page.innerText('#checklist'),/search/i);
   assert.deepEqual(errors,[]);
   console.log('Owner closed, encrypted client recovery, backup, inbox verification and manual approval passed',start,process.env.TEST_INBOX?'relay':'simulated');

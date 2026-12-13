@@ -489,6 +489,27 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
   #summary progress {animation:fill-coverage .6s ease-out;transform-origin:left}
   @keyframes fill-coverage {from {transform:scaleX(0)}}
 }
+#scope-price:not(:empty){margin:16px 0;container-type:inline-size}
+#scope-price h4{font:500 1.5rem/1.12 Georgia,serif;margin:16px 0 8px}
+#scope-price .price-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+#scope-price label{display:block;margin:10px 0;overflow-wrap:anywhere}
+#scope-price input,#scope-price select{font:inherit;font-weight:400;width:100%;min-width:0;display:block;border:1px solid #96afa3;color:#163d34;background:#fffef9;padding:10px;border-radius:5px;margin:4px 0}
+#scope-price input:focus-visible,#scope-price select:focus-visible{outline:2px solid #276555}
+#scope-price button,#client-result button{margin:4px 6px 4px 0;max-width:100%;overflow-wrap:anywhere}
+#order-total,#selected-price{display:block;padding:14px;margin:14px 0;background:#e8f1e7;border-left:3px solid #28604e;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#order-total strong{display:block;font-size:1.15em;margin:5px 0 10px}
+#order-total div{border-top:1px solid #bfd3c2;padding:6px 0}
+#order-total .conflict-warning{color:#953414;margin:0}
+#client-items blockquote{margin:12px 0;border-left:2px solid #c18d5a;padding-left:12px;font-family:Georgia,serif;overflow-wrap:anywhere}
+@container (max-width:300px){#scope-price .price-grid{grid-template-columns:1fr}}
+#scope-price{scroll-margin-top:82px}
+#order-total strong{font-family:Georgia,serif;font-size:1.32rem;line-height:1.4;color:#123e35;font-weight:500}
+#order-actions{align-items:stretch;margin:12px 0;gap:6px}
+#order-actions button{margin:0}
+#order-actions button:first-child{background:#184c40;color:white}
+#order-actions small{flex-basis:100%}
+#scope-price .price-grid>label{min-width:0}
+@media(max-width:650px){#scope-price input,#scope-price select{font-size:16px}}
 </style><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%3E%3Crect%20width%3D%2240%22%20height%3D%2240%22%20rx%3D%228%22%20fill%3D%22%23143f36%22%2F%3E%3Cpath%20fill%3D%22%23fffaf2%22%20d%3D%22M10%207h11a7%207%200%200%201%204%2013%207%207%200%200%201-4%2013H10zm5%204v7h6a3.5%203.5%200%200%200%200-7zm0%2011v7h6a3.5%203.5%200%200%200%200-7z%22%2F%3E%3C%2Fsvg%3E"></head>
 <body><main class="client-sheet"><div class="brand">Brief<i>Ready</i></div>
 <h1>Review scope changes</h1><p id="client-status" role="status">Opening review…</p>
@@ -505,6 +526,48 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
 <details><summary>Response text</summary><textarea id="return-text" aria-label="Response text" readonly rows="5"></textarea></details></section>
 </main><script>"use strict";
 (() => {
+  // public/order.js
+  function money(currency, value) {
+    return new Intl.NumberFormat(currency === "INR" ? "en-IN" : "en-US", { style: "currency", currency, minimumFractionDigits: value % 100 ? 2 : 0 }).format(value / 100);
+  }
+  function cost(rate, hours) {
+    return Math.floor((rate * hours + 50) / 100);
+  }
+  function calculate(order, items, votes) {
+    const valid = (n, limit) => Number.isSafeInteger(n) && n >= 0 && n <= limit;
+    if (!order || !/^CO-[A-F0-9]{12}$/.test(order.number) || !["INR", "USD", "EUR", "GBP"].includes(order.currency) || !valid(order.rate, 1e8) || !valid(order.qa, 1e5) || !valid(order.capacity, 2400) || order.capacity < 100 || typeof order.date !== "string" || order.date && (!/^(?:19|20|21)\d\d-\d\d-\d\d$/.test(order.date) || !Number.isFinite(Date.parse(order.date)) || new Date(order.date).toISOString().slice(0, 10) !== order.date) || !items.length || items.length > 100 || items.some((item) => item.open || !valid(item.hours, 1e5) || typeof item.quote !== "string" || !item.quote.trim() || !valid(item.index, 12e3)) || new Set(items.map((i) => i.index)).size !== items.length)
+      throw Error("Check the hours, rate, delivery date and selected changes.");
+    const accepted = items.filter((item, i) => !votes || votes[i] === "Approve");
+    const qa = accepted.length ? order.qa : 0;
+    const hours = accepted.reduce((n, item) => n + item.hours, qa);
+    const amount = accepted.reduce((n, item) => n + cost(order.rate, item.hours), cost(order.rate, qa));
+    const days = Math.ceil(hours / order.capacity);
+    const date = order.date ? new Date(Date.parse(order.date) + days * 864e5).toISOString().slice(0, 10) : "";
+    return { hours, amount, days, date, qa, count: accepted.length };
+  }
+  function totals(order, items, votes) {
+    const t = calculate(order, items, votes);
+    return money(order.currency, t.amount) + " \xB7 " + t.hours / 100 + " h \xB7 +" + t.days + " calendar day" + (t.days === 1 ? "" : "s") + (t.date ? " \xB7 " + order.date + " \u2192 " + t.date : "");
+  }
+  function linePrice(order, hours) {
+    return hours / 100 + " h \xB7 " + money(order.currency, cost(order.rate, hours));
+  }
+  function downloadOrder(offer, votes, status2, reviewer) {
+    const escape = (value) => String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+    const { order, items } = offer;
+    const total = calculate(order, items, votes);
+    const rows = items.map((item, i) => {
+      const skip = votes && votes[i] !== "Approve";
+      return "<article><div><small>" + escape(votes?.[i] || "Proposed") + (item.completed ? " \xB7 Previously completed work" : "") + "</small><h3>" + escape(item.label) + "</h3><q>" + escape(item.quote) + "</q></div><aside>" + linePrice(order, item.hours) + (skip ? "<small>Excluded from total</small>" : "") + "</aside></article>";
+    }).join("");
+    const html = '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' + order.number + "</title><style>@page{margin:17mm}body{max-width:740px;margin:5% auto;padding:0 5%;color:#173f37;font:16px/1.5 system-ui;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}header,article{display:flex;justify-content:space-between;gap:1em;flex-wrap:wrap;border-bottom:1px solid #b9c8bd;padding:1em 0;break-inside:avoid}header{font-weight:bold;border-color:#173f37}article div{flex:1 1 54%}aside{font-weight:600}small{display:block;color:#883b22}h1{font:2.3em Georgia;margin:.7em 0 .2em}h2{font:1.6em Georgia}h3{margin:.2em 0}q{color:#426459}section{break-inside:avoid}footer{margin-top:2em;border-top:1px solid;padding-top:1em;font-size:90%}@media print{body{margin:0;padding:0;font-size:10.5pt}}</style><header>BriefReady <span>Change order &nbsp; / &nbsp; " + order.number + "</span></header><h1>" + escape(offer.title) + "</h1><small>" + escape(status2) + "</small><p>" + money(order.currency, order.rate) + " per hour \xB7 " + order.capacity / 100 + " hours per calendar day</p>" + rows + "<section><article>Shared testing<aside>" + linePrice(order, total.qa) + "</aside></article><h2>" + totals(order, items, votes) + "</h2></section>" + (reviewer ? "<section><h3>Client response</h3>" + escape(reviewer.name) + " \xB7 " + escape(reviewer.at) + "<small>" + (reviewer.verified ? "Review code verified" : "Self-reported identity") + "</small><p>" + escape(reviewer.comment) + "</p></section>" : "") + "<footer>Estimated additional work. Testing applies once for accepted changes. Fees are rounded per line. Dates assume consecutive calendar days. This document is not an invoice.</footer></html>";
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
+    link.download = offer.order.number + ".html";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 3e4);
+  }
+
   // public/handoff.js
   function validText(value, limit = 12e3) {
     return typeof value === "string" && value.trim().length > 0 && value.length <= limit;
@@ -515,6 +578,7 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
     const bytes = Uint8Array.from(atob(hash.slice(8).replaceAll("-", "+").replaceAll("_", "/")), (c) => c.charCodeAt(0));
     const offer = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
     if (offer.version !== 1 || !/^[a-f0-9]{32}$/.test(offer.id) || !validText(offer.title) || !Array.isArray(offer.scope) || !offer.scope.every((s) => validText(s)) || !Array.isArray(offer.items) || !offer.items.length || !offer.items.every((item) => validText(item.label) && typeof item.open === "boolean" && typeof item.completed === "boolean" && typeof item.before === "string")) throw Error();
+    if (offer.order) calculate(offer.order, offer.items);
     return offer;
   }
   function readResponse(text, offer) {
@@ -676,6 +740,7 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
     return [
       response.name + " \xB7 " + new Date(response.at).toLocaleString(),
       response.verified ? "Review code verified" : "",
+      ...offer.order ? ["Client selection \xB7 " + totals(offer.order, offer.items, response.votes)] : [],
       ...offer.items.map((item, i) => response.votes[i] + " \xB7 " + item.label),
       response.comment
     ].filter(Boolean).join("\n");
@@ -702,6 +767,7 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
       row.append(node("legend", index + 1 + ". " + item.label));
       if (item.before) row.append(node("p", "Previously agreed \xB7 " + item.before));
       if (item.completed) row.append(node("strong", "This work is already complete."));
+      if (offer.order) row.append(node("blockquote", "\u201C" + item.quote + "\u201D"), node("p", linePrice(offer.order, item.hours)));
       if (item.open) row.append(node("p", "This point needs clarification. Describe your decision below or decline it."));
       const options = item.open ? ["Request edits", "Decline"] : ["Approve", "Decline", "Request edits"];
       const list = node("div", "");
@@ -902,6 +968,29 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
       }
     }
     const votes = () => fields.map((row) => row.querySelector(":checked")?.value || "");
+    const orderSelection = node("strong", "");
+    const refreshTotal = () => {
+      if (offer.order) orderSelection.textContent = "Selected \xB7 " + totals(offer.order, offer.items, votes());
+    };
+    if (offer.order) {
+      const order = offer.order;
+      project.append(
+        node("h3", "Change order " + order.number),
+        node("p", "All changes \xB7 " + totals(order, offer.items)),
+        node("p", money(order.currency, order.rate) + "/h \xB7 " + order.capacity / 100 + " h per calendar day. Shared testing (" + linePrice(order, order.qa) + ") applies once if any item is approved.")
+      );
+      orderSelection.id = "selected-price";
+      orderSelection.setAttribute("aria-live", "polite");
+      $("client-items").after(orderSelection);
+      $("confirm-decisions").parentElement.append(" I have reviewed the selected fees and schedule.");
+      const download = node("button", "Download reviewed order");
+      download.type = "button";
+      download.onclick = () => {
+        const response = readResponse($("return-text").value, offer);
+        downloadOrder(offer, response.votes, "Client response \xB7 pending owner review", response);
+      };
+      $("client-summary").after(download);
+    }
     function present({ backup: packet, ...response }) {
       backup = packet;
       archive.hidden = !backup;
@@ -914,6 +1003,7 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
     }
     let editVersion = 0;
     form.oninput = (event) => {
+      refreshTotal();
       editVersion++;
       if (event && event.target !== code && event.target !== $("confirm-decisions")) $("confirm-decisions").checked = false;
       $("reviewer").setCustomValidity("");
@@ -937,6 +1027,7 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
     } catch {
       status("Could not restore the response. Please check all choices.");
     }
+    refreshTotal();
     form.onsubmit = async (event) => {
       event.preventDefault();
       if (form.hidden || $("finish-review").disabled) return;

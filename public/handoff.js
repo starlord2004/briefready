@@ -1,3 +1,4 @@
+import {calculate,totals} from './order.js';
 // Share only a previewable list of scope decisions. No profile, notes or raw ledger.
 function validText(value,limit=12000){
   return typeof value==='string' && value.trim().length>0 && value.length<=limit;
@@ -18,6 +19,7 @@ export function decodeOffer(hash){
     !Array.isArray(offer.scope) || !offer.scope.every(s=>validText(s)) ||
     !Array.isArray(offer.items)||!offer.items.length || !offer.items.every(item=>validText(item.label) &&
       typeof item.open==='boolean' && typeof item.completed==='boolean' && typeof item.before==='string'))throw Error();
+  if(offer.order)calculate(offer.order,offer.items);
   return offer;
 }
 export function readResponse(text,offer){
@@ -169,5 +171,6 @@ export async function authenticate(offer,response,code,proof){
 export function summaryText(offer,response){
   return [response.name+' · '+new Date(response.at).toLocaleString(),
     response.verified?'Review code verified':'',
+    ...(offer.order?['Client selection · '+totals(offer.order,offer.items,response.votes)]:[]),
     ...offer.items.map((item,i)=>response.votes[i]+' · '+item.label),response.comment].filter(Boolean).join('\n');
 }

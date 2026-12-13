@@ -172,3 +172,24 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
   #summary progress {animation:fill-coverage .6s ease-out;transform-origin:left}
   @keyframes fill-coverage {from {transform:scaleX(0)}}
 }
+#scope-price:not(:empty){margin:16px 0;container-type:inline-size}
+#scope-price h4{font:500 1.5rem/1.12 Georgia,serif;margin:16px 0 8px}
+#scope-price .price-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+#scope-price label{display:block;margin:10px 0;overflow-wrap:anywhere}
+#scope-price input,#scope-price select{font:inherit;font-weight:400;width:100%;min-width:0;display:block;border:1px solid #96afa3;color:#163d34;background:#fffef9;padding:10px;border-radius:5px;margin:4px 0}
+#scope-price input:focus-visible,#scope-price select:focus-visible{outline:2px solid #276555}
+#scope-price button,#client-result button{margin:4px 6px 4px 0;max-width:100%;overflow-wrap:anywhere}
+#order-total,#selected-price{display:block;padding:14px;margin:14px 0;background:#e8f1e7;border-left:3px solid #28604e;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#order-total strong{display:block;font-size:1.15em;margin:5px 0 10px}
+#order-total div{border-top:1px solid #bfd3c2;padding:6px 0}
+#order-total .conflict-warning{color:#953414;margin:0}
+#client-items blockquote{margin:12px 0;border-left:2px solid #c18d5a;padding-left:12px;font-family:Georgia,serif;overflow-wrap:anywhere}
+@container (max-width:300px){#scope-price .price-grid{grid-template-columns:1fr}}
+#scope-price{scroll-margin-top:82px}
+#order-total strong{font-family:Georgia,serif;font-size:1.32rem;line-height:1.4;color:#123e35;font-weight:500}
+#order-actions{align-items:stretch;margin:12px 0;gap:6px}
+#order-actions button{margin:0}
+#order-actions button:first-child{background:#184c40;color:white}
+#order-actions small{flex-basis:100%}
+#scope-price .price-grid>label{min-width:0}
+@media(max-width:650px){#scope-price input,#scope-price select{font-size:16px}}

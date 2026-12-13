@@ -486,6 +486,27 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
   #summary progress {animation:fill-coverage .6s ease-out;transform-origin:left}
   @keyframes fill-coverage {from {transform:scaleX(0)}}
 }
+#scope-price:not(:empty){margin:16px 0;container-type:inline-size}
+#scope-price h4{font:500 1.5rem/1.12 Georgia,serif;margin:16px 0 8px}
+#scope-price .price-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+#scope-price label{display:block;margin:10px 0;overflow-wrap:anywhere}
+#scope-price input,#scope-price select{font:inherit;font-weight:400;width:100%;min-width:0;display:block;border:1px solid #96afa3;color:#163d34;background:#fffef9;padding:10px;border-radius:5px;margin:4px 0}
+#scope-price input:focus-visible,#scope-price select:focus-visible{outline:2px solid #276555}
+#scope-price button,#client-result button{margin:4px 6px 4px 0;max-width:100%;overflow-wrap:anywhere}
+#order-total,#selected-price{display:block;padding:14px;margin:14px 0;background:#e8f1e7;border-left:3px solid #28604e;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#order-total strong{display:block;font-size:1.15em;margin:5px 0 10px}
+#order-total div{border-top:1px solid #bfd3c2;padding:6px 0}
+#order-total .conflict-warning{color:#953414;margin:0}
+#client-items blockquote{margin:12px 0;border-left:2px solid #c18d5a;padding-left:12px;font-family:Georgia,serif;overflow-wrap:anywhere}
+@container (max-width:300px){#scope-price .price-grid{grid-template-columns:1fr}}
+#scope-price{scroll-margin-top:82px}
+#order-total strong{font-family:Georgia,serif;font-size:1.32rem;line-height:1.4;color:#123e35;font-weight:500}
+#order-actions{align-items:stretch;margin:12px 0;gap:6px}
+#order-actions button{margin:0}
+#order-actions button:first-child{background:#184c40;color:white}
+#order-actions small{flex-basis:100%}
+#scope-price .price-grid>label{min-width:0}
+@media(max-width:650px){#scope-price input,#scope-price select{font-size:16px}}
 </style><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%3E%3Crect%20width%3D%2240%22%20height%3D%2240%22%20rx%3D%228%22%20fill%3D%22%23143f36%22%2F%3E%3Cpath%20fill%3D%22%23fffaf2%22%20d%3D%22M10%207h11a7%207%200%200%201%204%2013%207%207%200%200%201-4%2013H10zm5%204v7h6a3.5%203.5%200%200%200%200-7zm0%2011v7h6a3.5%203.5%200%200%200%200-7z%22%2F%3E%3C%2Fsvg%3E"></head>
 <body><header><a href="Start.html" class="brand">Brief<i>Ready</i></a><span class="divider"></span><span class="workspace-label">Workspace</span><button id="account-open">Sign in</button><nav id="workspace-nav"><button id="history" disabled>Local history</button><button id="new">New request</button></nav></header>
 <main id="account-page" hidden><section class="account-card"><h1 id="auth-title" tabindex="-1">Sign in</h1>
@@ -1654,6 +1675,84 @@ function currentAnalysis(ledger2) {
   };
 }
 
+// public/order.js
+function units(input, max) {
+  const raw = String(input).trim();
+  if (!/^\d{1,7}(?:\.\d{1,2})?$/.test(raw)) return null;
+  const [whole, fraction = ""] = raw.split(".");
+  const value = Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
+  return value <= max * 100 ? value : null;
+}
+function money(currency, value) {
+  return new Intl.NumberFormat(currency === "INR" ? "en-IN" : "en-US", { style: "currency", currency, minimumFractionDigits: value % 100 ? 2 : 0 }).format(value / 100);
+}
+function cost(rate, hours) {
+  return Math.floor((rate * hours + 50) / 100);
+}
+function calculate(order, items, votes) {
+  const valid = (n, limit) => Number.isSafeInteger(n) && n >= 0 && n <= limit;
+  if (!order || !/^CO-[A-F0-9]{12}$/.test(order.number) || !["INR", "USD", "EUR", "GBP"].includes(order.currency) || !valid(order.rate, 1e8) || !valid(order.qa, 1e5) || !valid(order.capacity, 2400) || order.capacity < 100 || typeof order.date !== "string" || order.date && (!/^(?:19|20|21)\d\d-\d\d-\d\d$/.test(order.date) || !Number.isFinite(Date.parse(order.date)) || new Date(order.date).toISOString().slice(0, 10) !== order.date) || !items.length || items.length > 100 || items.some((item) => item.open || !valid(item.hours, 1e5) || typeof item.quote !== "string" || !item.quote.trim() || !valid(item.index, 12e3)) || new Set(items.map((i) => i.index)).size !== items.length)
+    throw Error("Check the hours, rate, delivery date and selected changes.");
+  const accepted = items.filter((item, i) => !votes || votes[i] === "Approve");
+  const qa = accepted.length ? order.qa : 0;
+  const hours = accepted.reduce((n, item) => n + item.hours, qa);
+  const amount = accepted.reduce((n, item) => n + cost(order.rate, item.hours), cost(order.rate, qa));
+  const days = Math.ceil(hours / order.capacity);
+  const date = order.date ? new Date(Date.parse(order.date) + days * 864e5).toISOString().slice(0, 10) : "";
+  return { hours, amount, days, date, qa, count: accepted.length };
+}
+function totals(order, items, votes) {
+  const t = calculate(order, items, votes);
+  return money(order.currency, t.amount) + " \xB7 " + t.hours / 100 + " h \xB7 +" + t.days + " calendar day" + (t.days === 1 ? "" : "s") + (t.date ? " \xB7 " + order.date + " \u2192 " + t.date : "");
+}
+function linePrice(order, hours) {
+  return hours / 100 + " h \xB7 " + money(order.currency, cost(order.rate, hours));
+}
+function orderText(offer, votes, status, reviewer) {
+  const { order, items } = offer;
+  const t = calculate(order, items, votes);
+  return [
+    "CHANGE ORDER   /   " + order.number,
+    offer.title,
+    status,
+    "",
+    "Estimate   " + money(order.currency, order.rate) + "/h   \xB7   " + order.capacity / 100 + " h per calendar day",
+    ...items.flatMap((item, i) => [
+      "",
+      (votes?.[i] || "Proposed") + "   /   " + item.label,
+      "\u201C" + item.quote + "\u201D",
+      ...item.completed ? ["Previously completed work"] : [],
+      (votes && votes[i] !== "Approve" ? "Excluded from total   \xB7   " : "") + linePrice(order, item.hours)
+    ]),
+    "",
+    "Shared testing   " + linePrice(order, t.qa),
+    "Additional scope   " + totals(order, items, votes),
+    ...reviewer ? [
+      "",
+      "Client response   " + reviewer.name + "   \xB7   " + reviewer.at,
+      reviewer.verified ? "Review code verified" : "Self-reported identity",
+      reviewer.comment
+    ] : [],
+    "",
+    "Estimates only. Testing applies once if any item is accepted. Costs are rounded per line. Delivery assumes consecutive calendar days."
+  ].join("\n");
+}
+function downloadOrder(offer, votes, status, reviewer) {
+  const escape = (value) => String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+  const { order, items } = offer;
+  const total = calculate(order, items, votes);
+  const rows = items.map((item, i) => {
+    const skip = votes && votes[i] !== "Approve";
+    return "<article><div><small>" + escape(votes?.[i] || "Proposed") + (item.completed ? " \xB7 Previously completed work" : "") + "</small><h3>" + escape(item.label) + "</h3><q>" + escape(item.quote) + "</q></div><aside>" + linePrice(order, item.hours) + (skip ? "<small>Excluded from total</small>" : "") + "</aside></article>";
+  }).join("");
+  const html = '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' + order.number + "</title><style>@page{margin:17mm}body{max-width:740px;margin:5% auto;padding:0 5%;color:#173f37;font:16px/1.5 system-ui;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}header,article{display:flex;justify-content:space-between;gap:1em;flex-wrap:wrap;border-bottom:1px solid #b9c8bd;padding:1em 0;break-inside:avoid}header{font-weight:bold;border-color:#173f37}article div{flex:1 1 54%}aside{font-weight:600}small{display:block;color:#883b22}h1{font:2.3em Georgia;margin:.7em 0 .2em}h2{font:1.6em Georgia}h3{margin:.2em 0}q{color:#426459}section{break-inside:avoid}footer{margin-top:2em;border-top:1px solid;padding-top:1em;font-size:90%}@media print{body{margin:0;padding:0;font-size:10.5pt}}</style><header>BriefReady <span>Change order &nbsp; / &nbsp; " + order.number + "</span></header><h1>" + escape(offer.title) + "</h1><small>" + escape(status) + "</small><p>" + money(order.currency, order.rate) + " per hour \xB7 " + order.capacity / 100 + " hours per calendar day</p>" + rows + "<section><article>Shared testing<aside>" + linePrice(order, total.qa) + "</aside></article><h2>" + totals(order, items, votes) + "</h2></section>" + (reviewer ? "<section><h3>Client response</h3>" + escape(reviewer.name) + " \xB7 " + escape(reviewer.at) + "<small>" + (reviewer.verified ? "Review code verified" : "Self-reported identity") + "</small><p>" + escape(reviewer.comment) + "</p></section>" : "") + "<footer>Estimated additional work. Testing applies once for accepted changes. Fees are rounded per line. Dates assume consecutive calendar days. This document is not an invoice.</footer></html>";
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
+  link.download = offer.order.number + ".html";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 3e4);
+}
+
 // public/handoff.js
 function validText(value, limit = 12e3) {
   return typeof value === "string" && value.trim().length > 0 && value.length <= limit;
@@ -1818,6 +1917,7 @@ function summaryText(offer, response) {
   return [
     response.name + " \xB7 " + new Date(response.at).toLocaleString(),
     response.verified ? "Review code verified" : "",
+    ...offer.order ? ["Client selection \xB7 " + totals(offer.order, offer.items, response.votes)] : [],
     ...offer.items.map((item, i) => response.votes[i] + " \xB7 " + item.label),
     response.comment
   ].filter(Boolean).join("\n");
@@ -1865,6 +1965,7 @@ function reviewState() {
   return JSON.stringify([
     $("brief").value,
     $("notes").value,
+    ledger?.pending?.pricing,
     ledger?.history.length,
     ledger?.pending?.text,
     ledger?.pending?.offer?.id,
@@ -2454,6 +2555,10 @@ async function openDemo() {
   accountScreen();
   render();
   showWorkspaceStart();
+  if (launch.get("estimate") === "1") {
+    startPricing(true);
+    showStudioSection(pricePanel);
+  }
 }
 $("demo-open").onclick = () => signIn(true);
 $("auth-form").onsubmit = (event) => {
@@ -2601,8 +2706,8 @@ function calculateImpact(next, entry) {
     const from = result[key].length, to = next[key].length;
     return (from === to ? "" : from + " \u2192 ") + to + " " + label + (to === 1 ? "" : "s");
   };
-  const totals = count2("checklist", "deliverable") + " in scope \xB7 " + count2("questions", "priority question");
-  return { totals, lines, removed };
+  const totals2 = count2("checklist", "deliverable") + " in scope \xB7 " + count2("questions", "priority question");
+  return { totals: totals2, lines, removed };
 }
 function impactList(receipt) {
   if (!receipt.lines.length) return el("p", "The checklist and question order stay the same.");
@@ -2615,13 +2720,137 @@ function impactList(receipt) {
   }
   return list;
 }
+var pricePanel = el("section");
+pricePanel.id = "scope-price";
+$("scope-options").after(pricePanel);
+var orderNumber = () => "CO-" + freshCode().slice(0, 12).toUpperCase();
+function startPricing(sample = false) {
+  const p = ledger.pending;
+  if (!p || p.offer) return;
+  p.pricing = {
+    number: orderNumber(),
+    project: sample ? "Bakery website" : result.projectTitle.slice(0, 100),
+    currency: "INR",
+    rate: sample ? "1000" : "",
+    capacity: "8",
+    date: "",
+    qa: sample ? "2" : "0",
+    hours: p.changes.map((_, i) => sample ? i ? "4" : "3" : "")
+  };
+  renderRevision();
+  persistDraft();
+}
+function renderPrices() {
+  pricePanel.replaceChildren();
+  const p = ledger?.pending;
+  if (!p) return;
+  const draft = p.pricing;
+  if (!draft) {
+    if (!p.offer && p.changes.some((c) => c.after.status === "CONFIRMED")) {
+      pricePanel.append(button("Estimate cost & delivery", () => startPricing(Boolean(identity?.demo && result.analysisId === identity.sampleId && !ledger.history.length))));
+    }
+    return;
+  }
+  pricePanel.append(el("h4", "Scope impact calculator"));
+  const output = el("div");
+  output.id = "order-total";
+  output.setAttribute("aria-live", "polite");
+  pricePanel.append(output);
+  if (p.offer) {
+    pricePanel.append(el("small", p.response ? "Totals reflect client approvals." : "Prices locked for this review. Replace the link to edit."));
+  } else {
+    pricePanel.append(el("small", identity?.demo ? "Example figures only. Edit any value." : "Enter the hourly rate and extra hours per change. Use 0 for included work."));
+    const grid = el("div", void 0, "price-grid");
+    const field = (parent, title, key, index) => {
+      const label = el("label", title);
+      const control = el(key === "currency" ? "select" : "input");
+      if (key === "currency") for (const c of ["INR", "USD", "EUR", "GBP"]) control.add(new Option(c, c));
+      else if (key === "project") {
+        control.maxLength = 100;
+        control.placeholder = "Project name";
+      } else if (key === "date") {
+        control.type = "date";
+        control.min = "1900-01-01";
+        control.max = "2199-12-31";
+      } else {
+        control.inputMode = "decimal";
+        control.placeholder = "0.00";
+        control.maxLength = 10;
+      }
+      control.id = "price-" + key + (index ?? "");
+      control.value = index === void 0 ? draft[key] : draft.hours[index];
+      control.oninput = () => {
+        if (index === void 0) draft[key] = control.value;
+        else draft.hours[index] = control.value;
+        renderImpact();
+      };
+      label.append(control);
+      parent.append(label);
+    };
+    field(pricePanel, "Project on the order", "project");
+    field(grid, "Currency", "currency");
+    field(grid, "Hourly rate", "rate");
+    field(grid, "Hours per day", "capacity");
+    field(grid, "Testing hours", "qa");
+    pricePanel.append(grid);
+    field(pricePanel, "Original delivery date (optional)", "date");
+    p.changes.forEach((change, i) => {
+      if (!change.declined && change.after.status === "CONFIRMED") field(pricePanel, describeChange(change) + " \xB7 hours", "hours", i);
+    });
+    pricePanel.append(el("small", "Testing is added once. Extra time rounds up to whole calendar days. Estimates do not edit deadlines in the brief."));
+  }
+  const actions = el("div", void 0, "actions");
+  actions.id = "order-actions";
+  pricePanel.append(actions);
+  if (!p.offer) pricePanel.append(button("Remove estimate", () => {
+    delete p.pricing;
+    renderRevision();
+    persistDraft();
+  }));
+}
+function priceSelection() {
+  const p = ledger.pending;
+  const output = $("order-total");
+  if (!p.pricing || !output) return true;
+  const actions = $("order-actions");
+  actions.replaceChildren();
+  output.replaceChildren();
+  try {
+    const offer = p.offer ?? offerContents();
+    const votes = p.response?.votes;
+    const t = calculate(offer.order, offer.items, votes);
+    output.append(
+      el("small", offer.order.number + " \xB7 " + (votes ? "Client selection" : "Proposed change order")),
+      el("strong", totals(offer.order, offer.items, votes))
+    );
+    offer.items.forEach((item, i) => {
+      if (!votes || votes[i] === "Approve") output.append(el("div", item.label + " \xB7 " + linePrice(offer.order, item.hours)));
+    });
+    if (t.qa) output.append(el("div", "Testing \xB7 " + linePrice(offer.order, t.qa)));
+    const status = votes ? "Client response \xB7 pending owner review" : "Proposed \xB7 pending approval";
+    actions.append(
+      button("Download change order", () => downloadOrder(offer, votes, status, p.response)),
+      button("Copy change order", () => copy2(orderText(offer, votes, status, p.response)))
+    );
+    if (!p.offer) actions.append(button("Request client approval", () => {
+      toolsPanel.open = true;
+      showStudioSection(toolsPanel);
+    }));
+    actions.append(el("small", "Open the downloaded HTML file and print or save as PDF."));
+    return true;
+  } catch (error) {
+    output.append(el("p", error.message, "conflict-warning"));
+    return false;
+  }
+}
 function renderImpact() {
   const panel = $("impact-preview");
   const expanded = panel.querySelector("details")?.open;
   panel.replaceChildren();
   if (!ledger?.pending) return;
   const stale = $("source").value !== result.originalRequest;
-  $("scope-options").disabled = stale || Boolean(ledger.pending.response);
+  $("scope-options").disabled = stale || Boolean(ledger.pending.response || ledger.pending.offer?.order);
+  pricePanel.hidden = stale;
   $("client-tools").hidden = stale;
   if (stale) {
     $("approve-reply").disabled = true;
@@ -2635,12 +2864,14 @@ function renderImpact() {
   }
   const selected = ledger.pending.changes.filter((change) => !change.declined);
   const skipped = ledger.pending.changes.length - selected.length;
-  const waiting = ledger.pending.offer?.codeHash && !ledger.pending.response?.verified;
-  $("approve-reply").disabled = !selected.length || Boolean(waiting);
+  const waiting = ledger.pending.offer?.codeHash && !ledger.pending.response?.verified || ledger.pending.offer?.order && !ledger.pending.response;
+  const priced = priceSelection();
+  $("approve-reply").disabled = !selected.length || Boolean(waiting) || !priced;
   const questionsOnly = selected.length > 0 && selected.every((change) => change.after.status !== "CONFIRMED");
   $("approve-reply").textContent = ledger.pending.response ? "Apply client approvals (" + selected.length + ")" : questionsOnly ? "Save for clarification" : skipped ? "Approve selected (" + selected.length + ")" : "Approve revision";
   $("reject-reply").textContent = ledger.pending.response ? "Record without changing scope" : "Reject revision";
-  if (waiting) $("approve-reply").textContent = "Awaiting verified response";
+  if (waiting) $("approve-reply").textContent = ledger.pending.offer.codeHash ? "Awaiting verified response" : "Awaiting client response";
+  if (!priced) $("approve-reply").textContent = "Finish or remove the estimate";
   if (!selected.length) {
     panel.append(el("p", ledger.pending.response ? "No approvals. Record the response below to keep the current scope." : "Select a change to preview it, or reject the entire reply."));
     return;
@@ -2669,6 +2900,10 @@ function renderImpact() {
     })
   ];
   const removed = receipt.removed.filter((task) => task.completed);
+  if (priced && ledger.pending.pricing) {
+    const offered = offerContents();
+    message.push("Estimated change \xB7 " + totals(offered.order, offered.items, ledger.pending.response?.votes));
+  }
   if (removed.length) message.push("", "We have already completed " + removed.map((task) => task.title).join(", ") + ". How should we handle that work?");
   message.push("", questionsOnly ? "We\u2019ll keep the current scope until we hear from you." : "Please confirm before we update the brief.");
   const draft = el("details");
@@ -2691,6 +2926,19 @@ function decisionRecord(entry, number) {
     ...(entry.declined ?? []).map((change) => "Deferred \xB7 " + describeChange(change))
   ];
   const summary = [heading, time, ...decisions];
+  if (entry.orderSnapshot) {
+    const snapshot = entry.orderSnapshot;
+    const votes = entry.response?.votes;
+    const state = entry.status === "approved" ? entry.response ? "Applied after client review" : "Owner approved \xB7 no client confirmation" : "Not applied";
+    const label = state + " \xB7 " + time;
+    const amount = totals(snapshot.order, snapshot.items, votes);
+    record.append(
+      el("h4", snapshot.order.number + " \xB7 " + state),
+      el("p", (entry.status === "approved" ? "Applied estimate \xB7 " : "Proposed only \xB7 ") + amount),
+      button("Download recorded order", () => downloadOrder(snapshot, votes, label, entry.response))
+    );
+    summary.push(orderText(snapshot, votes, label, entry.response));
+  }
   record.append(el("small", time), ...decisions.map((text) => el("p", text)));
   if (receipt) {
     if (receipt.preservedDraft) record.append(el("p", "Manual draft kept at approval. Check the wording before sharing."));
@@ -2746,7 +2994,12 @@ $("review-shortcut").before(demoActions);
 var remoteLaunch = button("Review on another device", () => {
   const pending = ledger?.pending;
   if (!pending || pending.response || !identity?.demo) return;
-  if (!pending.offer) prepareOffer(pending);
+  try {
+    if (!pending.offer) prepareOffer(pending);
+  } catch (e) {
+    notice(e.message);
+    return;
+  }
   toolsPanel.open = true;
   showStudioSection(toolsPanel);
   toolsPanel.querySelector("#listen-live")?.focus({ preventScroll: true });
@@ -2761,6 +3014,7 @@ function prepareOffer(pending, digest) {
   if (digest) offer.codeHash = digest;
   reviewLink(offer);
   pending.offer = offer;
+  renderPrices();
   renderImpact();
   persistDraft();
   showClientTools();
@@ -2782,7 +3036,7 @@ clientLaunch.onclick = (event) => {
   }
 };
 function offerContents() {
-  return {
+  const contents = {
     title: result.projectTitle,
     scope: result.checklist.map((t) => t.title),
     items: ledger.pending.changes.map((change) => ({
@@ -2790,9 +3044,29 @@ function offerContents() {
       before: change.before?.status === "CONFIRMED" ? change.before.title : "",
       open: change.after.status !== "CONFIRMED",
       completed: result.checklist.some((t) => t.requirementId === change.before?.id && t.completed)
-    })),
-    ...ledger.pending.offer?.codeHash ? { codeHash: ledger.pending.offer.codeHash } : {}
+    }))
   };
+  const p = ledger.pending;
+  if (p.pricing) {
+    const d = p.pricing;
+    contents.title = (d.project ?? result.projectTitle).trim();
+    if (!contents.title) throw Error("Enter a project name for the change order.");
+    const indices = p.offer?.order ? p.offer.items.map((item) => item.index) : p.changes.flatMap((c, i) => c.declined ? [] : [i]);
+    if (!indices.length) throw Error("Select at least one change to estimate.");
+    if (indices.some((i) => contents.items[i].open)) throw Error("Deselect unclear changes before pricing them.");
+    contents.items = indices.map((i) => {
+      const change = p.changes[i];
+      const quote = change.after.evidence.filter((e) => e.sourceText === p.text).map((e) => e.quote).join(" / ");
+      return { ...contents.items[i], index: i, hours: units(d.hours[i], 1e3), quote };
+    });
+    contents.order = { number: d.number, currency: d.currency, rate: units(d.rate, 1e6), capacity: units(d.capacity, 24), qa: units(d.qa, 1e3), date: d.date };
+    if (contents.order.rate === null) throw Error("Enter an hourly rate from 0 to 1,000,000 with up to two decimals.");
+    if (contents.order.capacity < 100) throw Error("Enter 1 to 24 hours per day.");
+    if (contents.order.qa === null || contents.items.some((item) => item.hours === null)) throw Error("Enter 0 to 1,000 hours for each line, including testing. Use up to two decimals.");
+    calculate(contents.order, contents.items);
+  }
+  if (p.offer?.codeHash) contents.codeHash = p.offer.codeHash;
+  return contents;
 }
 function showClientTools() {
   stopLive?.();
@@ -2816,7 +3090,7 @@ function showClientTools() {
     return;
   }
   const local = location.protocol === "file:" || ["localhost", "127.0.0.1"].includes(location.hostname);
-  toolsPanel.append(el("p", "The link includes all proposed changes and current deliverables, even unchecked items. Anyone with the link can read them. Check the preview before sharing."));
+  toolsPanel.append(el("p", pending.pricing ? "The link shares selected changes, quotes, rates, dates and current deliverables. Anyone with it can read them." : "The link includes all proposed changes and current deliverables, even unchecked items. Anyone with the link can read them. Check the preview before sharing."));
   if (!pending.offer) {
     const protect = button("Require a review code", () => {
       const generated = el("input");
@@ -2971,7 +3245,8 @@ function showClientTools() {
       if (JSON.stringify(pending.offer) !== JSON.stringify({ version: 1, id: pending.offer.id, ...offerContents() })) throw Error("The checklist changed. Restore it or create a new link.");
       pending.response = response;
       pending.changes.forEach((change, i) => {
-        change.declined = response.votes[i] !== "Approve";
+        const position = pending.offer.order ? pending.offer.items.findIndex((item) => item.index === i) : i;
+        change.declined = response.votes[position] !== "Approve";
       });
       renderRevision();
       updateSource();
@@ -2984,9 +3259,9 @@ function showClientTools() {
   const reset = button("Replace link", () => {
     if (!confirm("Earlier links remain readable, but their responses will no longer match. Continue?")) return;
     delete pending.offer;
-    renderImpact();
+    if (pending.pricing) pending.pricing.number = orderNumber();
+    renderRevision();
     persistDraft();
-    showClientTools();
   });
   toolsPanel.append(
     actions,
@@ -3027,6 +3302,7 @@ function showClientTools() {
 }
 function renderRevision() {
   syncSampleWork();
+  renderPrices();
   showClientTools();
   renderImpact();
   const pending = ledger.pending;
@@ -3038,6 +3314,8 @@ function renderRevision() {
     box.checked = !change.declined;
     box.onchange = () => {
       change.declined = !box.checked;
+      renderPrices();
+      if (pending.pricing) showClientTools();
       renderImpact();
       persistDraft();
     };
@@ -3147,6 +3425,15 @@ async function previewReply() {
 function reviewRevision(approve) {
   if (approve && ledger?.pending?.offer?.codeHash && !ledger.pending.response?.verified) return notice("Verify the client response first.");
   if (!ledger?.pending || busy) return;
+  if (approve && ledger.pending.offer?.order && !ledger.pending.response) return notice("Check the client response first.");
+  let snapshot;
+  if (ledger.pending.pricing) {
+    try {
+      snapshot = ledger.pending.offer ?? offerContents();
+    } catch (e) {
+      if (approve) return notice(e.message);
+    }
+  }
   if (approve && ledger.pending.response && JSON.stringify(ledger.pending.offer) !== JSON.stringify({ version: 1, id: ledger.pending.offer.id, ...offerContents() }))
     return notice("The checklist changed. Restore its completion status or record the response without changing scope.");
   if (approve && $("source").value !== result.originalRequest) return notice("Reanalyze the changed source before approval.");
@@ -3154,6 +3441,7 @@ function reviewRevision(approve) {
   const custom = hasCustomDraft() || !approve ? $("brief").value : void 0;
   const reviewed = decide(ledger, approve);
   if (reviewed === ledger) return;
+  if (snapshot) reviewed.history.at(-1).orderSnapshot = snapshot;
   if (approve) {
     const next = projectedScope(reviewed);
     const entry = reviewed.history.at(-1);

@@ -10,6 +10,16 @@ You can also paste a request into the homepage and choose **Build my brief**. Th
 
 Try **Remove** on the bakery example. Switch to **Keep** and **Add**, then open **Review my choices**. The workspace carries both decisions forward and shows the original evidence. Changing a selection previews the impact. Approval is a separate step. To test an incomplete replacement, start with “Include login.” and preview “Remove login and replace it with something else.” Login stays in scope pending clarification.
 
+### Price and export a change order
+
+Select **Try a priced change order** on the homepage. The sample assumes INR 1,000 per hour, 3 hours to remove payments, 4 for signup and 2 for shared testing. Declining removal changes the estimate from INR 9,000 to INR 6,000. These are illustrative inputs, not measured savings.
+
+For your own project, preview a reply, select confirmed changes and choose **Estimate cost & delivery**. Enter a rate, hours per selected change, optional shared testing, capacity and optionally the original delivery date. Amounts round to cents or paise per line. Testing applies once when at least one change is accepted. The schedule adds whole calendar days rounded up at the given capacity, including weekends. No currency conversion, taxes or automatic deadline edits are applied.
+
+**Request client approval** opens the sharing controls. Only the selected changes are priced and offered. The link contains readable quotes, existing deliverables, fees and schedule. Share privately. Rates and hours lock once a link is created. Replace the link before revising a price. A protected response covers the complete quote and votes. Review the returned total before applying and save the project. Local owner approval without a client reply is identified separately.
+
+Use **Download change order** for a proposal or **Download recorded order** in revision history. Open the standalone HTML document and print or save as PDF. Run node scripts/order-test.mjs to exercise the protected workflow. Set TEST_ORDER=1 when running scripts/inbox-test.mjs to verify an estimated order across a closed workspace.
+
 ### Collect a client reply while working at different times
 
 1. In a real workspace, preview a change and choose **Get client approval → Require a review code**. Keep the code, create the protected link and choose **Save pending review** before closing. Save in an encrypted personal profile for private projects. Guest history is unencrypted. The demo resets on close.

@@ -1,0 +1,25 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+// @ts-expect-error Shared browser module
+import {units,calculate,orderText} from '../public/order.js'
+const order={currency:'INR',rate:100000,qa:200,capacity:800,date:'2028-02-28',number:'CO-123456789ABC'}
+const items=[{index:0,quote:'Remove payments',label:'Remove payments',hours:300},{index:1,quote:'Add search',label:'Add search',hours:400}]
+test('two changes share one testing allowance and roll over leap days',()=>{
+  assert.deepEqual(calculate(order,items),{amount:900000,hours:900,days:2,date:'2028-03-01',qa:200,count:2})
+  assert.deepEqual(calculate(order,items,['Decline','Approve']),{amount:600000,hours:600,days:1,date:'2028-02-29',qa:200,count:1})
+  assert.deepEqual(calculate(order,items,['Decline','Request edits']),{amount:0,hours:0,days:0,date:order.date,qa:0,count:0})
+  assert.match(orderText({order,items,title:'Bakery'},['Decline','Approve'],'Draft'),/Excluded from total/)
+})
+test('exact hundredths and rounding per line handle free work and fractional rates',()=>{
+  assert.equal(units('0.05',100),5)
+  assert.equal(units('999.9',1000),99990)
+  assert.equal(calculate({...order,rate:0},items).amount,0)
+  assert.equal(calculate({...order,qa:0,rate:101},items.map(x=>({...x,hours:50}))).amount,102)
+})
+test('incomplete and out-of-range prices and dates cannot produce an order',()=>{
+  for(const invalid of ['-1','', '1.234','NaN','1e3','1001','Infinity'])assert.equal(units(invalid,1000),null)
+  for(const patch of [{currency:'ABC'},{date:'2027-02-29'},{capacity:0},{rate:-3},{qa:null}])assert.throws(()=>calculate({...order,...patch},items))
+  assert.throws(()=>calculate(order,[]))
+  assert.throws(()=>calculate(order,[items[0],items[0]]))
+  assert.throws(()=>calculate(order,[{...items[0],open:true}]))
+})

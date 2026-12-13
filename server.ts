@@ -63,6 +63,7 @@ const assets = new Map([
   ["/style.css", ["style.css", "text/css"]],
   ["/client.html", ["client.html", "text/html"]], ["/client.js", ["client.js", "text/javascript"]],
   ["/handoff.js", ["handoff.js", "text/javascript"]],
+  ["/order.js", ["order.js", "text/javascript"]],
   ["/vendor/peer.js", ["vendor/peer.js", "text/javascript"]],
 ]);
 
