@@ -1,4 +1,4 @@
-import {decodeOffer,summaryText,readResponse,authenticate,liveReturn} from './handoff.js';
+import {decodeOffer,summaryText,readResponse,authenticate,liveReturn,sealReply,openReply,inbox} from './handoff.js';
 const $=id=>document.getElementById(id);
 const node=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;return el;};
 const status=text=>{$('client-status').textContent=text;};
@@ -80,12 +80,78 @@ function open(offer){
     };
   }
   const storageKey='briefready.client.v1.'+offer.id;
+  const backupKey=storageKey+'.sealed';
+  let backup;
+  const archive=node('section','');
+  if(offer.codeHash){
+    const save=node('button','Save encrypted reply');
+    const download=node('button','Download encrypted reply');
+    const hint=node('p','Owner offline? Save a private copy on this device or download the encrypted file and share it separately. The owner needs the original review code.');
+    hint.setAttribute('aria-live','polite');
+    const actions=node('div','');actions.className='actions';actions.append(save,download);
+    archive.append(node('h3','Return later'),hint,actions);
+    if(location.protocol!=='file:'){
+      const send=node('button','Send to inbox');
+      const relayStatus=node('p','Optional delivery via ntfy.sh. The service sees network metadata and temporarily stores the encrypted reply. Ask the owner to collect it within 12 hours. Keep a file as backup.');
+      const receipt=node('p','');receipt.setAttribute('role','status');
+      archive.append(relayStatus,send,receipt);
+      send.onclick=async()=>{
+        if(send.disabled || !backup)return;
+        const packet=backup;
+        send.disabled=true;
+        receipt.textContent='Sending encrypted reply…';
+        try{
+          await inbox(offer,packet);
+          if(packet===backup)receipt.textContent='Inbox accepted the encrypted reply. The owner still needs to collect it and check the decisions.';
+        }catch(e){
+          if(packet===backup){send.disabled=false;receipt.textContent=e.message+' Keep your encrypted file.';}
+        }
+      };
+      $('edit-response').addEventListener('click',()=>{send.disabled=false;receipt.textContent='';backup=null;});
+    }
+    $('client-summary').after(archive);
+    save.onclick=()=>{
+      try{
+        localStorage.setItem(backupKey,backup);
+        hint.textContent='Saved on this device. Reopen the same review link and enter the code to recover it. No reply was sent.';
+      }catch{hint.textContent='Storage unavailable. Download the encrypted file instead.';}
+    };
+    download.onclick=()=>{
+      const a=node('a','');
+      a.href=URL.createObjectURL(new Blob([backup],{type:'application/octet-stream'}));
+      a.download='BriefReady-'+offer.id.slice(0,8)+'.brreply';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+    };
+    const restore=node('button','Restore saved reply');restore.type='button';
+    const forget=node('button','Delete saved reply');forget.type='button';
+    const saved=node('div','');saved.className='actions';saved.append(restore,forget);
+    const refresh=()=>{try{saved.hidden=!localStorage.getItem(backupKey);}catch{saved.hidden=true;}};
+    refresh();code.closest('label').after(saved);
+    $('edit-response').addEventListener('click',refresh);
+    restore.onclick=async()=>{
+      try{
+        const packet=localStorage.getItem(backupKey);
+        const restored=JSON.parse(await openReply(offer,packet,code.value));
+        if(form.hidden)return;
+        $('reviewer').value=restored.name;$('feedback').value=restored.comment;
+        fields.forEach((row,i)=>{for(const input of row.querySelectorAll('input'))input.checked=input.value===restored.votes[i];});
+        code.value='';
+        const response={...restored,backup:packet};
+        present(response);remember(response);
+      }catch(e){code.setCustomValidity(e.message);code.reportValidity();}
+    };
+    forget.onclick=()=>{
+      if(!confirm('Delete this encrypted copy from this device?'))return;
+      try{localStorage.removeItem(backupKey);refresh();}catch{status('Could not delete the saved copy.');}
+    };
+  }
   function remember(data){
     try{sessionStorage.setItem(storageKey,JSON.stringify({offer,...data}));}
     catch{status('Tab storage unavailable. Keep this page open until you return the response.');}
   }
   const votes=()=>fields.map(row=>row.querySelector(':checked')?.value||'');
-  function present(response){
+  function present({backup:packet,...response}){
+    backup=packet;
+    archive.hidden=!backup;
     $('return-text').value=JSON.stringify({offer,...response});
     $('client-summary').textContent=summaryText(offer,response);
     form.hidden=true;$('client-result').hidden=false;status('');
@@ -109,7 +175,7 @@ function open(offer){
         for(const input of row.querySelectorAll('input'))input.checked=input.value===draft.votes[i];
       });
       $('feedback').required=draft.votes.includes('Request edits');
-      if(draft.at)present({...readResponse(saved,offer),proof:draft.proof});
+      if(draft.at)present({...readResponse(saved,offer),proof:draft.proof,backup:draft.backup});
     }
   }catch{status('Could not restore the response. Please check all choices.');}
   form.onsubmit=async event=>{
@@ -124,7 +190,10 @@ function open(offer){
     if(offer.codeHash){
       const version=editVersion;
       $('finish-review').disabled=true;
-      try{response.proof=await authenticate(offer,response,code.value);}
+      try{
+        response.proof=await authenticate(offer,response,code.value);
+        response.backup=await sealReply(offer,response,code.value);
+      }
       catch(error){if(version===editVersion){code.setCustomValidity(error.message);code.reportValidity();}return;}
       finally{$('finish-review').disabled=false;}
       if(version!==editVersion){status('Your answers changed. Check them and prepare the response again.');return;}

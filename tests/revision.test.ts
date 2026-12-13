@@ -1,5 +1,18 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+test('late corrections keep prior commitments and independent follow-up work',()=>{
+  const ledger=createLedger(analyze('Build a website. Include login and online payments.'))
+  const titles=(reply:string)=>currentAnalysis(decide(propose(ledger,analyze(reply)),true)).checklist.map((x:{title:string})=>x.title)
+  const unchanged=['website','login','online payments']
+  for(const reply of ['Drop login and payments. Actually keep them both.','Remove login. No, keep it.',
+    'Replace login with search. On second thought, leave everything as is.',
+    'Remove login. Wait, let me check with my team first.','Drop login. Actually make that payments.']){
+    assert.deepEqual(titles(reply),unchanged)
+  }
+  assert.deepEqual(titles('Remove login. Actually keep it and add search.'),[...unchanged,'search'])
+  assert.deepEqual(titles('We want search instead of login.'),['website','online payments','search'])
+  assert.deepEqual(titles('We don’t want login anymore.'),['website','online payments'])
+})
 test('linked replacements wait for a known target and respect later corrections',()=>{
   const ledger=createLedger(analyze('Build a website. Include login.'))
   const titles=(reply:string)=>currentAnalysis(decide(propose(ledger,analyze(reply)),true)).checklist.map((x:{title:string})=>x.title)

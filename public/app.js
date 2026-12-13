@@ -1,5 +1,5 @@
 import {createLedger, downstreamTitles, propose, decide, currentAnalysis} from './revision.js';
-import {reviewLink,readResponse,summaryText,authenticate,codeHash,freshCode,liveReturn} from './handoff.js';
+import {reviewLink,readResponse,summaryText,authenticate,codeHash,freshCode,liveReturn,openReply,inbox} from './handoff.js';
 let stopLive;
 window.addEventListener('pagehide',()=>stopLive?.());
 const launch = new URLSearchParams(location.search);
@@ -909,7 +909,7 @@ function showClientTools(){
     actions.append(start,status);
   }
   const input=el('textarea');input.rows=3;input.maxLength=50000;input.placeholder='Paste the client’s response here';input.setAttribute('aria-label','Client response');
-  const file=el('input');file.type='file';file.accept='.json,application/json';file.setAttribute('aria-label','Load client response file');
+  const file=el('input');file.type='file';file.accept='.json,.brreply,application/json';file.setAttribute('aria-label','Load client response file');
   let importVersion=0;
   input.oninput=()=>{importVersion++;file.value='';error.textContent='';};
   file.onchange=async()=>{
@@ -918,7 +918,8 @@ function showClientTools(){
     file.value='';
     if(selected.size>100000){error.textContent='Response file too large.';return;}
     try{
-      const text=await selected.text();
+      let text=await selected.text();
+      if(text.startsWith('BR1.'))text=await openReply(pending.offer,text,code.value);
       if(version!==importVersion || !file.isConnected)return;
       readResponse(text,pending.offer);
       input.value=text;error.textContent='File loaded. Check the response below.';
@@ -926,6 +927,25 @@ function showClientTools(){
   };
   const code=el('input');code.type='password';code.autocomplete='off';
   code.setAttribute('aria-label','Original review code');
+  const mailbox=el('div');
+  if(pending.offer.codeHash && location.protocol!=='file:'){
+    const collect=button('Check inbox',async()=>{
+      if(collect.disabled || !pending.offer)return;
+      if(input.value.trim()&&!confirm('Replace the current text with the latest valid inbox reply?'))return;
+      const version=++importVersion;
+      const secret=code.value;
+      collect.disabled=true;error.textContent='Checking for encrypted replies…';
+      try{
+        const text=await inbox(pending.offer,null,secret);
+        if(!collect.isConnected || ledger?.pending!==pending || pending.response || version!==importVersion)return;
+        if(code.value!==secret){error.textContent='Code changed. Check again.';return;}
+        input.value=text;error.textContent='Latest verified inbox reply loaded. Select Check response to inspect the choices.';
+      }catch(e){if(version===importVersion)error.textContent=e.message;}
+      finally{collect.disabled=false;}
+    });
+    mailbox.append(el('p','Owner offline? Enter the code to retrieve the latest encrypted reply from ntfy.sh within 12 hours. For an encrypted file, enter the code before choosing the file.'),collect);
+    if(!identity?.demo)mailbox.append(button('Save pending review',()=>$('save').click()),el('small','Save before closing. Reopen this project from history on the same device.'));
+  }
   const apply=button('Check response',async()=>{
     if(ledger.pending!==pending || $('source').value!==result.originalRequest)return;
     try{
@@ -948,7 +968,7 @@ function showClientTools(){
   });
   toolsPanel.append(actions,el('small',local?'Local preview only. Use the public site to share across devices.':identity?.demo?'Keep this demo tab open until the response returns.': 'Save the project now so you can reopen the same review.'),
     el('p','Check the received reply here, or paste a response or load a file from the client.'),input,file,
-    ...(pending.offer.codeHash?[el('small','Enter the original review code to verify the sender and decisions.'),code]:[]),apply,reset,error);
+    ...(pending.offer.codeHash?[el('small','Enter the original review code before loading an encrypted file or checking the inbox.'),code,mailbox]:[]),apply,reset,error);
   if(location.protocol!=='file:' && typeof BroadcastChannel==='function'){
     previewToken??=crypto.randomUUID();
     const route=new URL(link);

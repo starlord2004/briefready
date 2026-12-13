@@ -33,6 +33,55 @@ export function readResponse(text,offer){
   return {name:name.trim(),at,comment:comment.trim(),votes};
 }
 const bytesOf=value=>new TextEncoder().encode(value);
+// Only ciphertext goes to the temporary inbox. Never send a review URL or code.
+export async function inbox(offer,packet,code){
+  const sending=typeof packet==='string';
+  if(!offer.codeHash)throw Error('Create a protected link first.');
+  if(!sending)await backupKey(offer,code);
+  if(sending && (!/^BR1\.[A-Za-z0-9+/]+=*$/.test(packet)||packet.length>4000))throw Error('Use the encrypted file for this reply. It exceeds the inbox limit.');
+  const url='https://ntfy.sh/br-'+(await codeHash('inbox:'+offer.id)).slice(0,48);
+  const options={credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',signal:AbortSignal.timeout(15000)};
+  const res=await fetch(sending?url:url+'/json?poll=1&since=12h',sending?{...options,method:'POST',body:packet}:options);
+  if(!res.ok)throw Error('Inbox unavailable. Retry or use the encrypted file.');
+  if(sending){
+    const receipt=await res.json();
+    if(receipt.message!==packet || !receipt.id)throw Error('Delivery uncertain. Keep the encrypted file.');
+    return;
+  }
+  const messages=(await res.text()).trim().split('\n').slice(-50).reverse();
+  for(const row of messages){
+    if(!row)continue;
+    try{
+      const entry=JSON.parse(row);
+      if(entry.event==='message')return await openReply(offer,entry.message,code);
+    }catch{ /* Ignore unreadable entries without applying anything. */ }
+  }
+  throw Error('No valid reply found in the last 12 hours. Retry later or ask for the encrypted file.');
+}
+// Local backup only. The proposal is associated data, not part of the file.
+async function backupKey(offer,code){
+  if(!offer.codeHash || await codeHash(code)!==offer.codeHash)throw Error('Enter the original review code first.');
+  const raw=await crypto.subtle.digest('SHA-256',bytesOf('briefready-backup-v1:'+offer.id+':'+code.trim()));
+  return crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
+}
+export async function sealReply(offer,response,code){
+  const key=await backupKey(offer,code);
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:bytesOf(JSON.stringify(offer))},key,bytesOf(JSON.stringify(response)));
+  return 'BR1.'+btoa(String.fromCharCode(...iv,...new Uint8Array(encrypted)));
+}
+export async function openReply(offer,packet,code){
+  const key=await backupKey(offer,code);
+  try{
+    if(!packet.startsWith('BR1.')||packet.length>75000)throw Error();
+    const bytes=Uint8Array.from(atob(packet.slice(4)),ch=>ch.charCodeAt(0));
+    const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12),additionalData:bytesOf(JSON.stringify(offer))},key,bytes.slice(12));
+    const data=JSON.parse(new TextDecoder().decode(plain));
+    const text=JSON.stringify({offer,...data});
+    await authenticate(offer,readResponse(text,offer),code,data.proof);
+    return text;
+  }catch{throw Error('This encrypted reply is damaged or belongs to another review.');}
+}
 // Both browsers derive a rendezvous address and a separate encryption key.
 // The signaling service receives neither the review fragment nor the response.
 export function liveReturn(offer,sendText,receive,update){

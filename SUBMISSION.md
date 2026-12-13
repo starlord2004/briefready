@@ -28,25 +28,28 @@ Interactive Decision Leverage shows the dependencies behind open questions. Answ
 ScopeLedger separates additions, removals and modifications. Try "Replace online payments with a newsletter signup." Review each half separately. Clients can request edits with a comment. The owner can preview the comment as a new revision.
 
 ## When the client contradicts themselves
-Start with "Include login." Preview "Remove login. Keep login." Both statements appear in one question. Save for clarification keeps login on the checklist. A later clear answer can resolve the dispute. Unrelated changes can proceed independently.
+Start with "Include login." Preview "Remove login. No, keep it." Login stays on the checklist until the client clarifies the conflict.
 
 ## Checking the impact before approval
-Mark a task complete and preview its removal. The client draft asks how to handle finished work. Change the selection and the draft updates. Try "Login hata do aur search add karo" on a project with login to check a mixed-language request.
+Preview removal of a completed task. The draft asks how to handle finished work. Try “Login hata do aur search add karo” as a mixed-language request.
 
 ## Try the exact commitments
 Analyze "Build a website. Include online payments." Preview "Move payments to phase 2." Compare both quotes and approve. The current checklist loses payments while the brief keeps the phase instruction. Answer the page-list question with "Home, About and Contact." Check the affected decisions before approval and in history afterward.
 
+## Collect a reply after closing the workspace
+Create a protected link and save the pending review. The client can select Send to inbox. Reopen the saved project, enter the code and choose Check inbox within 12 hours. For longer delays, use the encrypted file.
+
 ## Other shipped features
-Paste a client request or load a sample. Inspect evidence, edit the brief and questions, track checklist completion, copy sections and export Markdown. Device-local profiles support encrypted project saves. A standalone HTML edition runs without a network connection.
+Edit questions, export Markdown and save encrypted projects locally. The standalone edition works offline.
 
 ---
 ## Architecture and implementation
 The public GitHub Pages site runs locally in the browser. Codex assisted with implementation, tests and documentation. The Node edition exposes an analysis API. The TypeScript rules engine extracts requirements with stable identifiers and exact quotation ranges. The browser edition bundles that engine with esbuild. Both editions use the same JavaScript interface and revision logic.
 
-The ledger derives current scope from approved revisions. Client links carry a readable snapshot in the URL fragment. Standard replies are unverified. Choose Require a review code before creating a link and send the code separately. HMAC-SHA-256 checks the proposal and decisions against the shared code. Either holder can reply. Names remain self-reported. Optional live return uses PeerJS signaling and a WebRTC data channel with AES-GCM. Both browsers must stay online. Use text or file return if the connection fails.
+The ledger derives current scope from approved revisions. Client links carry a readable snapshot in the URL fragment. Standard replies are unverified. Choose Require a review code before creating a link and send the code separately. HMAC-SHA-256 checks the proposal and decisions against the shared code. Either holder can reply. Names remain self-reported. Optional live return uses PeerJS signaling and a WebRTC data channel with AES-GCM. Live return needs both browsers online. The optional ntfy.sh inbox temporarily stores encrypted replies and sees network metadata.
 
 ## Verified on December 13, 2026
-All 62 API and engine tests passed, including 25 revision tests. Two Chrome processes exchanged standard and protected replies on one computer. Separate physical networks remain untested. Separate browser sessions tested wrong codes, altered votes, stale responses, private notes and review recovery. Twelve scenarios checked conflicts, replacements, tentative wording and invalid dates. The demo opened at the top across six viewport sizes.
+All 63 API and engine tests passed, including 26 revision tests. Two Chrome processes exchanged live replies. A separate test recovered an encrypted reply with the owner closed. Separate physical networks remain untested. Separate browser sessions tested wrong codes, altered votes, stale responses, private notes and review recovery. Twelve scenarios checked conflicts, replacements, tentative wording and invalid dates. The demo opened at the top across six viewport sizes.
 
 Homepage tests covered invalid input, recovery after refresh and choices carried from the walkthrough. Profile tests covered both demo sign-in paths, wrong passwords, isolated encrypted saves and reopening. The offline suite matched the server brief with zero HTTP requests. Type checking, linting and production builds passed.
 

@@ -10,6 +10,18 @@ You can also paste a request into the homepage and choose **Build my brief**. Th
 
 Try **Remove** on the bakery example. Switch to **Keep** and **Add**, then open **Review my choices**. The workspace carries both decisions forward and shows the original evidence. Changing a selection previews the impact. Approval is a separate step. To test an incomplete replacement, start with “Include login.” and preview “Remove login and replace it with something else.” Login stays in scope pending clarification.
 
+### Collect a client reply while working at different times
+
+1. In a real workspace, preview a change and choose **Get client approval → Require a review code**. Keep the code, create the protected link and choose **Save pending review** before closing. Save in an encrypted personal profile for private projects. Guest history is unencrypted. The demo resets on close.
+2. Send the review link privately and the code through a separate trusted channel. On the client device, enter the code, confirm and prepare the response.
+3. Choose **Send to inbox** for temporary delivery. This explicit click sends ciphertext to ntfy.sh. The service sees network metadata and a random-looking topic. Neither the code nor the proposal is sent in plaintext. Receipt confirms relay acceptance only.
+4. On the original device reopen the saved project from history, expand the review, enter the code and choose **Check inbox** within 12 hours. This retrieves the latest valid reply from up to 50 recent messages. Choose **Check response**, then apply or record the decisions. Save the updated project before closing.
+5. For a longer delay or if the relay fails, the client can **Download encrypted reply** and share the .brreply file privately. Enter the original code before importing it. **Save encrypted reply** stores a copy on the client's browser until deleted. Reopen the same review link and enter the code to restore it. Clearing storage removes local copies.
+
+The optional relay uses AES-GCM with a random IV and a key derived from the separately shared random code and review ID. It authenticates the original offer as associated data. Availability and retention depend on [ntfy caching](https://docs.ntfy.sh/subscribe/api/#fetch-cached-messages). Packets larger than 4,000 characters use file transfer. No background polling, permanent server archive or automatic approval. A replaced link cannot recall sent copies.
+
+Run node scripts/inbox-test.mjs for a simulated relay with a damaged entry. Set TEST_INBOX=1 to explicitly exercise ntfy.sh using synthetic encrypted test data. The test closes the owner tab before any response and checks the encrypted file and delayed reply match.
+
 ### Return a decision from another device
 
 1. Open **Try client approval → Review on another device**. For your own project, preview a reply, expand **Get client approval** and create a review link. Use a separate code for protected reviews.
