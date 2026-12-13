@@ -503,6 +503,15 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
 #client-items blockquote{margin:12px 0;border-left:2px solid #c18d5a;padding-left:12px;font-family:Georgia,serif;overflow-wrap:anywhere}
 @container (max-width:300px){#scope-price .price-grid{grid-template-columns:1fr}}
 #scope-price{scroll-margin-top:82px}
+@media(min-width:1101px){
+ #scope-price #budget-panel label{display:grid;grid-template-columns:1fr 100px;align-items:center;gap:6px;margin:5px 0}
+ #scope-price #price-budget{margin:0;padding:7px}
+ #scope-price #order-total{padding:8px 12px;margin:6px 0}
+ #scope-price #order-total div{padding:3px 0}
+ #scope-price #budget-panel{margin:6px 0;padding-bottom:4px}
+ #scope-price #budget-feedback{font-size:14px;line-height:1.35}
+ #scope-price #budget-feedback button{margin:2px 0}
+}
 #budget-panel{margin:12px 0;padding:0 12px 10px;border:1px solid #bdcfc4;border-radius:8px;overflow-wrap:anywhere}
 #budget-feedback strong{display:block;color:#174c3f;font-size:1.05rem}
 #budget-feedback small{display:block;margin:4px 0}
