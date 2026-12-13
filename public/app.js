@@ -1,6 +1,7 @@
 import {createLedger, downstreamTitles, propose, decide, currentAnalysis} from './revision.js';
 import {reviewLink,readResponse,summaryText} from './handoff.js';
 const launch = new URLSearchParams(location.search);
+const approvalDemo=launch.get('demo')==='approval' && location.hash==='#login';
 const launchSample = !history.state?.blankRequest && ['bakery','web'].includes(launch.get('sample')) ? launch.get('sample') : null;
 let walkthrough = launchSample === 'bakery' && /^[01]{2}$/.test(launch.get('review')) ? launch.get('review') : null;
 const guestKey = 'briefready.guest-revision.v1';
@@ -90,9 +91,11 @@ function updateSource() {
   const bakeryDemo = ledger?.pending && identity?.demo && result.analysisId===identity.sampleId && !ledger.history.length;
   document.querySelector('.intro h1').textContent=bakeryDemo?'Bakery website':'Scope desk';
   document.querySelector('.intro .sub').textContent=bakeryDemo
-    ? 'Payments are built. The client wants a newsletter instead. Review the changes or use Get client approval to share them.'
+    ? 'Payments are built. The client wants a newsletter instead. Review both changes or try the client’s side.'
     : 'Check the evidence, refine the brief and review client changes.';
   $('review-shortcut').textContent = bakeryDemo ? 'Review 2 changes →' : ledger?.pending ? 'Resume review' : 'Review client changes';
+  const clientLaunch=$('client-launch');
+  if(clientLaunch)clientLaunch.hidden=!bakeryDemo || Boolean(ledger.pending.response) || $('source').value!==result.originalRequest;
   count();
   const changed = result && $('source').value !== result.originalRequest;
   $('analyze').textContent = ledger?.pending && !changed ? 'Review pending changes →' : result ? 'Reanalyze request →' : 'Analyze request →';
@@ -775,6 +778,35 @@ function updateExample() {
 const toolsPanel=el('details');
 toolsPanel.id='client-tools';
 $('scope-options').before(toolsPanel);
+const clientLaunch=el('a','Review as client ↗');
+clientLaunch.id='client-launch';
+clientLaunch.href='#clarifications';
+clientLaunch.hidden=true;
+clientLaunch.target='_blank';
+clientLaunch.rel='noopener noreferrer';
+const demoActions=el('div',undefined,'demo-actions');
+$('review-shortcut').before(demoActions);
+demoActions.append($('review-shortcut'),clientLaunch);
+let channel;
+let previewToken;
+function prepareOffer(pending){
+  const id=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
+  const offer={version:1,id,...offerContents()};
+  reviewLink(offer);
+  pending.offer=offer;
+  persistDraft();
+  showClientTools();
+}
+clientLaunch.onclick=event=>{
+  const pending=ledger?.pending;
+  if(!pending || pending.response || !identity?.demo || $('source').value!==result.originalRequest){event.preventDefault();return;}
+  try{
+    if(!pending.offer)prepareOffer(pending);
+    clientLaunch.href=toolsPanel.querySelector('a').href;
+    toolsPanel.open=true;
+    revealReview();
+  }catch(e){event.preventDefault();notice(e.message);}
+};
 function offerContents(){
   return {title:result.projectTitle,scope:result.checklist.map(t=>t.title),
     items:ledger.pending.changes.map(change=>({
@@ -786,6 +818,8 @@ function offerContents(){
 }
 function showClientTools(){
   const pending=ledger?.pending;
+  channel?.close();
+  channel=null;
   toolsPanel.replaceChildren();
   if(!pending){toolsPanel.open=false;return;}
   toolsPanel.append(el('summary',pending.response?'Client decisions received':pending.offer?'Review link & client response':'Get client approval'));
@@ -800,10 +834,7 @@ function showClientTools(){
   toolsPanel.append(el('p','The link includes all proposed changes and current deliverables, even unchecked items. Anyone with the link can read them. Check the preview before sharing.'));
   if(!pending.offer){
     toolsPanel.append(button('Create review link',()=>{
-      const id=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
-      const offer={version:1,id,...offerContents()};
-      try{reviewLink(offer);}catch(e){error.textContent=e.message;return;}
-      pending.offer=offer;persistDraft();showClientTools();
+      try{prepareOffer(pending);}catch(e){error.textContent=e.message;}
     }),error);
     return;
   }
@@ -828,7 +859,7 @@ function showClientTools(){
       if(JSON.stringify(pending.offer)!==JSON.stringify({version:1,id:pending.offer.id,...offerContents()}))throw Error('The checklist changed. Restore it or create a new link.');
       pending.response=response;
       pending.changes.forEach((change,i)=>{change.declined=response.votes[i]!=='Approve';});
-      renderRevision();persistDraft();toolsPanel.querySelector('summary').focus();
+      renderRevision();updateSource();persistDraft();toolsPanel.querySelector('summary').focus();
     }catch(e){error.textContent=e.message;}
   });
   const reset=button('Replace link',()=>{
@@ -837,6 +868,23 @@ function showClientTools(){
   });
   toolsPanel.append(actions,el('small',local?'Local preview only. Use the public site to share across devices.':identity?.demo?'Keep this demo tab open until the response returns.': 'Save the project now so you can reopen the same review.'),
     el('p','Ask the client to return their response by chat or email. Paste it or load their file.'),input,file,apply,reset,error);
+  if(location.protocol!=='file:' && typeof BroadcastChannel==='function'){
+    previewToken??=crypto.randomUUID();
+    const route=new URL(link);
+    route.hash+='&preview='+previewToken;
+    preview.href=route.href;
+    const bus=new BroadcastChannel('briefready:'+pending.offer.id+':'+previewToken);
+    channel=bus;
+    bus.onmessage=({data})=>{
+      if(channel!==bus || ledger?.pending!==pending || pending.response || typeof data!=='string' || $('source').value!==result.originalRequest)return;
+      try{readResponse(data,pending.offer);}catch{return;}
+      input.value=data;
+      toolsPanel.open=true;
+      error.textContent='Response received from the preview. Select Check response to review the choices.';
+      bus.postMessage({received:true});
+      if(!$('workspace-main').hidden){showStudioSection(toolsPanel);apply.focus({preventScroll:true});}
+    };
+  }
 }
 function renderRevision() {
   syncSampleWork();
@@ -970,7 +1018,7 @@ $('approve-reply').onclick=()=>reviewRevision(true);
 $('reject-reply').onclick=()=>reviewRevision(false);
 try {
   const saved=JSON.parse(draftStorage().getItem(draftKey));
-  if(saved?.ledger?.version===1 && !busy && (!launchSample || (performance.getEntriesByType('navigation')[0]?.type === 'reload' && saved.result.originalRequest === samples[launchSample]))) {
+  if(!approvalDemo && saved?.ledger?.version===1 && !busy && (!launchSample || (performance.getEntriesByType('navigation')[0]?.type === 'reload' && saved.result.originalRequest === samples[launchSample]))) {
     walkthrough = null;
     ledger=saved.ledger; result=saved.result; questionId=saved.questionId; savedId=saved.savedId;
     $('source').value=result.originalRequest; $('reply').value=saved.reply ?? '';
@@ -996,3 +1044,4 @@ if (!ledger && (launchSample === 'web' || launchSample === 'bakery')) {
   $('sample').dispatchEvent(new Event('change'));
   $('input-form').requestSubmit();
 }
+if(approvalDemo && !ledger && !intakeKey)signIn(true);

@@ -403,6 +403,9 @@ header button {border-radius:25px}
 #new,#review-shortcut {background:var(--pine);border:1px solid var(--pine);color:white}
 #new:hover,#review-shortcut:hover,.primary:hover {background:#226953}
 #review-shortcut {padding:12px 18px;border-radius:25px;flex:none}
+.demo-actions {display:flex;align-items:center;flex-wrap:wrap;gap:12px;flex-shrink:0;max-width:100%}
+#client-launch {font-size:15px;font-weight:650;color:#165342;text-underline-offset:4px;text-decoration:underline;padding:8px 0}
+@media(max-width:1100px){.intro {flex-wrap:wrap}.demo-actions {flex-shrink:1}}
 .intro h1:focus {outline:none}
 .intro {display:flex;align-items:center;justify-content:space-between;padding:26px 0 22px}
 .intro h1,.account-card h1,.panel-title h2,.ledger h3 {
@@ -970,14 +973,15 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
   var preference = /\b(?:prefer|ideally|preferably|wish)\b/i;
   var fingerprint = (s) => createHash("sha256").update(s).digest("hex").slice(0, 16);
   function* clauses(source) {
-    for (const sentence of source.matchAll(/(?:[^.!?;\r\n]|\.(?=\d))+[?]?/g)) {
+    const body = source.replace(/^[ \t]*(?:\[[\d/:, .apm-]{4,45}\][ \t]*)?(?:client|customer|owner)[ \t]*:[ \t]*/gim, (header) => " ".repeat(header.length));
+    for (const sentence of body.matchAll(/(?:[^.!?;\r\n]|\.(?=\d))+[?]?/g)) {
       const text = sentence[0];
-      const canSplit = /^\s*(?:(?:please|let['’]s|actually,|hey,)\s+)*(?:build|create|add|include|exclude|no|do not|keep|retain|remove|drop|skip|replace|swap|ditch|scrap|take out|hold off on|we don['’]t need)\b/i.test(text) && !/[?"“”<>]/.test(text) && !conditional.test(text) && !optional.test(text) && !preference.test(text);
+      const canSplit = /^\s*(?:(?:please|let['’]s|actually,?|also,?|(?:hi|hey|hello)(?: team)?,)\s+)*(?:build|create|add|include|exclude|no|do not|keep|retain|remove|drop|skip|replace|swap|ditch|scrap|take out|hold off on|we don['’]t need)\b/i.test(text) && !/[?"“”<>]/.test(text) && !conditional.test(text) && !optional.test(text) && !preference.test(text);
       const mixedLanguage = /\b(?:hata do|add karo|rakho|chahiye|beku|beda)\s+aur\s+/i.test(text) && !/[?"“”<>]/.test(text) && !/\b(?:agar|if|maybe|shayad)\b/i.test(text);
       const breaks = canSplit ? [...text.matchAll(/(?:,\s*(?:(?:but|and)\s+)?|\s+(?:but|and)\s+|:\s+)(?=(?:please\s+|let['’]s\s+)?(?:add|include|exclude|no|do not|keep|retain|remove|drop|skip|replace|swap|ditch|scrap|go with|take out|hold off on)\s+)/gi)] : mixedLanguage ? [...text.matchAll(/\s+aur\s+/gi)] : [];
       let offset = 0;
       for (const boundary of [...breaks, { index: text.length, 0: "" }]) {
-        if (boundary.index < text.length && /^\s*(?:actually|hey|hi)\s*$/i.test(text.slice(0, boundary.index))) continue;
+        if (boundary.index < text.length && /^\s*(?:actually|also|(?:hi|hey|hello)(?: team)?)\s*$/i.test(text.slice(0, boundary.index))) continue;
         const raw = text.slice(offset, boundary.index);
         const clause = raw.trim();
         if (clause) yield { clause, base: sentence.index + offset + raw.indexOf(clause) };
@@ -1065,7 +1069,7 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
     return false;
   }
   function directChanges(clause, evidence) {
-    let command = clause.replace(/^(?:(?:actually|hey|hi),\s*|please\s+|let['’]s\s+)+/i, "");
+    let command = clause.replace(/^(?:(?:actually|also|on second thought|correction|(?:hi|hey|hello)(?: team)?)[,:]?\s+|please\s+|let['’]s\s+)+/i, "");
     if (/[?"“”<>]/.test(command) || /\b(?:if|maybe|unless|provided|depending|possibly|shayad|agar)\b/i.test(command)) return;
     command = command.replace(/^(.+?) (?:ki jagah|की जगह) (.+?) (?:add karo|chahiye|जोड़ दो)$/i, "replace $1 with $2").replace(/^(.+?) (?:hata do|nahi chahiye|nahin chahiye|beda|हटा दो|नहीं चाहिए)$/i, "remove $1").replace(/^(.+?) (?:add karo|chahiye|beku|जोड़ दो|चाहिए)$/i, "add $1").replace(/^(.+?) (?:rakho|रखो)$/i, "keep $1").replace(/^(.+?) (?:is|are) no longer (?:needed|required)$/i, "remove $1").replace(/^(?:ditch|scrap|take out|we (?:don['’]t|do not) need)\s+(.+?)(?: anymore)?$/i, "remove $1").replace(/^instead of (.+?),\s*(?:please |let['’]s )?(?:use|add|include|go with) (.+)$/i, "replace $1 with $2").replace(/^(?:hold off on|pause|postpone|put off) (.+?) (?:for now|until after launch|until after the launch)$/i, "skip $1 for now").replace(/^(.+?) (?:can wait until after launch|is on hold for now|baad mein)$/i, "skip $1 for now");
     const swap = /^(?:replace|swap(?: out)?|switch(?: from)?|trade)\s+(.+?)\s+(?:with|for|to)\s+(.+)$/i.exec(command);
@@ -1102,6 +1106,7 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
         items.push(requirement(quote, category, status, modality2, [evidence], why));
       };
       var add = add2;
+      if (/^(?:hey|hello|hi|thanks|thank you)(?: team)?$/i.test(clause) && clause.length < source.trim().length) continue;
       const direct = directChanges(clause, verifyEvidence(source, { quote: clause, start: base, end: base + clause.length }));
       if (direct) {
         items.push(...direct);
@@ -1449,7 +1454,7 @@ function groupedRemoval(row, current) {
   const text = span.quote.trim();
   const list = /^(?:please )?(?:remove|drop|exclude|we no longer need) (.+)$/i.exec(text)?.[1] ?? /^no (.+?) (?:is|are) (?:required|needed)$/i.exec(text)?.[1];
   if (!list) return [row];
-  const terms = list.split(/^no /i.test(text) ? /,\s*(?:and |or )?|\s+(?:and|or)\s+/i : /,\s*(?:and )?|\s+and\s+/i);
+  const terms = list.split(/^(?:no |we no longer need )/i.test(text) ? /,\s*(?:and |or )?|\s+(?:and|or)\s+/i : /,\s*(?:and )?|\s+and\s+/i);
   if (terms.length < 2 || terms.length > current.length) return [row];
   const matches = terms.map((term) => contextualReply("Remove " + term.trim(), null, current));
   if (matches.some((item) => !item) || new Set(matches.map((item) => item.id)).size !== terms.length) return [row];
@@ -1654,6 +1659,7 @@ function summaryText(offer, response) {
 
 // public/app.js
 var launch = new URLSearchParams(location.search);
+var approvalDemo = launch.get("demo") === "approval" && location.hash === "#login";
 var launchSample = !history.state?.blankRequest && ["bakery", "web"].includes(launch.get("sample")) ? launch.get("sample") : null;
 var walkthrough = launchSample === "bakery" && /^[01]{2}$/.test(launch.get("review")) ? launch.get("review") : null;
 var guestKey = "briefready.guest-revision.v1";
@@ -1758,8 +1764,10 @@ function updateSource() {
   $("review-shortcut").hidden = $("mobile-changes").hidden = !result;
   const bakeryDemo = ledger?.pending && identity?.demo && result.analysisId === identity.sampleId && !ledger.history.length;
   document.querySelector(".intro h1").textContent = bakeryDemo ? "Bakery website" : "Scope desk";
-  document.querySelector(".intro .sub").textContent = bakeryDemo ? "Payments are built. The client wants a newsletter instead. Review the changes or use Get client approval to share them." : "Check the evidence, refine the brief and review client changes.";
+  document.querySelector(".intro .sub").textContent = bakeryDemo ? "Payments are built. The client wants a newsletter instead. Review both changes or try the client\u2019s side." : "Check the evidence, refine the brief and review client changes.";
   $("review-shortcut").textContent = bakeryDemo ? "Review 2 changes \u2192" : ledger?.pending ? "Resume review" : "Review client changes";
+  const clientLaunch2 = $("client-launch");
+  if (clientLaunch2) clientLaunch2.hidden = !bakeryDemo || Boolean(ledger.pending.response) || $("source").value !== result.originalRequest;
   count();
   const changed = result && $("source").value !== result.originalRequest;
   $("analyze").textContent = ledger?.pending && !changed ? "Review pending changes \u2192" : result ? "Reanalyze request \u2192" : "Analyze request \u2192";
@@ -2544,6 +2552,41 @@ function updateExample() {
 var toolsPanel = el("details");
 toolsPanel.id = "client-tools";
 $("scope-options").before(toolsPanel);
+var clientLaunch = el("a", "Review as client \u2197");
+clientLaunch.id = "client-launch";
+clientLaunch.href = "#clarifications";
+clientLaunch.hidden = true;
+clientLaunch.target = "_blank";
+clientLaunch.rel = "noopener noreferrer";
+var demoActions = el("div", void 0, "demo-actions");
+$("review-shortcut").before(demoActions);
+demoActions.append($("review-shortcut"), clientLaunch);
+var channel;
+var previewToken;
+function prepareOffer(pending) {
+  const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) => n.toString(16).padStart(2, "0")).join("");
+  const offer = { version: 1, id, ...offerContents() };
+  reviewLink(offer);
+  pending.offer = offer;
+  persistDraft();
+  showClientTools();
+}
+clientLaunch.onclick = (event) => {
+  const pending = ledger?.pending;
+  if (!pending || pending.response || !identity?.demo || $("source").value !== result.originalRequest) {
+    event.preventDefault();
+    return;
+  }
+  try {
+    if (!pending.offer) prepareOffer(pending);
+    clientLaunch.href = toolsPanel.querySelector("a").href;
+    toolsPanel.open = true;
+    revealReview();
+  } catch (e) {
+    event.preventDefault();
+    notice(e.message);
+  }
+};
 function offerContents() {
   return {
     title: result.projectTitle,
@@ -2558,6 +2601,8 @@ function offerContents() {
 }
 function showClientTools() {
   const pending = ledger?.pending;
+  channel?.close();
+  channel = null;
   toolsPanel.replaceChildren();
   if (!pending) {
     toolsPanel.open = false;
@@ -2578,17 +2623,11 @@ function showClientTools() {
   toolsPanel.append(el("p", "The link includes all proposed changes and current deliverables, even unchecked items. Anyone with the link can read them. Check the preview before sharing."));
   if (!pending.offer) {
     toolsPanel.append(button("Create review link", () => {
-      const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) => n.toString(16).padStart(2, "0")).join("");
-      const offer = { version: 1, id, ...offerContents() };
       try {
-        reviewLink(offer);
+        prepareOffer(pending);
       } catch (e) {
         error.textContent = e.message;
-        return;
       }
-      pending.offer = offer;
-      persistDraft();
-      showClientTools();
     }), error);
     return;
   }
@@ -2633,6 +2672,7 @@ function showClientTools() {
         change.declined = response.votes[i] !== "Approve";
       });
       renderRevision();
+      updateSource();
       persistDraft();
       toolsPanel.querySelector("summary").focus();
     } catch (e) {
@@ -2655,6 +2695,30 @@ function showClientTools() {
     reset,
     error
   );
+  if (location.protocol !== "file:" && typeof BroadcastChannel === "function") {
+    previewToken ??= crypto.randomUUID();
+    const route = new URL(link);
+    route.hash += "&preview=" + previewToken;
+    preview.href = route.href;
+    const bus = new BroadcastChannel("briefready:" + pending.offer.id + ":" + previewToken);
+    channel = bus;
+    bus.onmessage = ({ data }) => {
+      if (channel !== bus || ledger?.pending !== pending || pending.response || typeof data !== "string" || $("source").value !== result.originalRequest) return;
+      try {
+        readResponse(data, pending.offer);
+      } catch {
+        return;
+      }
+      input.value = data;
+      toolsPanel.open = true;
+      error.textContent = "Response received from the preview. Select Check response to review the choices.";
+      bus.postMessage({ received: true });
+      if (!$("workspace-main").hidden) {
+        showStudioSection(toolsPanel);
+        apply.focus({ preventScroll: true });
+      }
+    };
+  }
 }
 function renderRevision() {
   syncSampleWork();
@@ -2805,7 +2869,7 @@ $("approve-reply").onclick = () => reviewRevision(true);
 $("reject-reply").onclick = () => reviewRevision(false);
 try {
   const saved = JSON.parse(draftStorage().getItem(draftKey));
-  if (saved?.ledger?.version === 1 && !busy && (!launchSample || performance.getEntriesByType("navigation")[0]?.type === "reload" && saved.result.originalRequest === samples[launchSample])) {
+  if (!approvalDemo && saved?.ledger?.version === 1 && !busy && (!launchSample || performance.getEntriesByType("navigation")[0]?.type === "reload" && saved.result.originalRequest === samples[launchSample])) {
     walkthrough = null;
     ledger = saved.ledger;
     result = saved.result;
@@ -2838,6 +2902,7 @@ if (!ledger && (launchSample === "web" || launchSample === "bakery")) {
   $("sample").dispatchEvent(new Event("change"));
   $("input-form").requestSubmit();
 }
+if (approvalDemo && !ledger && !intakeKey) signIn(true);
 
 </script>
 <!-- SHA-256 library license

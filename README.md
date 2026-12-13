@@ -10,10 +10,10 @@ You can also paste a request into the homepage and choose **Build my brief**. Th
 
 ### Try a client decision in two tabs
 
-1. [Sign in](https://starlord2004.github.io/briefready/BriefReady.html#login), choose **Open demo workspace**, then **Review 2 changes**. Leave this tab open.
-2. Select **Get client approval**, **Create review link**, then **Preview as client**. For a second device, copy the complete public link including the fragment after #. Local server and file links are for local previews.
-3. Decline the payment removal and approve the newsletter. Enter initials, confirm, choose **Prepare response**, then **Copy response**. Alternatively, download the response file. A request for edits requires a comment.
-4. In the original tab, paste the response or load the file. Choose **Check response**, verify who sent it, then **Apply client approvals**. Payments stay on the checklist. Revision history records the decisions, comments and time. Use **Review client comments** to start another proposed revision.
+1. Select **Try client approval** on the homepage and **Review as client**. Keep the workspace tab open.
+2. For a separate device, use **Get client approval** in the change preview and share the full review link including the fragment.
+3. Decline the payment removal and approve the newsletter. Enter initials, confirm, choose **Prepare response**, then **Return to workspace tab**. On another device, copy or download the response. A request for edits requires a comment.
+4. Switch back to the original tab. If the response did not transfer, paste it or load the file. Choose **Check response**, verify who sent it, then **Apply client approvals**. Payments stay on the checklist. Revision history records the decisions, comments and time. Use **Review client comments** to start another proposed revision.
 
 Only share with intended reviewers. The link is a readable snapshot with the project title, deliverable names, proposed items, prior values and completion flags. It includes unchecked items. Private notes, profile details and the full project ledger stay out. Anyone holding the link can read and respond. Replacing the link invalidates earlier responses for that project but cannot recall distributed copies. The return step is manual. A matching response binds choices to the proposal, but does not verify identity or constitute an electronic signature. No background sync or account is required. Use a saved personal project for longer reviews. Demo data resets on reload. On a fresh checkout run `npm ci`, `npm run build:offline`, `npx playwright install chromium`, then `node scripts/client-test.mjs` to exercise both sides in separate browser contexts.
 

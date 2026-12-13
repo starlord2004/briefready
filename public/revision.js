@@ -90,7 +90,7 @@ function groupedRemoval(row,current) {
   const list = /^(?:please )?(?:remove|drop|exclude|we no longer need) (.+)$/i.exec(text)?.[1]
     ?? /^no (.+?) (?:is|are) (?:required|needed)$/i.exec(text)?.[1]
   if (!list) return [row]
-  const terms = list.split(/^no /i.test(text) ? /,\s*(?:and |or )?|\s+(?:and|or)\s+/i : /,\s*(?:and )?|\s+and\s+/i)
+  const terms = list.split(/^(?:no |we no longer need )/i.test(text) ? /,\s*(?:and |or )?|\s+(?:and|or)\s+/i : /,\s*(?:and )?|\s+and\s+/i)
   if (terms.length < 2 || terms.length > current.length) return [row]
   const matches = terms.map(term=>contextualReply('Remove '+term.trim(),null,current))
   if (matches.some(item=>!item) || new Set(matches.map(item=>item.id)).size !== terms.length) return [row]

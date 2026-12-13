@@ -60,9 +60,11 @@ const preference = /\b(?:prefer|ideally|preferably|wish)\b/i
 const fingerprint = (s:string) => createHash('sha256').update(s).digest('hex').slice(0,16)
 
 function* clauses(source:string) {
-  for(const sentence of source.matchAll(/(?:[^.!?;\r\n]|\.(?=\d))+[?]?/g)) {
+  // Mask only recognized chat headers. Keep UTF-16 offsets aligned to the untouched source.
+  const body=source.replace(/^[ \t]*(?:\[[\d/:, .apm-]{4,45}\][ \t]*)?(?:client|customer|owner)[ \t]*:[ \t]*/gim,header=>' '.repeat(header.length))
+  for(const sentence of body.matchAll(/(?:[^.!?;\r\n]|\.(?=\d))+[?]?/g)) {
     const text=sentence[0]
-    const canSplit=/^\s*(?:(?:please|let['’]s|actually,|hey,)\s+)*(?:build|create|add|include|exclude|no|do not|keep|retain|remove|drop|skip|replace|swap|ditch|scrap|take out|hold off on|we don['’]t need)\b/i.test(text)
+    const canSplit=/^\s*(?:(?:please|let['’]s|actually,?|also,?|(?:hi|hey|hello)(?: team)?,)\s+)*(?:build|create|add|include|exclude|no|do not|keep|retain|remove|drop|skip|replace|swap|ditch|scrap|take out|hold off on|we don['’]t need)\b/i.test(text)
       && !/[?"“”<>]/.test(text) && !conditional.test(text) && !optional.test(text) && !preference.test(text)
     // Split only at an independently stated directive. Disjunctions and qualifications stay intact.
     const mixedLanguage=/\b(?:hata do|add karo|rakho|chahiye|beku|beda)\s+aur\s+/i.test(text) && !/[?"“”<>]/.test(text) && !/\b(?:agar|if|maybe|shayad)\b/i.test(text)
@@ -70,7 +72,7 @@ function* clauses(source:string) {
       mixedLanguage?[...text.matchAll(/\s+aur\s+/gi)]:[]
     let offset=0
     for(const boundary of [...breaks,{index:text.length,0:''}]) {
-      if(boundary.index<text.length && /^\s*(?:actually|hey|hi)\s*$/i.test(text.slice(0,boundary.index)))continue
+      if(boundary.index<text.length && /^\s*(?:actually|also|(?:hi|hey|hello)(?: team)?)\s*$/i.test(text.slice(0,boundary.index)))continue
       const raw=text.slice(offset,boundary.index)
       const clause=raw.trim()
       if(clause) yield {clause,base:sentence.index!+offset+raw.indexOf(clause)}
@@ -153,7 +155,7 @@ function invalidCalendarDate(text:string) {
 // Only parse complete directives about supported work. Both halves of a swap
 // must be identifiable before either side can change the checklist.
 function directChanges(clause:string, evidence:Evidence):Requirement[] | undefined {
-  let command=clause.replace(/^(?:(?:actually|hey|hi),\s*|please\s+|let['’]s\s+)+/i,'')
+  let command=clause.replace(/^(?:(?:actually|also|on second thought|correction|(?:hi|hey|hello)(?: team)?)[,:]?\s+|please\s+|let['’]s\s+)+/i,'')
   if (/[?"“”<>]/.test(command) || /\b(?:if|maybe|unless|provided|depending|possibly|shayad|agar)\b/i.test(command))return
   command=command
     .replace(/^(.+?) (?:ki jagah|की जगह) (.+?) (?:add karo|chahiye|जोड़ दो)$/i,'replace $1 with $2')
@@ -190,6 +192,7 @@ function extract(source:string):Requirement[] {
   const items:Requirement[]=[]
   // Avoid breaking decimal values, dates or fragments within a clause at conjunctions.
   for(const {clause,base} of clauses(source)) {
+    if(/^(?:hey|hello|hi|thanks|thank you)(?: team)?$/i.test(clause) && clause.length<source.trim().length)continue
     function add(quote:string,offset:number,category:string,status:Status,modality:Modality,why:string) {
       const evidence=verifyEvidence(source,{quote,start:base+offset,end:base+offset+quote.length})
       items.push(requirement(quote,category,status,modality,[evidence],why))

@@ -426,6 +426,7 @@ h1 em::after {
 .memo p {font:580 3.85cqw/1.02 Caveat,cursive;color:#273934;margin:0;rotate:-2deg;text-wrap:balance}
 .scene[data-frame="2"] .memo {background:linear-gradient(175deg,#bbdac1,#ddedcc)}
 .player {justify-content:center;gap:1.25cqw;margin-top:2cqw}
+.example-link {display:block;width:fit-content;margin:8px auto 0;font-size:14px;color:#345949;text-decoration:underline;text-underline-offset:4px}
 .player button,.steps button,.sources button {padding:.55em 1em;font-weight:600;border-radius:25px;color:#486357;font-size:14px}
 .player button:hover,.steps button:hover,.sources button:hover {background:#eae9de}
 button[aria-pressed="true"],.player button[aria-pressed="true"]:hover {color:#134d3d;background:#dae8d8}
@@ -549,10 +550,10 @@ mark.selected {background:#ffd598}
     <section class="hero">
       <div class="pitch">
         <h1>Catch scope<br>creep <em>early.</em></h1>
-        <p class="lead">When a client says “just one more thing,” see exactly what it changes in your brief. Decide what to include before you say yes.</p>
+        <p class="lead">See what a client’s latest message changes, protect work you’ve finished and get approval before you update the brief.</p>
         <div class="actions">
           <a class="primary" href="BriefReady.html">Analyze a request <span class="arrow" aria-hidden="true"></span></a>
-          <a class="sample" href="BriefReady.html?sample=bakery">Try a client scope change</a>
+          <a class="sample" href="BriefReady.html?demo=approval#login">Try client approval</a>
         </div>
       </div>
       <section class="theatre" aria-label="Animated example of a bakery website brief">
@@ -578,6 +579,7 @@ mark.selected {background:#ffd598}
           <button data-scene="1" aria-pressed="false">Change</button>
           <button data-scene="2" aria-pressed="false">Decision</button>
         </div>
+        <a class="example-link" href="BriefReady.html?sample=bakery">Try a client scope change</a>
       </section>
     </section>
     <section class="intake" aria-labelledby="intake-title">

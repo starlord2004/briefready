@@ -5,10 +5,10 @@ Team QUANTIX | CodeCrafters India 2026
 A freelancer has already built checkout for a bakery website. The owner asks to drop payments and add a newsletter. Agreeing to both would undo finished work. BriefReady lets the freelancer accept the signup and flag the payment change for a conversation about work already done.
 
 ## Try it on the live site
-Select Sign in, Open demo workspace, then Review 2 changes. The preview flags completed payments. Open Get client approval, create a review link and choose Preview as client. Keep the demo tab open.
+Choose Try client approval on the homepage, then Review as client. Leave the workspace open. In the new tab, decline the payment removal and approve the newsletter.
 
 ## Return a client decision
-Decline removing payments and approve the newsletter. Enter initials, confirm and copy the prepared response. Paste it into the original tab, check the response and apply the approval. Both items stay in scope. The history records the choices and time. Refresh resets the demo.
+Enter initials, confirm and choose Prepare response, then Return to workspace tab. Switch back, choose Check response and Apply client approvals. Payments stay on the checklist and newsletter signup is added. Refresh resets the demo.
 
 ## Try a message of your own
 Paste a request on the homepage and select Build my brief. The browser retrieves the text from tab storage using a random reference. The client message stays out of the URL. Save on this device to keep a copy after closing the tab.
@@ -40,10 +40,10 @@ Paste a client request or load a sample. Inspect evidence, edit the brief and qu
 ## Architecture and implementation
 The public GitHub Pages site runs locally in the browser. Codex assisted with implementation, tests and documentation. The Node edition exposes an analysis API. The TypeScript rules engine extracts requirements with stable identifiers and exact quotation ranges. The browser edition bundles that engine with esbuild. Both editions use the same JavaScript interface and revision logic.
 
-The ledger derives current scope from approved revisions. Client links carry a readable snapshot in the URL fragment. Anyone with the link can respond. The owner imports text or a file and checks the sender before applying changes. Each response must match the original proposal. This does not authenticate the sender. The optional Node edition supports consent-based Groq extraction.
+The ledger derives current scope from approved revisions. Client links carry a readable snapshot in the URL fragment. Anyone with the link can respond. The owner receives a tab response, text or a file and checks the sender before applying changes. Each response must match the original proposal. This does not authenticate the sender. The optional Node edition supports consent-based Groq extraction.
 
-## Verified on December 12, 2026
-All 56 API and engine tests passed, including 19 revision tests. Separate browser sessions tested mixed votes, stale responses, private notes and review recovery. Twelve scenarios checked conflicts, replacements, tentative wording and invalid dates. The demo opened at the top across six viewport sizes.
+## Verified on December 13, 2026
+All 58 API and engine tests passed, including 21 revision tests. Phone and desktop layouts passed the two-tab demo. Separate browser sessions tested mixed votes, stale responses, private notes and review recovery. Twelve scenarios checked conflicts, replacements, tentative wording and invalid dates. The demo opened at the top across six viewport sizes.
 
 Homepage tests covered invalid input, recovery after refresh and choices carried from the walkthrough. Profile tests covered both demo sign-in paths, wrong passwords, isolated encrypted saves and reopening. The offline suite matched the server brief with zero HTTP requests. Type checking, linting and production builds passed.
 

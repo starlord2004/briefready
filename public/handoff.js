@@ -10,6 +10,7 @@ export function reviewLink(offer){
   return url.href;
 }
 export function decodeOffer(hash){
+  hash=hash.split('&preview=')[0];
   if(!hash.startsWith('#review=')||hash.length>16100)throw Error();
   const bytes=Uint8Array.from(atob(hash.slice(8).replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0));
   const offer=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));

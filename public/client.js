@@ -25,6 +25,33 @@ function open(offer){
     return row;
   });
   const form=$('client-form');
+  const token=location.hash.split('&preview=')[1];
+  if(token && /^[a-f0-9-]{36}$/.test(token) && typeof BroadcastChannel==='function'){
+    const bus=new BroadcastChannel('briefready:'+offer.id+':'+token);
+    const send=node('button','Return to workspace tab');
+    send.className='primary';
+    send.type='button';
+    const hint=$('client-result').querySelector('p');
+    hint.textContent='Send the response to the original tab in this browser, or copy it for another device.';
+    $('copy-response').before(send);
+    let timer;
+    send.onclick=()=>{
+      clearTimeout(timer);
+      send.disabled=true;
+      hint.textContent='Waiting for the workspace tab…';
+      bus.postMessage($('return-text').value);
+      timer=setTimeout(()=>{
+        hint.textContent='The original tab did not respond. Copy the response or use the file instead.';
+        send.disabled=false;
+      },3500);
+    };
+    bus.onmessage=({data})=>{
+      if(!data?.received)return;
+      clearTimeout(timer);
+      hint.textContent='Response received. Switch to the workspace tab and select Check response. The scope has not changed yet.';
+      send.disabled=false;
+    };
+  }
   const storageKey='briefready.client.v1.'+offer.id;
   function remember(data){
     try{sessionStorage.setItem(storageKey,JSON.stringify({offer,...data}));}

@@ -104,6 +104,7 @@ h1 em::after {
 .memo p {font:580 3.85cqw/1.02 Caveat,cursive;color:#273934;margin:0;rotate:-2deg;text-wrap:balance}
 .scene[data-frame="2"] .memo {background:linear-gradient(175deg,#bbdac1,#ddedcc)}
 .player {justify-content:center;gap:1.25cqw;margin-top:2cqw}
+.example-link {display:block;width:fit-content;margin:8px auto 0;font-size:14px;color:#345949;text-decoration:underline;text-underline-offset:4px}
 .player button,.steps button,.sources button {padding:.55em 1em;font-weight:600;border-radius:25px;color:#486357;font-size:14px}
 .player button:hover,.steps button:hover,.sources button:hover {background:#eae9de}
 button[aria-pressed="true"],.player button[aria-pressed="true"]:hover {color:#134d3d;background:#dae8d8}

@@ -5,6 +5,30 @@ import { analyze } from '../lib/engine.ts'
 // @ts-expect-error The browser asset has no TypeScript declaration.
 import { createLedger, propose, decide, currentAnalysis } from '../public/revision.js'
 
+test('chat headers and corrections preserve conflicting scope and exact original offsets',()=>{
+  const initial=createLedger(analyze('Build a website. Include login and online payments.'))
+  for(const text of ['Remove login. Actually keep login.','Drop login. Correction: retain login.',
+    '[11:42 AM] Client: Drop login.\n[11:45 AM] Client: Keep login.\nClient: Also add a booking form.']){
+    const draft=propose(initial,analyze(text))
+    assert.equal(draft.pending.changes[0].kind,'clarification',text)
+    const next=currentAnalysis(decide(draft,true))
+    assert.ok(next.checklist.some((task:{title:string})=>task.title==='login'))
+    if(text.includes('booking'))assert.ok(next.checklist.some((task:{title:string})=>task.title==='booking form'))
+    for(const change of draft.pending.changes)for(const e of change.after.evidence){
+      assert.equal((e.sourceText??initial.original.originalRequest).slice(e.start,e.end),e.quote)
+    }
+  }
+})
+
+test('greetings, independent clauses and negative lists retain their meaning',()=>{
+  const initial=createLedger(analyze('Build a website. Include login and online payments.'))
+  const reply='Hi team, please keep login and drop payments. Add search if possible.'
+  const view=currentAnalysis(decide(propose(initial,analyze(reply)),true))
+  assert.deepEqual(view.checklist.map((task:{title:string})=>task.title),['website','login'])
+  const drop=propose(initial,analyze('We no longer need login or online payments.'))
+  assert.equal(currentAnalysis(decide(drop,true)).checklist.length,1)
+})
+
 test('conversational swaps and short mixed-language replies retain original citations',()=>{
   const initial=createLedger(analyze('Build a website. Include login.'))
   for(const reply of ["Hey, let’s ditch login and go with search.", "Instead of login, use search.",
