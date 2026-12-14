@@ -701,6 +701,7 @@ function reviewExceptions(p){
   return warnings;
 }
 function renderPrices(){
+  const editing=$('price-editor')?.open;
   pricePanel.replaceChildren();
   const p=ledger?.pending;
   if(!p)return;
@@ -751,7 +752,14 @@ function renderPrices(){
     }
     pricePanel.append(el('small',p.response?'Totals reflect client approvals.':'Prices locked for this review. Replace the link to edit.'));
   }else{
-    pricePanel.append(el('small',draft.sample?'Example figures only. Edit any value.':'Enter the hourly rate and extra hours per change. Use 0 for included work.'));
+    const editor=guided?el('details'):pricePanel;
+    if(guided){
+      editor.id='price-editor';
+      editor.open=Boolean(editing);
+      editor.append(el('summary','Edit rates, hours & delivery date'));
+      pricePanel.append(editor);
+    }
+    editor.append(el('small',draft.sample?'Example figures only. Edit any value.':'Enter the hourly rate and extra hours per change. Use 0 for included work.'));
     const grid=el('div',undefined,'price-grid');
     const field=(parent,title,key,index)=>{
       const label=el('label',title);
@@ -799,9 +807,9 @@ function renderPrices(){
       rules.append(el('strong',describeChange(change)),row);
     });
     budget.append(rules);
-    field(pricePanel,'Project on the order','project');
+    field(editor,'Project on the order','project');
     field(grid,'Currency','currency');field(grid,'Hourly rate','rate');
-    pricePanel.append(grid);
+    editor.append(grid);
     const schedule=el('details');
     schedule.id='price-schedule';
     schedule.append(el('summary','Testing hours & delivery schedule'));
@@ -810,9 +818,9 @@ function renderPrices(){
     schedule.append(timing);
     field(schedule,'Original delivery date (optional)','date');
     p.changes.forEach((change,i)=>{
-      if(!change.declined && change.after.status==='CONFIRMED')field(pricePanel,describeChange(change)+' · hours','hours',i);
+      if(!change.declined && change.after.status==='CONFIRMED')field(editor,describeChange(change)+' · hours','hours',i);
     });
-    pricePanel.append(schedule);
+    editor.append(schedule);
     schedule.append(el('small','Testing is added once. Extra time rounds up to whole calendar days. Estimates do not edit deadlines in the brief.'));
   }
   const actions=el('div',undefined,'actions');actions.id='order-actions';
@@ -859,6 +867,7 @@ function showBudget(p,offer){
     delete draft.restore;renderRevision();persistDraft();showStudioSection(pricePanel);
   }));
   const guide=$('priced-preview')?.nextElementSibling;
+  if(guide && items.length>1 && $('use-budget'))guide.textContent='Use the suggested selection above, or review both changes at the full price.';
   if(guide && items.length===1)guide.textContent=location.protocol==='file:'?'Review the selected change, download the response JSON and load it here.':'Review the selected change in the new tab, then return the response here.';
 }
 function priceSelection(){
@@ -887,6 +896,7 @@ function priceSelection(){
     actions.append(el('small','Open the downloaded HTML file and print or save as PDF.'));
     return true;
   }catch(error){
+    if($('price-editor'))$('price-editor').open=true;
     const schedule=$('price-schedule');
     const {capacity,qa,date}=p.pricing;
     if(schedule && (units(capacity,24)<100 || units(qa,1000)===null || (date && !$('price-date').checkValidity())))schedule.open=true;

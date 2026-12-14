@@ -25,6 +25,18 @@ test('explicit checkout exclusions suppress provider questions until scope chang
   assert.ok(!currentAnalysis(after).questions.some((q:{category:string})=>q.category==='Technical constraints'))
   assert.ok(currentAnalysis(decide(propose(after,analyze('Include checkout.')),true)).questions.some((q:{category:string})=>q.category==='Technical constraints'))
 })
+test('a price inquiry or pause does not authorize a removal, and unrelated additions survive',()=>{
+  const ledger=createLedger(analyze('Build a website. Include login and online payments.'))
+  for(const text of ['Remove login. Hold on, let me confirm first.','Drop login. Please wait until I sign off.','Remove login. Actually, not yet. Add search.', 'Remove login. How much would that cost?', 'Remove login. Only after I approve the quote.', 'Remove login. Before you do that, send me an estimate.', 'Remove login and add search once I approve.', 'Remove login. That was just a question.', 'Remove login. Wait. Keep it.', 'Remove login. Actually keep it, but add search.']){
+    const proposal=propose(ledger,analyze(text))
+    const expected=['website','login','online payments']
+    if(text.endsWith('add search.')||text.endsWith('Add search.'))expected.push('search')
+    assert.deepEqual(currentAnalysis(decide(proposal,true)).checklist.map((x:{title:string})=>x.title),expected,text)
+    for(const change of proposal.pending.changes)for(const e of change.after.evidence){
+      if(e.sourceText===text)assert.equal(text.slice(e.start,e.end),e.quote)
+    }
+  }
+})
 test('approval holds, estimate requests and conditional timing do not authorize removal',()=>{
   const ledger=createLedger(analyze('Build a website. Include login and online payments.'))
   for(const text of ["Remove login. Wait for my confirmation first.", "Add search. Scratch that, keep payments.","Remove login. Don't change anything until I confirm.", "Remove login and add search when finance approves.", "Drop login. Actually just the icon.", "Remove login. Wait, don't.", "Remove login. Not yet.", "Remove login. Can you quote that first?", "Remove login. But don't do it yet.", "Remove login and add search if we get funding.", "Remove login. Wait, leave login alone.", "Drop login. Ignore that. Add search."]){

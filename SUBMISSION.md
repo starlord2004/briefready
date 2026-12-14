@@ -28,7 +28,7 @@ Interactive Decision Leverage shows the dependencies behind open questions. Answ
 ScopeLedger separates additions, removals and modifications. Try "Replace online payments with a newsletter signup." Review each half separately. Clients can request edits with a comment. The owner can preview the comment as a new revision.
 
 ## When the client contradicts themselves
-Start with "Include login." Preview "Drop login. Actually, I meant only social login." BriefReady keeps login and asks which part should change. A missing earlier agreement also needs clarification.
+Start with "Include login." Preview "Drop login. Actually, I meant only social login." BriefReady keeps login and asks which part should change. Try "Remove login. How much would that cost?" The request stays open for review.
 
 ## Checking the impact before approval
 Preview removal of a completed task. The draft asks how to handle finished work. Try “Login hata do aur search add karo” as a mixed-language request.
@@ -48,8 +48,8 @@ The public GitHub Pages site runs locally in the browser. Codex assisted with im
 
 The ledger derives current scope from approved revisions. Client links carry a readable snapshot in the URL fragment. Standard replies are unverified. Choose Require a review code before creating a link and send the code separately. HMAC-SHA-256 checks the proposal and decisions against the shared code. Either holder can reply. Names remain self-reported. Optional live return uses PeerJS signaling and a WebRTC data channel with AES-GCM. Live return needs both browsers online. The optional ntfy.sh inbox temporarily stores encrypted replies and sees network metadata.
 
-## Verified on December 13, 2026
-All 75 automated tests passed, including 32 revision tests. Browser tests covered all nine vote pairs on a two-item quote. Zero approvals preserve scope. Missing prerequisites require owner acknowledgment. Two Chrome processes exchanged live replies. A separate test recovered an encrypted reply with the owner closed. Separate physical networks remain untested. Tests covered altered prices, leap days, invalid codes, shared testing, undo and conditional pauses. The demo opened at the top across six viewport sizes.
+## Verified on December 14, 2026
+All 76 automated tests passed, including 33 revision tests. Browser tests covered all nine vote pairs on a two-item quote. Zero approvals preserve scope. Missing prerequisites require owner acknowledgment. Two Chrome processes exchanged live replies. A separate test recovered an encrypted reply with the owner closed. Separate physical networks remain untested. Tests covered altered prices, leap days, invalid codes, shared testing, undo and conditional pauses. The demo opened at the top across six viewport sizes.
 
 Homepage tests covered invalid input, recovery after refresh and choices carried from the walkthrough. Profile tests covered both demo sign-in paths, wrong passwords, isolated encrypted saves and reopening. The offline suite matched the server brief with zero HTTP requests. Type checking, linting and production builds passed.
 

@@ -54,6 +54,8 @@ try{
     await owner.fill('#price-budget','9000');
     assert.match(await budget.innerText(),/₹0 remaining/);
     assert.equal(await owner.inputValue('#price-project'),'Bakery website');
+    assert.equal(await owner.isVisible('#price-project'),false);
+    await owner.click('#price-editor summary');
     await owner.fill('#price-project','');
     assert.ok(await owner.isDisabled('#approve-reply'));
     await owner.fill('#price-project','Birch Bakery');

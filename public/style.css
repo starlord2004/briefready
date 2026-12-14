@@ -191,7 +191,9 @@ progress::-webkit-progress-value {background:#207557;border-radius:9px}
  #scope-price #price-budget{margin:0;padding:7px}
  #scope-price #order-total{padding:8px 12px;margin:6px 0}
  #scope-price #order-total div{padding:3px 0}
- #scope-price #plan-rules summary{font-size:14px;cursor:pointer;color:#174c3f;font-weight:600;padding:5px 0}
+ #scope-price #price-editor{margin:12px 0;border-block:1px solid #bdcfc4;padding:8px 0}
+#price-editor summary{cursor:pointer;font-weight:600;color:#174c3f;padding:6px 0}
+#plan-rules summary{font-size:14px;cursor:pointer;color:#174c3f;font-weight:600;padding:5px 0}
 #plan-rules[open] strong{display:block;margin-top:12px}
 #plan-rules select{min-width:0}
 #scope-price #accept-exception{width:auto;display:inline-block;margin-right:6px}
