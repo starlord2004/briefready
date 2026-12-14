@@ -1,4 +1,4 @@
-import { build } from 'esbuild';
+import { build, transform } from 'esbuild';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
@@ -63,10 +63,30 @@ const homepage = embedBrand(await read('public/home.html'))
   .replace('href="/"','href="Start.html"');
 await writeFile(new URL('Start.html',root),homepage);
 
-await writeFile(new URL('docs/BriefReady.html',root),html.replaceAll('href="Start.html"','href="./"'));
-await writeFile(new URL('docs/index.html',root),homepage.replaceAll('href="Start.html"','href="./"'));
+// Pages shares font files across routes. The offline editions keep embedded fonts.
+await mkdir(new URL('docs/fonts/',root),{recursive:true});
+for(const face of ['dm-sans','fraunces','italic','caveat']){
+  const file='fonts/'+face+'.woff2';
+  await writeFile(new URL('docs/'+file,root),await readFile(new URL('public/'+file,root)));
+}
+await writeFile(new URL('docs/fonts/LICENSE.txt',root),licenses.join('\n'));
+const webBrand=(await read('public/brand.css')).replaceAll('/fonts/','./fonts/');
+async function publishPage(name,page){
+  const compact=page.replace(branding,()=>webBrand)
+    .replace('<!-- '+licenses.join('\n')+' -->','<!-- Font licenses: ./fonts/LICENSE.txt -->')
+    .replaceAll('href="Start.html"','href="./"');
+  const tag=compact.match(/<script(?: type="module")?>([\s\S]*?)<\/script>/);
+  if(!tag)throw Error('Missing inline entry point: '+name);
+  const output=await transform(tag[1],{minify:true,target:'es2022',legalComments:'inline'});
+  const ready=compact.replace(tag[0],()=>tag[0].replace(tag[1],()=>output.code));
+  if(ready.includes('data:font/'))throw Error('Unexpected embedded font in '+name);
+  await writeFile(new URL('docs/'+name,root),ready);
+}
+await publishPage('BriefReady.html',html);
+await publishPage('index.html',homepage.replace('</head>','<link rel="prefetch" href="BriefReady.html?demo=approval&amp;estimate=1" as="document"></head>'));
 const clientBundle=await build({entryPoints:['public/client.js'],bundle:true,platform:'browser',format:'iife',target:'es2022',write:false});
 const client=embedBrand(await read('public/client.html'))
   .replace('<link rel="stylesheet" href="/style.css">',()=>'<style>'+css+'</style>')
   .replace('<script type="module" src="/client.js"></script>',()=>'<script>'+clientBundle.outputFiles[0].text+'</script>');
-for (const name of ['client.html','docs/client.html']) await writeFile(new URL(name,root),client);
+await writeFile(new URL('client.html',root),client);
+await publishPage('client.html',client);
